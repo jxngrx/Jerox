@@ -13,10 +13,14 @@ struct SpeechModel: Identifiable, Equatable {
     let bytes: Int64
     let sha256: String
     var recommended = false
+    var repo = SpeechCatalog.repo
+    var revision = SpeechCatalog.revision
+    var custom = false // added from Hugging Face search, so it can also be removed from the list
+    var rephrase = false // an offline rewrite model (GGUF for llama.cpp), not a speech model
 
     var englishOnly: Bool { id.contains(".en") }
     var file: URL { SpeechCatalog.directory.appendingPathComponent(id) }
-    var url: URL { URL(string: "https://huggingface.co/\(SpeechCatalog.repo)/resolve/\(SpeechCatalog.revision)/\(id)")! }
+    var url: URL { URL(string: "https://huggingface.co/\(repo)/resolve/\(revision)/\(id)")! }
     var isDownloaded: Bool { FileManager.default.fileExists(atPath: file.path) }
 }
 
@@ -38,6 +42,53 @@ enum SpeechCatalog {
         SpeechModel(id: "ggml-large-v3-turbo-q5_0.bin", name: "Whisper Large v3 Turbo", detail: "Most accurate · 99 languages",
                     bytes: 574_041_195, sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", recommended: true),
     ]
+
+    /// Offline rewrite models, picked by running the same grammar-fix test on each. Gemma 3 4B fixed every
+    /// error without changing the meaning; Qwen 2.5 kept "Me and him went" and "since two months".
+    static let builtinRephrase: [SpeechModel] = [
+        SpeechModel(id: "gemma-3-4b-it-Q4_K_M.gguf", name: "Gemma 3 4B", detail: "Best grammar and rewriting · wants 8 GB of memory",
+                    bytes: 2_489_894_016, sha256: "04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19",
+                    recommended: true, repo: "unsloth/gemma-3-4b-it-GGUF", revision: "5a3566e716d80f709ed7b79817eaf7733d2a1fce", rephrase: true),
+        SpeechModel(id: "gemma-2-2b-it-Q4_K_M.gguf", name: "Gemma 2 2B", detail: "Very good grammar · lighter and faster",
+                    bytes: 1_708_582_752, sha256: "e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787",
+                    repo: "bartowski/gemma-2-2b-it-GGUF", revision: "855f67caed130e1befc571b52bd181be2e858883", rephrase: true),
+        SpeechModel(id: "qwen2.5-1.5b-instruct-q4_k_m.gguf", name: "Qwen 2.5 1.5B", detail: "Smallest · light edits, misses some grammar",
+                    bytes: 1_117_320_736, sha256: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+                    repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", revision: "91cad51170dc346986eccefdc2dd33a9da36ead9", rephrase: true),
+    ]
+
+    /// Built-in rewrite models plus any the person added from Hugging Face search.
+    static var rephraseModels: [SpeechModel] { builtinRephrase + customRephrase() }
+
+    private static let customKey = "customRephraseModels"
+
+    static func customRephrase() -> [SpeechModel] {
+        guard let data = UserDefaults.standard.data(forKey: customKey),
+              let saved = try? JSONDecoder().decode([SavedModel].self, from: data) else { return [] }
+        return saved.map { $0.model }
+    }
+
+    static func saveCustom(_ models: [SpeechModel]) {
+        let saved = models.map(SavedModel.init)
+        UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: customKey)
+    }
+
+    private struct SavedModel: Codable {
+        var id, name, repo, revision, sha256: String
+        var bytes: Int64
+        init(_ m: SpeechModel) { (id, name, repo, revision, sha256, bytes) = (m.id, m.name, m.repo, m.revision, m.sha256, m.bytes) }
+        var model: SpeechModel {
+            SpeechModel(id: id, name: name, detail: "From Hugging Face · \(repo)", bytes: bytes, sha256: sha256,
+                        repo: repo, revision: revision, custom: true, rephrase: true)
+        }
+    }
+
+    /// The downloaded model offline rephrase uses, when "On this Mac" is the chosen provider.
+    static var activeRephrase: SpeechModel? {
+        guard UserDefaults.standard.string(forKey: "aiProvider") == AIService.local.rawValue else { return nil }
+        let id = UserDefaults.standard.string(forKey: "localModel") ?? ""
+        return rephraseModels.first { $0.id == id && $0.isDownloaded }
+    }
 
     static var directory: URL { ClipboardHistory.supportURL.appendingPathComponent("Models", isDirectory: true) }
 
@@ -65,17 +116,32 @@ final class ModelStore {
 
     static let shared = ModelStore()
     private(set) var phases: [String: Phase] = [:]
-    @ObservationIgnored private var tasks: [String: URLSessionDownloadTask] = [:]
-    @ObservationIgnored private var progress: [String: NSKeyValueObservation] = [:]
+    private(set) var rephraseModels: [SpeechModel] = SpeechCatalog.rephraseModels
+    /// "420 MB of 2.5 GB · 18 MB/s" while a download runs, so a slow one does not look stuck.
+    private(set) var status: [String: String] = [:]
+    @ObservationIgnored private var marks: [String: (time: Date, done: Double)] = [:]
+    @ObservationIgnored private var downloads: [String: SegmentedDownload] = [:]
 
     init() {
-        for model in SpeechCatalog.models { phases[model.id] = model.isDownloaded ? .ready : .idle }
+        for model in SpeechCatalog.models + rephraseModels { phases[model.id] = model.isDownloaded ? .ready : .idle }
     }
 
-    func phase(_ model: SpeechModel) -> Phase { phases[model.id] ?? .idle }
+    func phase(_ model: SpeechModel) -> Phase { phases[model.id] ?? (model.isDownloaded ? .ready : .idle) }
+
+    /// Adds a Hugging Face file to the offline list and starts downloading it.
+    func addAndDownload(_ file: HFFile, repo: String) {
+        let name = String(file.name.dropLast(5)) // ".gguf"
+        let model = SpeechModel(id: file.name, name: name, detail: "From Hugging Face · \(repo)", bytes: file.bytes,
+                                sha256: file.sha256, repo: repo, revision: file.revision, custom: true, rephrase: true)
+        if !rephraseModels.contains(where: { $0.id == model.id }) {
+            rephraseModels.append(model)
+            SpeechCatalog.saveCustom(rephraseModels.filter(\.custom))
+        }
+        download(model)
+    }
 
     func download(_ model: SpeechModel) {
-        guard tasks[model.id] == nil else { return }
+        guard downloads[model.id] == nil else { return }
         let dir = SpeechCatalog.directory
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -89,43 +155,46 @@ final class ModelStore {
             return
         }
         let part = dir.appendingPathComponent(model.id + ".part")
-        // ponytail: no resume; a cancelled or failed download restarts. Add Range resume if large models fail often.
-        let task = URLSession.shared.downloadTask(with: model.url) { [weak self] temp, response, error in
-            // `temp` is deleted when this returns, so move it first.
-            var failure: String?
-            if let error {
-                failure = (error as NSError).code == NSURLErrorCancelled ? nil : "Download failed. Check the connection."
-                if failure == nil { return }
-            } else if (response as? HTTPURLResponse)?.statusCode != 200 {
-                failure = "Download failed (\((response as? HTTPURLResponse)?.statusCode ?? 0))."
-            } else if let temp {
-                try? FileManager.default.removeItem(at: part)
-                do { try FileManager.default.moveItem(at: temp, to: part) } catch { failure = "Could not save the model." }
-            }
+        try? FileManager.default.removeItem(at: part)
+        // ponytail: a cancelled or failed download restarts from zero. Keep the .part file and resume if big models fail often.
+        let download = SegmentedDownload(source: model.url, destination: part, onProgress: { [weak self] value in
             DispatchQueue.main.async {
-                guard let self else { return }
-                self.clearTask(model.id)
+                guard let self, case .downloading = self.phases[model.id] else { return }
+                self.phases[model.id] = .downloading(value)
+                let done = value * Double(model.bytes)
+                let now = Date()
+                if let mark = self.marks[model.id], now.timeIntervalSince(mark.time) >= 1 {
+                    let speed = (done - mark.done) / now.timeIntervalSince(mark.time)
+                    let size = { (bytes: Double) in ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) }
+                    self.status[model.id] = "\(size(done)) of \(size(Double(model.bytes))) · \(size(speed))/s"
+                    self.marks[model.id] = (now, done)
+                } else if self.marks[model.id] == nil {
+                    self.marks[model.id] = (now, done)
+                }
+            }
+        }, onFinish: { [weak self] failure in
+            DispatchQueue.main.async {
+                guard let self, self.downloads[model.id] != nil else { return }
+                self.downloads[model.id] = nil
+                self.status[model.id] = nil
+                self.marks[model.id] = nil
                 if let failure {
                     self.phases[model.id] = .failed(failure)
                 } else {
                     self.verify(model, part: part)
                 }
             }
-        }
-        progress[model.id] = task.progress.observe(\.fractionCompleted) { [weak self] value, _ in
-            DispatchQueue.main.async {
-                guard let self, case .downloading = self.phases[model.id] else { return }
-                self.phases[model.id] = .downloading(value.fractionCompleted)
-            }
-        }
-        tasks[model.id] = task
+        })
+        downloads[model.id] = download
         phases[model.id] = .downloading(0)
-        task.resume()
+        download.start()
     }
 
     func cancel(_ model: SpeechModel) {
-        tasks[model.id]?.cancel()
-        clearTask(model.id)
+        downloads[model.id]?.cancel()
+        downloads[model.id] = nil
+        status[model.id] = nil
+        marks[model.id] = nil
         phases[model.id] = .idle
     }
 
@@ -133,9 +202,17 @@ final class ModelStore {
         if UserDefaults.standard.string(forKey: "speechEngine") == model.id {
             UserDefaults.standard.set(SpeechCatalog.apple, forKey: "speechEngine")
         }
+        if model.rephrase, UserDefaults.standard.string(forKey: "localModel") == model.id {
+            UserDefaults.standard.set(AIService.openrouter.rawValue, forKey: "aiProvider")
+        }
         WhisperEngine.shared.unload(model.file)
+        LlamaEngine.shared.unload(model.file)
         try? FileManager.default.removeItem(at: model.file)
         phases[model.id] = .idle
+        if model.custom {
+            rephraseModels.removeAll { $0.id == model.id }
+            SpeechCatalog.saveCustom(rephraseModels.filter(\.custom))
+        }
     }
 
     private func verify(_ model: SpeechModel, part: URL) {
@@ -150,15 +227,15 @@ final class ModelStore {
             if !ok { try? FileManager.default.removeItem(at: part) }
             DispatchQueue.main.async {
                 self.phases[model.id] = ok ? .ready : .failed("The download did not match. Try again.")
-                if ok { UserDefaults.standard.set(model.id, forKey: "speechEngine") }
+                guard ok else { return }
+                if model.rephrase {
+                    UserDefaults.standard.set(model.id, forKey: "localModel")
+                    UserDefaults.standard.set(AIService.local.rawValue, forKey: "aiProvider")
+                } else {
+                    UserDefaults.standard.set(model.id, forKey: "speechEngine")
+                }
             }
         }
-    }
-
-    private func clearTask(_ id: String) {
-        tasks[id] = nil
-        progress[id]?.invalidate()
-        progress[id] = nil
     }
 }
 
@@ -328,10 +405,12 @@ final class Resampler16k {
 #if DEBUG
 enum ModelsSelfCheck {
     static func run() {
+        HuggingFaceCheck.run()
         assert(whisperText([" Hello", "[BLANK_AUDIO]", " world. ", "(music)"]) == "Hello world.")
         assert(whisperText([]) == "")
-        assert(SpeechCatalog.models.allSatisfy { $0.sha256.count == 64 && $0.bytes > 0 })
-        assert(Set(SpeechCatalog.models.map(\.id)).count == SpeechCatalog.models.count)
+        let all = SpeechCatalog.models + SpeechCatalog.rephraseModels
+        assert(all.allSatisfy { $0.sha256.count == 64 && $0.bytes > 0 })
+        assert(Set(all.map(\.id)).count == all.count)
         assert(SpeechCatalog.models.first { $0.id == "ggml-small.en-q5_1.bin" }!.englishOnly)
     }
 }

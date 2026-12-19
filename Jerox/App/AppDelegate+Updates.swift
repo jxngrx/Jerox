@@ -1,5 +1,4 @@
 import AppKit
-import Sparkle
 import SwiftUI
 
 extension AppDelegate {
@@ -13,7 +12,7 @@ extension AppDelegate {
     }
 
     @objc func checkForUpdatesAction(_ sender: Any?) {
-        updaterController.checkForUpdates(sender)
+        JeroxUpdater.shared.checkForUpdates(sender)
     }
 
     func showWhatsNewIfNeeded() {

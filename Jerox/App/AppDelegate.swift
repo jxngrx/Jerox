@@ -83,7 +83,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var onboardingWindow: NSWindow?
     var whatsNewWindow: NSWindow?
     var studioWindow: NSWindow?
-    var updaterController: SPUStandardUpdaterController!
     var shelfPanel: NSPanel?
     var pinnedPanels: [UUID: NSPanel] = [:]
     let studioState = StudioState()
@@ -105,7 +104,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ToolsSelfCheck.run()
         #endif
         model.loadFromDisk()
-        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "system")
         applyAppIcon()
         installEditMenu()
@@ -114,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startPolling()
         watchScreenshotDirectoryIfNeeded()
         notch.start(model: model)
+        _ = JeroxUpdater.shared
         DispatchQueue.main.async {
             self.showWelcomeIfNeeded()
             if UserDefaults.standard.bool(forKey: "didShowWelcome") {
@@ -127,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         notch.stop()
         KeepAwakeService.shared.stop()
         WhisperEngine.shared.shutdown()
+        LlamaEngine.shared.shutdown()
     }
 
     func installEditMenu() {
@@ -138,11 +138,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let app = NSMenu(title: "Jerox")
         app.addItem(withTitle: "Open Jerox Studio…", action: #selector(openStudioAction(_:)), keyEquivalent: "j").target = self
         app.addItem(withTitle: "Settings…", action: #selector(showSettings(_:)), keyEquivalent: ",").target = self
+        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(JeroxUpdater.checkForUpdates(_:)), keyEquivalent: "")
+        updates.target = JeroxUpdater.shared
+        app.addItem(updates)
         app.addItem(.separator())
         app.addItem(withTitle: "Quit Jerox", action: #selector(quit(_:)), keyEquivalent: "q").target = self
         let window = NSMenu(title: "Window")
         window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        window.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         let main = NSMenu()
         for menu in [app, edit, window] {
             let item = NSMenuItem()
@@ -177,6 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+
     @objc func showSettings(_ sender: Any?) {
         closePanel()
         let window = settingsWindow ?? {
@@ -185,31 +190,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 onHotkey: { [weak self] in self?.registerHotkey() }
             ))
             host.sizingOptions = []
+            host.autoresizingMask = [.width, .height]
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 820, height: 600),
-                styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
             window.title = "Jerox Settings"
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
-            window.isMovableByWindowBackground = false
+            window.isMovableByWindowBackground = true
+            window.minSize = NSSize(width: 640, height: 420)
             window.appearance = NSAppearance(named: .darkAqua)
             window.backgroundColor = NSColor(red: 0.032, green: 0.036, blue: 0.048, alpha: 1)
             window.contentView = host
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.center()
+            if !window.setFrameUsingName("JeroxSettings") {
+                window.center()
+            }
+            window.setFrameAutosaveName("JeroxSettings")
             settingsWindow = window
             return window
         }()
-        window.setContentSize(NSSize(width: 820, height: 600))
+        bringToFront(window)
+    }
+
+    /// A menu-bar app only becomes a regular app (with a Dock icon) once a window needs it. Activating in the
+    /// same turn as the policy change can leave the window behind other apps, so order it front explicitly
+    /// and activate again on the next turn.
+    func bringToFront(_ window: NSWindow) {
         NSApp.setActivationPolicy(.regular)
         applyAppIcon()
+        window.orderFrontRegardless()
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
-        DispatchQueue.main.async { self.applyAppIcon() }
+        DispatchQueue.main.async {
+            self.applyAppIcon()
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard let win = notification.object as? NSWindow, win === panel else { return }
+        UserDefaults.standard.set(Double(win.frame.width), forKey: "picker.width")
+        UserDefaults.standard.set(Double(win.frame.height), forKey: "picker.height")
     }
 
     func windowWillClose(_ notification: Notification) {

@@ -2,6 +2,8 @@
 # Builds a versioned Jerox release into dist/:
 #   Jerox-<version>.dmg     drag-to-Applications disk image
 #   Jerox-<version>.pkg     macOS Installer package (installs to /Applications)
+#   Jerox-<version>.zip     Sparkle update archive
+#   appcast.xml             Sparkle feed (needs SPARKLE_PRIVATE_ED_KEY)
 #   Jerox-<version>.sha256  checksums
 #
 # Usage: scripts/release.sh [version]        version defaults to the latest v* git tag
@@ -34,6 +36,25 @@ if [[ -n "${SIGN_IDENTITY:-}" ]]; then
 fi
 xcodebuild -quiet -project Jerox.xcodeproj -scheme Jerox -configuration Release -derivedDataPath "$DERIVED" \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} build
+
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+  # The vendored Sparkle.xcframework ships ad-hoc signed and Xcode's embed step does not
+  # re-sign it with our identity. Notarization rejects every nested binary that is not
+  # Developer ID signed with a secure timestamp, so sign all of them, deepest path first
+  # (bare Mach-O files such as Autoupdate, then .xpc/.app/.framework bundles).
+  while IFS= read -r NESTED; do
+    codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp "$NESTED"
+  done < <(
+    {
+      find "$APP/Contents/Frameworks" -type f -exec sh -c 'file "$1" | grep -q "Mach-O" && echo "$1"' _ {} \;
+      find "$APP/Contents/Frameworks" -type d \( -name "*.xpc" -o -name "*.app" -o -name "*.framework" \)
+    } | awk -F/ '{print NF, $0}' | sort -rn | cut -d' ' -f2-
+  )
+  # Re-signing the app drops its entitlements unless they are passed again; without
+  # audio-input the hardened runtime blocks the microphone and no prompt ever appears.
+  codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp --entitlements Config/Jerox.entitlements "$APP"
+fi
+
 codesign --verify --deep --strict "$APP"
 SHIPPED="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 [[ "$SHIPPED" == "$VERSION" ]] || { echo "error: app reports $SHIPPED, expected $VERSION" >&2; exit 1; }
@@ -87,31 +108,48 @@ PKG_SIGN=()
 pkgbuild --quiet --root build/pkgroot --component-plist build/component.plist --install-location / \
   --identifier com.jxngrx.jerox.pkg --version "$VERSION" ${PKG_SIGN[@]+"${PKG_SIGN[@]}"} "$DIST/$NAME.pkg"
 
-step "Sparkle ZIP archive"
-rm -f "$DIST/$NAME.zip"
-ditto -c -k --keepParent "$APP" "$DIST/$NAME.zip"
-
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   step "Notarizing"
   for f in "$DIST/$NAME.dmg" "$DIST/$NAME.pkg"; do
     xcrun notarytool submit "$f" --keychain-profile "$NOTARY_PROFILE" --wait
     xcrun stapler staple "$f"
   done
-  xcrun notarytool submit "$DIST/$NAME.zip" --keychain-profile "$NOTARY_PROFILE" --wait
 fi
 
-# Generate Sparkle appcast.xml if generate_appcast is available in DerivedData
-APPCAST_BIN="$DERIVED/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast"
-if [[ -x "$APPCAST_BIN" ]]; then
-  step "Generating Sparkle appcast.xml"
-  APPCAST_ARGS=(--download-url-prefix "https://github.com/jxngrx/Jerox/releases/download/v$VERSION/")
-  if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
-    echo "$SPARKLE_PRIVATE_KEY" | "$APPCAST_BIN" --ed-key-file - "${APPCAST_ARGS[@]}" "$DIST"
-  else
-    "$APPCAST_BIN" "${APPCAST_ARGS[@]}" "$DIST" || echo "warning: generate_appcast skipped (no Sparkle private key found)"
+step "Sparkle archive"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/$NAME.zip"
+
+if [[ -n "${SPARKLE_PRIVATE_ED_KEY:-}" ]]; then
+  SPARKLE_TOOLS=build/sparkle-2.10.0
+  if [[ ! -x "$SPARKLE_TOOLS/bin/sign_update" ]]; then
+    curl -fsSL -o build/Sparkle-2.10.0.tar.xz https://github.com/sparkle-project/Sparkle/releases/download/2.10.0/Sparkle-2.10.0.tar.xz
+    mkdir -p "$SPARKLE_TOOLS"
+    tar -xJf build/Sparkle-2.10.0.tar.xz -C "$SPARKLE_TOOLS"
   fi
+  SIG_LINE="$(printf '%s\n' "$SPARKLE_PRIVATE_ED_KEY" | "$SPARKLE_TOOLS/bin/sign_update" --ed-key-file - "$DIST/$NAME.zip" | tr -d '\n')"
+  DATE="$(date -u +"%a, %d %b %Y %H:%M:%S +0000")"
+  cat > "$DIST/appcast.xml" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Jerox</title>
+    <item>
+      <title>Jerox $VERSION</title>
+      <pubDate>$DATE</pubDate>
+      <sparkle:version>$BUILD</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.1</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/jxngrx/Jerox/releases/download/v$VERSION/$NAME.zip" $SIG_LINE type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
+EOF
+else
+  echo "warning: SPARKLE_PRIVATE_ED_KEY unset; wrote $NAME.zip but skipped appcast.xml" >&2
 fi
 
-( cd "$DIST" && shasum -a 256 "$NAME.dmg" "$NAME.pkg" "$NAME.zip" > "$NAME.sha256" )
+HASHES=("$NAME.dmg" "$NAME.pkg" "$NAME.zip")
+[[ -f "$DIST/appcast.xml" ]] && HASHES+=("appcast.xml")
+( cd "$DIST" && shasum -a 256 "${HASHES[@]}" > "$NAME.sha256" )
 step "Done"
-ls -lh "$DIST/$NAME".*
+ls -lh "$DIST"

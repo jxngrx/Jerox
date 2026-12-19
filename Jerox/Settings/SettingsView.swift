@@ -1,4 +1,6 @@
 import AppKit
+import AVFoundation
+import CoreGraphics
 import Foundation
 import ServiceManagement
 import Speech
@@ -25,6 +27,7 @@ struct SettingsView: View {
             case .permissions: "checkmark.shield.fill"
             case .history: "clock"
             case .models: "cpu"
+            case .permissions: "lock.shield"
             case .advanced: "gearshape"
             }
         }
@@ -111,6 +114,7 @@ struct SettingsView: View {
     @AppStorage("hotkey.studio.mods") private var studioMods = ShortcutDefaults.studioMods
     @AppStorage("speechEngine") private var speechEngine = SpeechCatalog.apple
     private let modelStore = ModelStore.shared
+    @AppStorage("localModel") private var localModel = ""
     @AppStorage("aiProvider") private var providerRaw = AIService.openrouter.rawValue
     @AppStorage("dictateRephrase") private var dictateRephrase = true
     @AppStorage("dictateRephrasePrompt") private var dictateRephrasePrompt = "friendly"
@@ -122,6 +126,18 @@ struct SettingsView: View {
     @State private var modelName = ""
     @State private var loadedProvider = ""
     @State private var skipPersist = false
+    @State private var keyReady = false
+    @State private var permissionsTick = 0
+    @State private var hfQuery = ""
+    @State private var hfResults: [HFRepo] = []
+    @State private var hfFiles: [HFFile] = []
+    @State private var hfOpen: String?
+    @State private var hfBusy = false
+    @State private var hfNote = ""
+    @State private var testing = false
+    @State private var testOK = false
+    @State private var testNote = ""
+    private let updater = JeroxUpdater.shared
 
     var body: some View {
         ZStack {
@@ -194,7 +210,8 @@ struct SettingsView: View {
                 }
             }
         }
-        .frame(width: 820, height: 600)
+        .frame(minWidth: 640, minHeight: 420)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
         .tint(JeroxInk.accent)
         .onAppear {
@@ -224,16 +241,20 @@ struct SettingsView: View {
             if current != value { setOpenAtLogin(value) }
         }
         .onChange(of: apiKey) { _, value in
-            guard !skipPersist, loadedProvider == providerRaw, providerRaw != AIService.apple.rawValue else { return }
+            guard !skipPersist, loadedProvider == providerRaw else { return }
             APIKey.write(providerRaw, value)
         }
         .onChange(of: modelName) { _, value in
-            guard !skipPersist, loadedProvider == providerRaw, providerRaw != AIService.apple.rawValue else { return }
+            guard !skipPersist, loadedProvider == providerRaw else { return }
             UserDefaults.standard.set(value, forKey: "aiModel.\(providerRaw)")
         }
         .onChange(of: limit) { _, _ in onRetention() }
         .onChange(of: days) { _, _ in onRetention() }
         .onChange(of: hotkeyToken) { _, _ in onHotkey() }
+        .onChange(of: page) { _, _ in permissionsTick += 1 }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            permissionsTick += 1
+        }
     }
 
     private var notchRefreshToken: String {
@@ -261,8 +282,20 @@ struct SettingsView: View {
         decodeDictateNotes(Data(notesJSON.utf8))
     }
 
+    /// Hindi's locale handles Hinglish (code-mixed Hindi/English) speech well, so label it
+    /// that way and, for a user in India, put it (then English-India) ahead of the rest.
     private var speechLocales: [Locale] {
-        SFSpeechRecognizer.supportedLocales().sorted { $0.identifier < $1.identifier }
+        let all = SFSpeechRecognizer.supportedLocales().sorted { $0.identifier < $1.identifier }
+        guard Locale.current.region?.identifier == "IN" else { return all }
+        let priority = ["hi_IN", "en_IN"]
+        let first = priority.compactMap { id in all.first { $0.identifier == id } }
+        let rest = all.filter { !priority.contains($0.identifier) }
+        return first + rest
+    }
+
+    private func speechLocaleLabel(_ locale: Locale) -> String {
+        if locale.identifier == "hi_IN" { return "Hinglish (Hindi + English)" }
+        return locale.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
     }
 
     @ViewBuilder private var pageBody: some View {
@@ -394,24 +427,68 @@ struct SettingsView: View {
                 }
                 ForEach(SpeechCatalog.models) { model in speechModelRow(model) }
             }
-            group("Rephrase", hint: "Apple Intelligence runs on this Mac with no key. Online services use your key, kept in the Keychain.") {
+            group("Rephrase", hint: "Pick an offline model below, or bring your own key. OpenRouter defaults to a free model.") {
                 row("Rephrase after dictate") { switchToggle($dictateRephrase) }
-                if appleIntelligenceReady() {
-                    choice("Apple Intelligence", detail: "On this Mac · no key", selected: providerRaw == AIService.apple.rawValue) {
-                        selectProvider(.apple)
-                    }
-                }
-                ForEach(AIService.allCases.filter { $0 != .apple }, id: \.self) { service in
-                    choice(service.title, detail: "Online · API key", selected: providerRaw == service.rawValue) {
+                ForEach(AIService.allCases.filter { $0 != .local }, id: \.self) { service in
+                    choice(service.title, detail: service == .openrouter ? "Online · free model by default" : "Online · API key", selected: providerRaw == service.rawValue) {
                         selectProvider(service)
                     }
                 }
-                if providerRaw == AIService.apple.rawValue {
-                    line { Text("Rephrase runs on this Mac. No key.").foregroundStyle(.secondary) }
-                } else {
+                if providerRaw != AIService.local.rawValue {
                     line { field("API key", text: $apiKey, secure: true) }
                     line { field("Model", text: $modelName, secure: false) }
                 }
+                line {
+                    HStack(spacing: 10) {
+                        Button("Test rephrase", action: testRephrase)
+                            .controlSize(.small)
+                            .disabled(testing)
+                        if testing { ProgressView().controlSize(.small) }
+                        Text(testNote)
+                            .font(.caption)
+                            .foregroundStyle(testOK ? JeroxInk.accent : JeroxInk.danger)
+                            .lineLimit(3)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            group("Search Hugging Face", hint: "Any text model in GGUF format. Pick a Q4_K_M file for the best balance of size and quality. It needs about as much free memory as its file size.") {
+                line {
+                    HStack(spacing: 10) {
+                        TextField("", text: $hfQuery, prompt: Text("Search models, e.g. gemma, llama, phi").foregroundStyle(.tertiary))
+                            .textFieldStyle(.plain)
+                            .onSubmit(searchHuggingFace)
+                        if hfBusy { ProgressView().controlSize(.small) }
+                        Button("Search", action: searchHuggingFace)
+                            .controlSize(.small)
+                            .disabled(hfBusy || hfQuery.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+                if !hfNote.isEmpty { line { Text(hfNote).font(.caption).foregroundStyle(JeroxInk.danger) } }
+                ForEach(hfResults) { repo in
+                    line {
+                        Button { openHuggingFaceRepo(repo) } label: {
+                            HStack {
+                                Text(repo.id).lineLimit(1)
+                                Spacer()
+                                Text("\(repo.downloads.formatted(.number.notation(.compactName))) downloads")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Image(systemName: hfOpen == repo.id ? "chevron.up" : "chevron.down")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if hfOpen == repo.id {
+                        ForEach(hfFiles) { file in hfFileRow(file, repo: repo.id) }
+                    }
+                }
+            }
+            group("Offline rephrase", hint: "Qwen runs on this Mac. After the download there is no key and no network. Tap the circle to use one.") {
+                ForEach(modelStore.rephraseModels) { model in speechModelRow(model) }
             }
             group("After dictation", hint: "Friendly chat is the default.") {
                 if dictateRephrase {
@@ -481,7 +558,60 @@ struct SettingsView: View {
                         .foregroundStyle(JeroxInk.accent)
                 }
             }
+        case .permissions:
+            let _ = permissionsTick
+            group("macOS permissions", hint: "Jerox checks these live. Already switched on in System Settings but still showing Allow? Reset permissions clears the old grant so macOS asks again. Screen Recording also needs a restart after you switch it on.") {
+                permissionRow(
+                    "Accessibility", detail: "Pasting back into the previous app",
+                    granted: AppDelegate.shared?.accessibilityGranted() ?? false
+                ) { AppDelegate.shared?.requestAccessibility() }
+                permissionRow(
+                    "Microphone", detail: "Dictation",
+                    granted: AppDelegate.shared?.micGranted() ?? false
+                ) { AppDelegate.shared?.requestMic { _ in permissionsTick += 1 } }
+                permissionRow(
+                    "Speech Recognition", detail: "Dictation",
+                    granted: AppDelegate.shared?.speechGranted() ?? false
+                ) { AppDelegate.shared?.requestSpeech { _ in permissionsTick += 1 } }
+                permissionRow(
+                    "Screen Recording", detail: "Reading text off the screen",
+                    granted: AppDelegate.shared?.screenGranted() ?? false
+                ) { AppDelegate.shared?.requestScreen() }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    AppDelegate.shared?.resetPermissions { ok in
+                        permissionsTick += 1
+                        AppDelegate.shared?.showToast(ok ? "Permissions reset. Click Allow on each one." : "Could not reset. Remove Jerox in System Settings → Privacy, then click Allow.")
+                    }
+                } label: {
+                    Label("Reset permissions", systemImage: "arrow.counterclockwise")
+                }
+                Button {
+                    AppDelegate.shared?.relaunch()
+                } label: {
+                    Label("Restart Jerox", systemImage: "power")
+                }
+            }
+            .padding(.horizontal, 4)
         case .advanced:
+            group("Updates", hint: "Sparkle checks GitHub Releases, verifies the EdDSA signature, then installs and relaunches.") {
+                if let version = updater.availableVersion {
+                    row("Update available") {
+                        Button("Update Now") { updater.checkForUpdates(nil) }
+                            .controlSize(.small)
+                    }
+                    line { Text("Version \(version) is on GitHub.").foregroundStyle(.secondary) }
+                } else {
+                    row("Jerox") {
+                        Button("Check for Updates…") { updater.checkForUpdates(nil) }
+                            .controlSize(.small)
+                    }
+                }
+                if !updater.note.isEmpty {
+                    line { Text(updater.note).foregroundStyle(JeroxInk.danger) }
+                }
+            }
             group("App") {
                 row("Open at login") { switchToggle($loginItem) }
                 row("Show the dictation bar") { switchToggle($showOverlay) }
@@ -507,8 +637,8 @@ struct SettingsView: View {
                 }
                 row("Automatically check for updates") {
                     Toggle("", isOn: Binding(
-                        get: { AppDelegate.shared?.updaterController?.updater.automaticallyChecksForUpdates ?? true },
-                        set: { AppDelegate.shared?.updaterController?.updater.automaticallyChecksForUpdates = $0 }
+                        get: { updater.controller.updater.automaticallyChecksForUpdates },
+                        set: { updater.controller.updater.automaticallyChecksForUpdates = $0 }
                     ))
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -556,7 +686,7 @@ struct SettingsView: View {
                     Picker("", selection: $speechLocale) {
                         Text("System").tag("")
                         ForEach(speechLocales, id: \.identifier) { locale in
-                            Text(locale.localizedString(forIdentifier: locale.identifier) ?? locale.identifier).tag(locale.identifier)
+                            Text(speechLocaleLabel(locale)).tag(locale.identifier)
                         }
                     }
                     .labelsHidden()
@@ -584,6 +714,26 @@ struct SettingsView: View {
                 .padding(.bottom, -1)
                 .padding(.top, 2)
                 .glassCard(radius: 12, padded: false)
+        }
+    }
+
+    private func permissionRow(_ title: String, detail: String, granted: Bool, request: @escaping () -> Void) -> some View {
+        line {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if granted {
+                    Label("Allowed", systemImage: "checkmark.circle.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.green)
+                } else {
+                    Button("Allow…", action: request)
+                    .controlSize(.small)
+                }
+            }
         }
     }
 
@@ -647,16 +797,32 @@ struct SettingsView: View {
             .frame(width: 26)
     }
 
+    private func isChosen(_ model: SpeechModel) -> Bool {
+        model.rephrase ? providerRaw == AIService.local.rawValue && localModel == model.id : speechEngine == model.id
+    }
+
+    private func choose(_ model: SpeechModel) {
+        guard model.rephrase else {
+            speechEngine = model.id
+            return
+        }
+        localModel = model.id
+        providerRaw = AIService.local.rawValue
+    }
+
     private func speechModelRow(_ model: SpeechModel) -> some View {
         let phase = modelStore.phase(model)
         let size = ByteCountFormatter.string(fromByteCount: model.bytes, countStyle: .file)
         var caption = Text("\(model.detail) · \(size)").foregroundStyle(.secondary)
         if case .failed(let message) = phase { caption = Text(message).foregroundStyle(JeroxInk.danger) }
+        if case .downloading = phase, let live = modelStore.status[model.id] { caption = Text(live).foregroundStyle(.secondary) }
+        let tooBig = model.rephrase && Double(model.bytes) > Double(ProcessInfo.processInfo.physicalMemory) * 0.6
+        if tooBig, phase == .idle { caption = Text("Too big for this Mac's memory").foregroundStyle(JeroxInk.danger) }
         return line {
             HStack(spacing: 12) {
                 titled(model.name, badge: model.recommended, detail: caption)
                     .contentShape(Rectangle())
-                    .onTapGesture { if phase == .ready { speechEngine = model.id } }
+                    .onTapGesture { if phase == .ready { choose(model) } }
                 switch phase {
                 case .idle, .failed:
                     Button { modelStore.download(model) } label: {
@@ -665,6 +831,8 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(JeroxInk.accent)
+                    .disabled(tooBig)
+                    if model.custom { iconButton("xmark", help: "Remove from the list") { modelStore.delete(model) } }
                 case .downloading(let done):
                     ProgressView(value: done).frame(width: 80)
                     Text("\(Int(done * 100))%")
@@ -677,7 +845,7 @@ struct SettingsView: View {
                     Text("Verifying").font(.caption).foregroundStyle(.secondary)
                 case .ready:
                     iconButton("trash", help: "Delete", role: .destructive) { modelStore.delete(model) }
-                    Button { speechEngine = model.id } label: { radio(speechEngine == model.id) }
+                    Button { choose(model) } label: { radio(isChosen(model)) }
                         .buttonStyle(.plain)
                 }
             }
@@ -744,14 +912,95 @@ struct SettingsView: View {
         }
     }
 
-    private func loadProvider() {
-        if providerRaw == AIService.apple.rawValue, !appleIntelligenceReady() {
-            providerRaw = AIService.openrouter.rawValue
+    private func searchHuggingFace() {
+        let query = hfQuery.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty, !hfBusy else { return }
+        hfBusy = true
+        hfNote = ""
+        hfOpen = nil
+        Task { @MainActor in
+            do {
+                hfResults = try await HuggingFace.search(query)
+                if hfResults.isEmpty { hfNote = "No GGUF text models found for that search." }
+            } catch {
+                hfResults = []
+                hfNote = error.localizedDescription
+            }
+            hfBusy = false
         }
+    }
+
+    private func openHuggingFaceRepo(_ repo: HFRepo) {
+        if hfOpen == repo.id {
+            hfOpen = nil
+            return
+        }
+        hfOpen = repo.id
+        hfFiles = []
+        hfNote = ""
+        hfBusy = true
+        Task { @MainActor in
+            do {
+                let files = try await HuggingFace.files(repo: repo.id)
+                guard hfOpen == repo.id else { return }
+                hfFiles = files
+                if files.isEmpty { hfNote = "This repo has no single-file GGUF models." }
+            } catch {
+                hfNote = error.localizedDescription
+            }
+            hfBusy = false
+        }
+    }
+
+    private func hfFileRow(_ file: HFFile, repo: String) -> some View {
+        let size = ByteCountFormatter.string(fromByteCount: file.bytes, countStyle: .file)
+        let tooBig = Double(file.bytes) > Double(ProcessInfo.processInfo.physicalMemory) * 0.6
+        let added = modelStore.rephraseModels.contains { $0.id == file.name }
+        return line {
+            HStack(spacing: 12) {
+                Text(file.name).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(tooBig ? "\(size) · too big" : size)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(tooBig ? JeroxInk.danger : .secondary)
+                if added {
+                    Text("Added").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Button { modelStore.addAndDownload(file, repo: repo) } label: {
+                        Label("Download", systemImage: "arrow.down.circle").font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(JeroxInk.accent)
+                    .disabled(tooBig)
+                }
+            }
+            .padding(.leading, 12)
+        }
+    }
+
+    private func testRephrase() {
+        testing = true
+        testNote = ""
+        Task { @MainActor in
+            do {
+                _ = try await requestAI(instruction: "Repeat the text exactly.", text: "Hello")
+                testOK = true
+                testNote = "Rephrase works."
+            } catch {
+                testOK = false
+                testNote = error.localizedDescription
+            }
+            testing = false
+        }
+    }
+
+    private func loadProvider() {
         skipPersist = true
+        keyReady = false
         loadedProvider = providerRaw
-        apiKey = providerRaw == AIService.apple.rawValue ? "" : APIKey.read(providerRaw)
-        modelName = providerRaw == AIService.apple.rawValue ? "" : savedAIModel(service: providerRaw)
+        apiKey = APIKey.read(providerRaw)
+        modelName = savedAIModel(service: providerRaw)
+        keyReady = true
         DispatchQueue.main.async { skipPersist = false }
     }
 
@@ -759,8 +1008,8 @@ struct SettingsView: View {
         skipPersist = true
         providerRaw = service.rawValue
         loadedProvider = service.rawValue
-        apiKey = service == .apple ? "" : APIKey.read(service.rawValue)
-        modelName = service == .apple ? "" : savedAIModel(service: service.rawValue)
+        apiKey = APIKey.read(service.rawValue)
+        modelName = savedAIModel(service: service.rawValue)
         DispatchQueue.main.async { skipPersist = false }
     }
 

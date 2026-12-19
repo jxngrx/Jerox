@@ -7,10 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000022 /* whisper.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000023 /* whisper.xcframework */; };
-		A10000000000000000000024 /* whisper.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000023 /* whisper.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		A10000000000000000000041 /* MediaRemoteAdapter.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000040 /* MediaRemoteAdapter.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		A10000000000000000000051 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000052 /* Sparkle */; };
+		A10000000000000000000022 /* Vendor/whisper.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000023 /* Vendor/whisper.xcframework */; };
+		A10000000000000000000024 /* Vendor/whisper.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000023 /* Vendor/whisper.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000040 /* Vendor/Sparkle.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000044 /* Vendor/Sparkle.xcframework */; };
+		A10000000000000000000041 /* Vendor/Sparkle.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000044 /* Vendor/Sparkle.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000060 /* Vendor/llama.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000062 /* Vendor/llama.xcframework */; };
+		A10000000000000000000061 /* Vendor/llama.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000062 /* Vendor/llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000071 /* MediaRemoteAdapter.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000070 /* MediaRemoteAdapter.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -20,8 +23,10 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				A10000000000000000000024 /* whisper.xcframework in Embed Frameworks */,
-				A10000000000000000000041 /* MediaRemoteAdapter.framework in Embed Frameworks */,
+				A10000000000000000000024 /* Vendor/whisper.xcframework in Embed Frameworks */,
+				A10000000000000000000061 /* Vendor/llama.xcframework in Embed Frameworks */,
+				A10000000000000000000041 /* Vendor/Sparkle.xcframework in Embed Frameworks */,
+				A10000000000000000000071 /* MediaRemoteAdapter.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -30,9 +35,11 @@
 
 /* Begin PBXFileReference section */
 		A10000000000000000000005 /* Jerox.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jerox.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000023 /* whisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/whisper.xcframework; sourceTree = SOURCE_ROOT; };
-		A10000000000000000000040 /* MediaRemoteAdapter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Vendor/MediaRemoteAdapter/MediaRemoteAdapter.framework; sourceTree = SOURCE_ROOT; };
-		A10000000000000000000032 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000023 /* Vendor/whisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/whisper.xcframework; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000032 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000044 /* Vendor/Sparkle.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/Sparkle.xcframework; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000062 /* Vendor/llama.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/llama.xcframework; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000070 /* MediaRemoteAdapter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Vendor/MediaRemoteAdapter/MediaRemoteAdapter.framework; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -61,8 +68,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000022 /* whisper.xcframework in Frameworks */,
-				A10000000000000000000051 /* Sparkle in Frameworks */,
+				A10000000000000000000022 /* Vendor/whisper.xcframework in Frameworks */,
+				A10000000000000000000060 /* Vendor/llama.xcframework in Frameworks */,
+				A10000000000000000000040 /* Vendor/Sparkle.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,7 +98,7 @@
 		A10000000000000000000033 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000032 /* Base.xcconfig */,
+				A10000000000000000000032 /* Config/Base.xcconfig */,
 			);
 			name = Config;
 			sourceTree = "<group>";
@@ -98,8 +106,10 @@
 		A10000000000000000000034 /* Vendor */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000023 /* whisper.xcframework */,
-				A10000000000000000000040 /* MediaRemoteAdapter.framework */,
+				A10000000000000000000023 /* Vendor/whisper.xcframework */,
+				A10000000000000000000062 /* Vendor/llama.xcframework */,
+				A10000000000000000000044 /* Vendor/Sparkle.xcframework */,
+				A10000000000000000000070 /* MediaRemoteAdapter.framework */,
 			);
 			name = Vendor;
 			sourceTree = "<group>";
@@ -124,9 +134,6 @@
 				A10000000000000000000031 /* Jerox */,
 			);
 			name = Jerox;
-			packageProductDependencies = (
-				A10000000000000000000052 /* Sparkle */,
-			);
 			productName = Jerox;
 			productReference = A10000000000000000000005 /* Jerox.app */;
 			productType = "com.apple.product-type.application";
@@ -154,9 +161,6 @@
 			);
 			mainGroup = A1000000000000000000000B;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				A10000000000000000000053 /* XCRemoteSwiftPackageReference "Sparkle" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000000000000000000000A /* Products */;
 			projectDirPath = "";
@@ -187,32 +191,14 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		A10000000000000000000053 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.6.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		A10000000000000000000052 /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A10000000000000000000053 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
-		};
-/* End XCSwiftPackageProductDependency section */
-
 /* Begin XCBuildConfiguration section */
 		A1000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = A10000000000000000000032 /* Base.xcconfig */;
+			baseConfigurationReference = A10000000000000000000032 /* Config/Base.xcconfig */;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Z2MHSX7M9;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Jerox/Resources/Info.plist;
@@ -223,23 +209,21 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.1;
 				MARKETING_VERSION = 0.1;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-weak_framework",
-					FoundationModels,
-				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "Jerox/Rephrase/Jerox-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
 		};
 		A1000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = A10000000000000000000032 /* Base.xcconfig */;
+			baseConfigurationReference = A10000000000000000000032 /* Config/Base.xcconfig */;
 			buildSettings = {
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Z2MHSX7M9;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Jerox/Resources/Info.plist;
@@ -250,13 +234,9 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.1;
 				MARKETING_VERSION = 0.1;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-weak_framework",
-					FoundationModels,
-				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "Jerox/Rephrase/Jerox-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;

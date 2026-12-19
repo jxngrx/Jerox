@@ -23,6 +23,7 @@ extension AppDelegate {
         #endif
         if ProcessInfo.processInfo.environment["JEROX_SKIP_WELCOME"] == "1" { return }
         guard !UserDefaults.standard.bool(forKey: "didShowWelcome") else { return }
+        UserDefaults.standard.set(true, forKey: "didShowWelcome")
         showOnboarding()
     }
 
@@ -47,9 +48,6 @@ extension AppDelegate {
             onboardingWindow = window
             return window
         }()
-        NSApp.setActivationPolicy(.regular)
-        applyAppIcon()
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        bringToFront(window)
     }
 }

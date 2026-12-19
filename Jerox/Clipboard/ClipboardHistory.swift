@@ -422,6 +422,10 @@ struct ClipboardHistory {
         let openai = aiCall(service: "openai", model: "", key: "k", instruction: "Clean", text: "Hello")
         let openaiBody = (try? JSONSerialization.jsonObject(with: openai?.body ?? Data())) as? [String: Any]
         req(openai?.url.contains("api.openai.com") == true && openaiBody?["provider"] == nil && openaiBody?["model"] as? String == "gpt-4o-mini", "openai")
+        req(cleanAPIKey(" Bearer sk-or-1\n") == "sk-or-1", "clean key")
+        let spaced = aiCall(service: "openrouter", model: " m ", key: "k \n", instruction: "Clean", text: "Hello")
+        req(spaced?.headers["Authorization"] == "Bearer k", "key trimmed in header")
+        req(aiErrorMessage(data: Data("{\"error\":{\"message\":\"Missing Authentication header\"}}".utf8), status: 401, service: "openrouter").contains("rejected the API key"), "401 is a key problem")
         let hugging = aiCall(service: "huggingface", model: "org/m", key: "k", instruction: "Clean", text: "Hi")
         req(hugging?.url.contains("router.huggingface.co") == true, "huggingface")
         let anthropic = aiCall(service: "anthropic", model: "claude", key: "secret", instruction: "Clean", text: "Hi")
@@ -429,7 +433,6 @@ struct ClipboardHistory {
         req(anthropic?.url.contains("api.anthropic.com") == true && anthropic?.headers["x-api-key"] == "secret" && anthropicBody?["system"] as? String == "Clean", "anthropic")
         req(aiReply(service: "openai", data: Data("{\"choices\":[{\"message\":{\"content\":\" OK \"}}]}".utf8)) == "OK", "chat reply")
         req(aiReply(service: "anthropic", data: Data("{\"content\":[{\"text\":\" Hi \"}]}".utf8)) == "Hi", "anthropic reply")
-        req(aiCall(service: "apple", model: "", key: "", instruction: "Clean", text: "Hi") == nil, "apple is local")
         let quiet = waveBars(Array(repeating: 0, count: 10), count: 5)
         let loud = waveBars(Array(repeating: 0.4, count: 10), count: 5)
         req(quiet.allSatisfy { $0 == 0 } && loud.allSatisfy { $0 > 0.5 }, "wave bars")
@@ -500,6 +503,7 @@ func req(_ ok: Bool, _ message: String) {
 struct HistoryCheckMain {
     static func main() {
         ClipboardHistory.selfCheck()
+        HuggingFaceCheck.run()
     }
 }
 #endif

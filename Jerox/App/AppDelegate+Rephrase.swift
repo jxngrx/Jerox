@@ -19,6 +19,7 @@ extension AppDelegate {
         }
         guard !model.aiBusy else { return }
         guard AXIsProcessTrusted() else {
+            showToast("Turn on Accessibility for Jerox (Settings → Permissions) to rewrite text.")
             promptAccessibility()
             return
         }
@@ -159,12 +160,7 @@ extension AppDelegate {
                 }
             } else {
                 self.restoreClipboard(saved)
-                let msg = self.model.aiNote.isEmpty ? "Rephrase failed" : self.model.aiNote
-                self.showLoader(at: NSEvent.mouseLocation, message: msg)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                    guard let self, self.loaderState.label == msg else { return }
-                    self.hideLoader()
-                }
+                self.flashDictation(self.model.aiNote.isEmpty ? "Rephrase failed." : self.model.aiNote)
                 self.ignoreClipboard = false
             }
         }

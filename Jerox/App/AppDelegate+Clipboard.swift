@@ -31,11 +31,8 @@ extension AppDelegate {
     }
 
     func flashDictation(_ message: String) {
-        showLoader(at: NSEvent.mouseLocation, message: message)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-            guard let self, self.loaderState.label == message else { return }
-            self.hideLoader()
-        }
+        hideLoader()
+        showToast(message)
     }
 
     func publish(_ text: String) {

@@ -27,11 +27,13 @@ Jerox is a menu-bar app. It has no Dock icon while you work.
 
 You can change every shortcut in Settings.
 
-**Privacy.** History stays on your disk. Dictation and screen reading run on your Mac. The network is used only for a rephrase you ask for: either Apple Intelligence on device (macOS 26) or OpenRouter, OpenAI, Anthropic, or Hugging Face with your own key, which is stored in the Keychain.
+**Privacy.** History stays on your disk. Dictation and screen reading run on your Mac. The network is used only for a rephrase you ask for, through OpenRouter, OpenAI, Anthropic, or Hugging Face with your own key, which is stored in the Keychain. Prefer no network at all? Download a Qwen model in Settings → Models and rephrase runs fully offline on your Mac.
 
 ## Install
 
-Download the latest `Jerox-<version>.dmg` from [Releases](https://github.com/jxngrx/Jerox/releases), open it, and drag Jerox into Applications. Prefer the macOS Installer? Use the `.pkg` from the same release. On first launch, onboarding walks you through the shortcuts and the three permissions.
+Download the latest `.dmg` from [Releases](https://github.com/jxngrx/Jerox/releases), open it, and drag Jerox into Applications. Prefer the macOS Installer? Use the `.pkg` from the same release. On first launch, onboarding walks you through the shortcuts and the three permissions.
+
+Sparkle-enabled builds (after the first tagged release that includes `appcast.xml`) check GitHub for updates from **Check for Updates…**. Installs of **v0.0.1** need that first Sparkle build by hand. See [docs/AUTO_UPDATES.md](docs/AUTO_UPDATES.md).
 
 Builds that are not notarized need one extra step the first time: Control-click Jerox in Applications and choose **Open**.
 
@@ -89,7 +91,7 @@ Jerox/                     App sources (Xcode synchronized folder: new files bui
 Config/                    Shared xcconfig, entitlements, your Local.xcconfig for signing
 installer/                 DMG background and window layout
 scripts/                   release.sh (versioned .dmg and .pkg)
-Vendor/                    whisper.cpp prebuilt framework (macOS slice) and its license
+Vendor/                    whisper.cpp, llama.cpp and Sparkle prebuilt frameworks (macOS slices) and licenses
 site/                      Launch website (static HTML)
 assets/brand/              Logo source files
 docs/                      Extra documentation

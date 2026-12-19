@@ -19,7 +19,7 @@
 	<key>SUFeedURL</key>
 	<string>https://github.com/jxngrx/Jerox/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>aQ4uFRPyxIBkZB/V0/4so7+CN8kGw3DJpKMdt6Ykj5k=</string>
+	<string>3TPgqxGT9v3/cSZ3x6OPz3i2vLgU/MCJK4xXe8veZgc=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 </dict>
