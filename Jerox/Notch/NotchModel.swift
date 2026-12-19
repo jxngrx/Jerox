@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum NotchTab: String, CaseIterable, Identifiable {
-    case nook = "Nook"
+    case nook = "Jerox"
     case home = "Media"
     case ai = "AI"
     case calendar = "Calendar"

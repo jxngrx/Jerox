@@ -110,6 +110,20 @@ struct ClipboardHistory {
         return removed
     }
 
+    mutating func remove(id: UUID) -> Clip? {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return nil }
+        let removed = items.remove(at: index)
+        selection = min(selection, max(0, visible.count - 1))
+        return removed
+    }
+
+    mutating func clearAll() -> [Clip] {
+        let removed = items
+        items.removeAll()
+        selection = 0
+        return removed
+    }
+
     mutating func setQuery(_ query: String) {
         self.query = query
         selection = 0

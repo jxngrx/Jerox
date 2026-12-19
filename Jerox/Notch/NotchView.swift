@@ -666,62 +666,101 @@ struct NotchView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    let pinned = NotchPreferences.pinnedClipIDs
-                    let sortedClips = Array(model.history.items.prefix(30)).sorted { a, b in
-                        let pa = pinned.contains(a.id.uuidString)
-                        let pb = pinned.contains(b.id.uuidString)
-                        return pa && !pb
-                    }
-                    VStack(spacing: 6) {
-                        ForEach(sortedClips) { clip in
-                            let isPinned = pinned.contains(clip.id.uuidString)
-                            Button {
-                                AppDelegate.shared?.writeClipboard(clip, plain: false)
-                                AppDelegate.shared?.showToast("Copied to clipboard", isError: false)
-                                NotchSharePicker.performHaptic()
-                            } label: {
-                                HStack(spacing: 10) {
-                                    if clip.kind == .image {
-                                        BlobThumb(clip: clip)
-                                            .scaledToFill()
-                                            .frame(width: 34, height: 34)
-                                            .background(Color.white.opacity(0.08))
-                                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                    } else {
-                                        Image(systemName: kindSymbol(clip.kind))
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundStyle(.white.opacity(0.65))
-                                            .frame(width: 24, height: 24)
-                                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                    }
-                                    VStack(alignment: .leading, spacing: 1.5) {
-                                        Text(displayTitle(clip))
-                                            .font(.system(size: 11.5, weight: .medium))
-                                            .foregroundStyle(.white.opacity(0.92))
-                                            .lineLimit(2)
-                                        Text(clip.kind.rawValue.capitalized)
-                                            .font(.system(size: 9.5))
-                                            .foregroundStyle(.white.opacity(0.42))
-                                    }
-                                    Spacer(minLength: 4)
-                                    Button {
-                                        NotchPreferences.togglePinClip(clip.id.uuidString)
-                                        state.themeVersion += 1
-                                        NotchSharePicker.performHaptic()
-                                    } label: {
-                                        Image(systemName: isPinned ? "pin.fill" : "pin")
-                                            .font(.system(size: 9.5))
-                                            .foregroundStyle(isPinned ? .orange : .white.opacity(0.32))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(Color.white.opacity(isPinned ? 0.09 : 0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(isPinned ? 0.16 : 0.07), lineWidth: 0.6))
+                VStack(spacing: 6) {
+                    HStack {
+                        Text("\(model.history.items.count) items")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.45))
+                        Spacer()
+                        Button {
+                            model.clearHistory()
+                            NotchSharePicker.performHaptic()
+                            AppDelegate.shared?.showToast("Clipboard history cleared", isError: false)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 9.5, weight: .semibold))
+                                Text("Clear All")
+                                    .font(.system(size: 10, weight: .semibold))
                             }
-                            .buttonStyle(.plain)
+                            .foregroundStyle(.red.opacity(0.88))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(Color.red.opacity(0.12), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Delete all clipboard history")
+                    }
+                    .padding(.horizontal, 2)
+
+                    ScrollView(.vertical, showsIndicators: false) {
+                        let pinned = NotchPreferences.pinnedClipIDs
+                        let sortedClips = Array(model.history.items.prefix(30)).sorted { a, b in
+                            let pa = pinned.contains(a.id.uuidString)
+                            let pb = pinned.contains(b.id.uuidString)
+                            return pa && !pb
+                        }
+                        VStack(spacing: 6) {
+                            ForEach(sortedClips) { clip in
+                                let isPinned = pinned.contains(clip.id.uuidString)
+                                Button {
+                                    AppDelegate.shared?.writeClipboard(clip, plain: false)
+                                    AppDelegate.shared?.showToast("Copied to clipboard", isError: false)
+                                    NotchSharePicker.performHaptic()
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        if clip.kind == .image {
+                                            BlobThumb(clip: clip)
+                                                .scaledToFill()
+                                                .frame(width: 34, height: 34)
+                                                .background(Color.white.opacity(0.08))
+                                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                        } else {
+                                            Image(systemName: kindSymbol(clip.kind))
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundStyle(.white.opacity(0.65))
+                                                .frame(width: 24, height: 24)
+                                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                        }
+                                        VStack(alignment: .leading, spacing: 1.5) {
+                                            Text(displayTitle(clip))
+                                                .font(.system(size: 11.5, weight: .medium))
+                                                .foregroundStyle(.white.opacity(0.92))
+                                                .lineLimit(2)
+                                            Text(clip.kind.rawValue.capitalized)
+                                                .font(.system(size: 9.5))
+                                                .foregroundStyle(.white.opacity(0.42))
+                                        }
+                                        Spacer(minLength: 4)
+                                        Button {
+                                            NotchPreferences.togglePinClip(clip.id.uuidString)
+                                            state.themeVersion += 1
+                                            NotchSharePicker.performHaptic()
+                                        } label: {
+                                            Image(systemName: isPinned ? "pin.fill" : "pin")
+                                                .font(.system(size: 9.5))
+                                                .foregroundStyle(isPinned ? .orange : .white.opacity(0.32))
+                                        }
+                                        .buttonStyle(.plain)
+
+                                        Button {
+                                            model.removeClip(id: clip.id)
+                                            NotchSharePicker.performHaptic()
+                                        } label: {
+                                            Image(systemName: "trash")
+                                                .font(.system(size: 9.5))
+                                                .foregroundStyle(.white.opacity(0.32))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("Delete clip")
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                                    .background(Color.white.opacity(isPinned ? 0.09 : 0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(isPinned ? 0.16 : 0.07), lineWidth: 0.6))
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
                 }
