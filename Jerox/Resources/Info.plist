@@ -10,5 +10,17 @@
 	<string>Jerox reads text from the part of the screen you choose.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Jerox turns your speech into text on this Mac. The audio stays on this Mac.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Jerox uses your camera only while the Notch Quick Mirror is open so you can check your video before a call.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Jerox shows upcoming events and meeting join links inside the Notch Calendar tab.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Jerox displays and controls what is playing in Apple Music or Spotify inside the Notch.</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/jxngrx/Jerox/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>aQ4uFRPyxIBkZB/V0/4so7+CN8kGw3DJpKMdt6Ykj5k=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
 </dict>
 </plist>

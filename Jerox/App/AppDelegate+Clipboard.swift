@@ -4,10 +4,10 @@ import SwiftUI
 
 extension AppDelegate {
     /// Bottom-center toast on the screen with the pointer, like the dictation bar.
-    func showToast(_ message: String) {
+    func showToast(_ message: String, isError: Bool = true) {
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         guard let area = screen?.visibleFrame else { return }
-        let host = NSHostingView(rootView: ToastView(message: message))
+        let host = NSHostingView(rootView: ToastView(message: message, isError: isError))
         let size = host.fittingSize
         let panel = toastPanel ?? {
             let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -31,9 +31,11 @@ extension AppDelegate {
     }
 
     func flashDictation(_ message: String) {
-        loaderState.label = message
-        showLoader(at: NSEvent.mouseLocation)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { self.hideLoader() }
+        showLoader(at: NSEvent.mouseLocation, message: message)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            guard let self, self.loaderState.label == message else { return }
+            self.hideLoader()
+        }
     }
 
     func publish(_ text: String) {

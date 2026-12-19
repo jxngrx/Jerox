@@ -30,7 +30,7 @@ extension AppDelegate {
         let window = onboardingWindow ?? {
             let host = NSHostingView(rootView: OnboardingView(onDone: { [weak self] in self?.onboardingWindow?.close() }))
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 680, height: 640),
+                contentRect: NSRect(x: 0, y: 0, width: 720, height: 560),
                 styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false

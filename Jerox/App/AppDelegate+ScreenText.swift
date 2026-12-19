@@ -45,13 +45,13 @@ extension AppDelegate {
         grabWindow?.orderOut(nil)
         grabWindow = nil
         endGrabEscape()
-        Task {
+        Task { @MainActor in
             guard let image = await screenImage(screen, crop: rect) else {
-                await MainActor.run { self.flashDictation("Could not capture the screen.") }
+                self.flashDictation("Could not capture the screen.")
                 return
             }
             let text = readText(image)
-            await MainActor.run { self.showOcr(text, above: rect, on: screen) }
+            self.showOcr(text, above: rect, on: screen)
         }
     }
 
@@ -62,8 +62,8 @@ extension AppDelegate {
               let display = content.displays.first(where: { $0.displayID == displayID }) else { return nil }
         let filter = SCContentFilter(display: display, excludingWindows: [])
         let config = SCStreamConfiguration()
-        config.width = display.width
-        config.height = display.height
+        config.width = Int((CGFloat(display.width) * screen.backingScaleFactor).rounded())
+        config.height = Int((CGFloat(display.height) * screen.backingScaleFactor).rounded())
         config.showsCursor = false
         guard let full = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) else { return nil }
         guard let crop else { return full }
@@ -88,7 +88,11 @@ extension AppDelegate {
                     self?.closeOcr()
                     return
                 }
-                self.publish(self.ocrState.text)
+                let text = self.ocrState.text
+                self.publish(text)
+                self.model.add(Captured(clip: Clip(text, kind: classifyText(text))))
+                self.closeOcr()
+                self.showToast("Copied text from screen", isError: false)
             }))
             host.sizingOptions = []
             let panel = OcrWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)

@@ -32,6 +32,10 @@ enum APIKey {
         guard !value.isEmpty, let data = value.data(using: .utf8) else { return }
         var add = query
         add[kSecValueData as String] = data
-        SecItemAdd(add as CFDictionary, nil)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(add as CFDictionary, nil)
+        if status != errSecSuccess {
+            log.error("keychain write failed (\(status))")
+        }
     }
 }

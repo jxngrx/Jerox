@@ -6,11 +6,13 @@ import SwiftUI
 
 struct SettingsView: View {
     private enum Page: String, CaseIterable, Identifiable {
-        case general, history, models, advanced
+        case general, notch, permissions, history, models, advanced
         var id: String { rawValue }
         var title: String {
             switch self {
             case .general: "General"
+            case .notch: "Notch"
+            case .permissions: "Permissions"
             case .history: "History"
             case .models: "Models"
             case .advanced: "Advanced"
@@ -19,9 +21,21 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .general: "waveform"
+            case .notch: "menubar.rectangle"
+            case .permissions: "checkmark.shield.fill"
             case .history: "clock"
             case .models: "cpu"
             case .advanced: "gearshape"
+            }
+        }
+        var color: Color {
+            switch self {
+            case .general: JeroxInk.cyan
+            case .notch: JeroxInk.coral
+            case .permissions: JeroxInk.emerald
+            case .history: JeroxInk.amber
+            case .models: JeroxInk.violet
+            case .advanced: JeroxInk.accent
             }
         }
     }
@@ -36,6 +50,42 @@ struct SettingsView: View {
     @AppStorage("micUID") private var micUID = ""
     @AppStorage("speechLocale") private var speechLocale = ""
     @AppStorage("showDictateOverlay") private var showOverlay = true
+    @AppStorage("notchEnabled") private var notchEnabled = true
+    @AppStorage("notchAutoDrag") private var notchAutoDrag = true
+    @AppStorage("notchBatteryPeek") private var notchBatteryPeek = true
+    @AppStorage("notchHUD") private var notchHUD = true
+    @AppStorage("notchSurfaceStyle") private var notchSurfaceStyle = NotchSurfaceStyle.solid.rawValue
+    @AppStorage("notchHUDStyle") private var notchHUDStyle = NotchHUDStyle.minimalPill.rawValue
+    @AppStorage("notchTrackPeek") private var notchTrackPeek = true
+    @AppStorage("notchAIAlerts") private var notchAIAlerts = true
+    @AppStorage("notchBrightnessHUD") private var notchBrightnessHUD = true
+    @AppStorage("notchUnlockPeek") private var notchUnlockPeek = true
+    @AppStorage("notchSwipeGestures") private var notchSwipeGestures = true
+    @AppStorage("notchHaptics") private var notchHaptics = true
+    @AppStorage("nookShowMedia") private var nookShowMedia = true
+    @AppStorage("nookShowStats") private var nookShowStats = true
+    @AppStorage("nookShowFocus") private var nookShowFocus = true
+    @AppStorage("nookShowTodos") private var nookShowTodos = true
+    @AppStorage("nookAutoDeleteDoneTodos") private var nookAutoDeleteDoneTodos = true
+    @AppStorage("notchWaterReminder") private var notchWaterReminder = true
+    @AppStorage("notchWaterIntervalMinutes") private var notchWaterIntervalMinutes = 30.0
+    @AppStorage("notchEyeBreak") private var notchEyeBreak = true
+    @AppStorage("notchPostureReminder") private var notchPostureReminder = true
+    @AppStorage("notchFollowCursorScreen") private var notchFollowCursorScreen = false
+    @AppStorage("notchFocusSyncKeepAwake") private var notchFocusSyncKeepAwake = true
+    @AppStorage("notchMenuBarHider") private var notchMenuBarHider = false
+    @AppStorage("notchSizePreset") private var notchSizePreset = NotchSizePreset.auto.rawValue
+    @AppStorage("notchWidthAdjust") private var notchWidthAdjust = 0.0
+    @AppStorage("notchHeightAdjust") private var notchHeightAdjust = 0.0
+    @AppStorage("notchOffsetX") private var notchOffsetX = 0.0
+    @AppStorage("notchOffsetY") private var notchOffsetY = 0.0
+    @AppStorage("notchExpandedWidth") private var notchExpandedWidth = 780.0
+    @AppStorage("notchExpandedHeight") private var notchExpandedHeight = 218.0
+    @AppStorage("notchTopRadius") private var notchTopRadius = 18.0
+    @AppStorage("notchBottomRadius") private var notchBottomRadius = 28.0
+    @AppStorage("notchTheme") private var notchTheme = NotchThemePreset.obsidian.rawValue
+    @AppStorage("notchBGOpacity") private var notchBGOpacity = 0.96
+    @State private var notchCustomColor: Color = NotchPreferences.customBGColor()
     @AppStorage("theme") private var theme = "system"
     @AppStorage("loginItem") private var loginItem = false
     @AppStorage("dictateNotes") private var notesJSON = "[]"
@@ -57,6 +107,8 @@ struct SettingsView: View {
     @AppStorage("hotkey.dictate.mods") private var dictateMods = ShortcutDefaults.dictateMods
     @AppStorage("hotkey.read.code") private var readCode = ShortcutDefaults.readCode
     @AppStorage("hotkey.read.mods") private var readMods = ShortcutDefaults.readMods
+    @AppStorage("hotkey.studio.code") private var studioCode = ShortcutDefaults.studioCode
+    @AppStorage("hotkey.studio.mods") private var studioMods = ShortcutDefaults.studioMods
     @AppStorage("speechEngine") private var speechEngine = SpeechCatalog.apple
     private let modelStore = ModelStore.shared
     @AppStorage("aiProvider") private var providerRaw = AIService.openrouter.rawValue
@@ -68,71 +120,115 @@ struct SettingsView: View {
     @State private var editingPrompt: String?
     @State private var apiKey = ""
     @State private var modelName = ""
-    @State private var keyReady = false
+    @State private var loadedProvider = ""
+    @State private var skipPersist = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 4) {
-                mascot
-                    .padding(.bottom, 8)
-                ForEach(Page.allCases) { item in
-                    Button {
-                        page = item
-                    } label: {
-                        Label(item.title, systemImage: item.symbol)
-                            .font(.system(size: 13, weight: .medium))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+        ZStack {
+            StudioAmbientBackground()
+            HStack(spacing: 0) {
+                VStack(spacing: 5) {
+                    mascot
+                        .padding(.bottom, 10)
+                    ForEach(Page.allCases) { item in
+                        let selected = (page == item)
+                        Button {
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.84)) {
+                                page = item
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                CategoryBadge(symbol: item.symbol, color: item.color, size: 22)
+                                Text(item.title)
+                                    .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                                    .foregroundStyle(selected ? .white : Color.white.opacity(0.75))
+                                Spacer(minLength: 0)
+                            }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 7)
-                            .foregroundStyle(page == item ? JeroxInk.accent : .primary.opacity(0.85))
-                            .background(page == item ? JeroxInk.accent.opacity(0.16) : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(
+                                selected ? item.color.opacity(0.20) : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(selected ? item.color.opacity(0.38) : .clear, lineWidth: 0.8)
+                            )
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    Spacer()
+                    Text(appVersion)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 8)
+                        .textSelection(.enabled)
                 }
-                Spacer()
-                Text(appVersion)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .textSelection(.enabled)
-            }
-            .padding(.horizontal, 8)
-            .padding(.top, 28)
-            .padding(.bottom, 12)
-            .frame(width: 168)
-            .background(JeroxInk.sidebar)
-            .overlay(alignment: .trailing) { Rectangle().fill(Color.primary.opacity(0.1)).frame(width: 1) }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text(page?.title ?? "")
-                        .font(.system(size: 22, weight: .bold))
-                        .padding(.horizontal, 4)
-                    pageBody
-                }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 10)
                 .padding(.top, 28)
-                .padding(.bottom, 24)
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
+                .padding(.bottom, 12)
+                .frame(width: 178)
+                .background(JeroxInk.sidebar.opacity(0.86))
+                .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1) }
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        HStack(spacing: 10) {
+                            if let p = page {
+                                CategoryBadge(symbol: p.symbol, color: p.color, size: 30)
+                            }
+                            Text(page?.title ?? "")
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 4)
+                        pageBody
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 28)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 530)
+                    .frame(maxWidth: .infinity)
+                }
             }
         }
-        .frame(width: 760, height: 540)
-        .background(JeroxInk.canvas)
+        .frame(width: 820, height: 600)
+        .preferredColorScheme(.dark)
         .tint(JeroxInk.accent)
         .onAppear {
             loadProvider()
             applyTheme(theme)
             mics = micDevices().map { ($0.uid, $0.name) }
+            loginItem = (SMAppService.mainApp.status == .enabled)
         }
         .onChange(of: theme) { _, value in applyTheme(value) }
-        .onChange(of: loginItem) { _, value in setOpenAtLogin(value) }
+        .onChange(of: notchEnabled) { _, on in
+            if on, let del = AppDelegate.shared { del.notch.start(model: del.model) }
+            else { AppDelegate.shared?.notch.stop() }
+        }
+        .onChange(of: notchRefreshToken) { _, _ in
+            AppDelegate.shared?.notch.refreshGeometryAndTheme()
+        }
+        .onChange(of: notchMenuBarHider) { _, on in
+            NotchMenuBarHider.shared.setEnabled(on)
+        }
+        .onChange(of: notchCustomColor) { _, val in
+            NotchPreferences.saveCustomBGColor(val)
+            notchTheme = NotchThemePreset.custom.rawValue
+            AppDelegate.shared?.notch.refreshGeometryAndTheme()
+        }
+        .onChange(of: loginItem) { _, value in
+            let current = (SMAppService.mainApp.status == .enabled)
+            if current != value { setOpenAtLogin(value) }
+        }
         .onChange(of: apiKey) { _, value in
-            if keyReady { APIKey.write(providerRaw, value) }
+            guard !skipPersist, loadedProvider == providerRaw, providerRaw != AIService.apple.rawValue else { return }
+            APIKey.write(providerRaw, value)
         }
         .onChange(of: modelName) { _, value in
+            guard !skipPersist, loadedProvider == providerRaw, providerRaw != AIService.apple.rawValue else { return }
             UserDefaults.standard.set(value, forKey: "aiModel.\(providerRaw)")
         }
         .onChange(of: limit) { _, _ in onRetention() }
@@ -140,8 +236,12 @@ struct SettingsView: View {
         .onChange(of: hotkeyToken) { _, _ in onHotkey() }
     }
 
+    private var notchRefreshToken: String {
+        "\(notchSizePreset)|\(notchWidthAdjust)|\(notchHeightAdjust)|\(notchOffsetX)|\(notchOffsetY)|\(notchExpandedWidth)|\(notchExpandedHeight)|\(notchTopRadius)|\(notchBottomRadius)|\(notchTheme)|\(notchBGOpacity)|\(notchSurfaceStyle)|\(notchHUDStyle)|\(nookShowMedia)|\(nookShowStats)|\(nookShowFocus)|\(nookShowTodos)|\(nookAutoDeleteDoneTodos)|\(notchWaterReminder)|\(Int(notchWaterIntervalMinutes))|\(notchEyeBreak)|\(notchPostureReminder)|\(notchFollowCursorScreen)|\(notchFocusSyncKeepAwake)"
+    }
+
     private var hotkeyToken: String {
-        [showCode, showMods, rephraseCode, rephraseMods, dictateCode, dictateMods, readCode, readMods]
+        [showCode, showMods, rephraseCode, rephraseMods, dictateCode, dictateMods, readCode, readMods, studioCode, studioMods]
             .map(String.init).joined(separator: ",")
     }
 
@@ -167,6 +267,99 @@ struct SettingsView: View {
 
     @ViewBuilder private var pageBody: some View {
         switch page {
+        case .notch:
+            group("Notch Display & Behavior", hint: "Smooth MacBook notch hub with Nook dashboard, Media, AI sessions, Calendar & inline conversion tray.") {
+                row("Enable Notch") { switchToggle($notchEnabled) }
+                row("Auto-open Files Tray on file drag") { switchToggle($notchAutoDrag) }
+                row("Swipe gestures between tabs") { switchToggle($notchSwipeGestures) }
+                row("Tactile haptics") { switchToggle($notchHaptics) }
+                row("Battery charging peek") { switchToggle($notchBatteryPeek) }
+                row("Track-change peek") { switchToggle($notchTrackPeek) }
+                row("AI session alerts") { switchToggle($notchAIAlerts) }
+                row("Unlock welcome peek") { switchToggle($notchUnlockPeek) }
+                row("Volume HUD under notch") { switchToggle($notchHUD) }
+                row("Brightness HUD under notch") { switchToggle($notchBrightnessHUD) }
+            }
+            group("Wellness & Focus", hint: "Gentle animated nudges below the notch and Focus timer automation.") {
+                row("Drink Water reminder") { switchToggle($notchWaterReminder) }
+                notchSlider("Water interval", value: $notchWaterIntervalMinutes, range: 10...120, format: { "\(Int($0)) min" })
+                row("20-20-20 Eye Break") { switchToggle($notchEyeBreak) }
+                row("Posture check (45 min)") { switchToggle($notchPostureReminder) }
+                row("Keep Awake during Focus") { switchToggle($notchFocusSyncKeepAwake) }
+                row("Follow cursor display") { switchToggle($notchFollowCursorScreen) }
+                row("Menu bar icon hider") { switchToggle($notchMenuBarHider) }
+                row("Preview") {
+                    Button("Show nudge") { AppDelegate.shared?.notch.previewWaterReminder() }.controlSize(.small)
+                }
+            }
+            group("Nook Widgets", hint: "Customize which widgets show in Nook and whether completed tasks auto-delete.") {
+                row("Show Media card") { switchToggle($nookShowMedia) }
+                row("Show CPU & Battery") { switchToggle($nookShowStats) }
+                row("Show Focus timer") { switchToggle($nookShowFocus) }
+                row("Show To-dos") { switchToggle($nookShowTodos) }
+                row("Auto-delete completed tasks") { switchToggle($nookAutoDeleteDoneTodos) }
+            }
+            group("Surface, HUD & Theme", hint: "Switch between crisp Solid black and native macOS 26 Liquid Glass.") {
+                row("Surface style") {
+                    Picker("", selection: $notchSurfaceStyle) {
+                        ForEach(NotchSurfaceStyle.allCases) { s in Text(s.rawValue).tag(s.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                row("HUD style") {
+                    Picker("", selection: $notchHUDStyle) {
+                        ForEach(NotchHUDStyle.allCases) { s in Text(s.rawValue).tag(s.rawValue) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                row("Expanded theme") {
+                    Picker("", selection: $notchTheme) {
+                        ForEach(NotchThemePreset.allCases) { t in Text(t.rawValue).tag(t.rawValue) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                row("Custom container color") {
+                    ColorPicker("", selection: $notchCustomColor, supportsOpacity: false).labelsHidden()
+                }
+                notchSlider("Opacity", value: $notchBGOpacity, range: 0.65...1.0, format: { "\(Int($0 * 100))%" })
+            }
+            group("Alignment & Size", hint: "Tune for older or newer smaller MacBook notches with live preview.") {
+                row("Notch size preset") {
+                    Picker("", selection: $notchSizePreset) {
+                        ForEach(NotchSizePreset.allCases) { p in Text(p.rawValue).tag(p.rawValue) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                notchSlider("Closed width adjust", value: $notchWidthAdjust, range: -80...120, format: { "\(Int($0)) pt" })
+                notchSlider("Closed height adjust", value: $notchHeightAdjust, range: -10...20, format: { "\(Int($0)) pt" })
+                notchSlider("Horizontal offset (X)", value: $notchOffsetX, range: -60...60, format: { "\(Int($0)) pt" })
+                notchSlider("Vertical offset (Y)", value: $notchOffsetY, range: -10...16, format: { "\(Int($0)) pt" })
+                notchSlider("Expanded width", value: $notchExpandedWidth, range: 480...1200, format: { "\(Int($0)) pt" })
+                notchSlider("Expanded height", value: $notchExpandedHeight, range: 190...320, format: { "\(Int($0)) pt" })
+                notchSlider("Top ear radius", value: $notchTopRadius, range: 4...28, format: { "\(Int($0)) pt" })
+                notchSlider("Bottom corner radius", value: $notchBottomRadius, range: 10...40, format: { "\(Int($0)) pt" })
+                row("Quick actions") {
+                    HStack(spacing: 8) {
+                        Button("Preview Notch") { AppDelegate.shared?.notch.open() }.controlSize(.small)
+                        Button("Big Mirror") { MirrorWindowController.shared.open() }.controlSize(.small)
+                        Button("Reset") {
+                            notchSizePreset = NotchSizePreset.auto.rawValue
+                            notchWidthAdjust = 0; notchHeightAdjust = 0
+                            notchOffsetX = 0; notchOffsetY = 0
+                            notchExpandedWidth = 780; notchExpandedHeight = 200
+                            notchTopRadius = 18; notchBottomRadius = 28
+                            AppDelegate.shared?.notch.refreshGeometryAndTheme()
+                        }.controlSize(.small)
+                    }
+                }
+            }
+        case .permissions:
+            EmbeddedPermissionsPanel()
         case .history:
             group("Transcriptions", hint: "The last 50 dictations. Copy puts one back on the clipboard.") {
                 if dictateNotes.isEmpty {
@@ -302,17 +495,40 @@ struct SettingsView: View {
                     .fixedSize()
                 }
             }
+            group("Updates", hint: "Uses Sparkle 2 signed over-the-air updates.") {
+                row(appVersion) {
+                    HStack(spacing: 8) {
+                        Button("What's New") { AppDelegate.shared?.showWhatsNew() }
+                            .controlSize(.small)
+                        Button("Check for Updates…") { AppDelegate.shared?.checkForUpdatesAction(nil) }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                    }
+                }
+                row("Automatically check for updates") {
+                    Toggle("", isOn: Binding(
+                        get: { AppDelegate.shared?.updaterController?.updater.automaticallyChecksForUpdates ?? true },
+                        set: { AppDelegate.shared?.updaterController?.updater.automaticallyChecksForUpdates = $0 }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+            }
             group("Clipboard", hint: "Pins stay until you unpin them.") {
                 row("JSON pretty-print") { switchToggle($prettyJSON) }
                 row("Items to keep") { stepper($limit, in: 1...5000) }
                 row("Days to keep") { stepper($days, in: 1...3650) }
             }
             group("Shortcuts", hint: "Edit, then press the keys. Esc cancels.") {
+                line { ShortcutRecorder(title: "Open Studio", requiresModifier: true, code: $studioCode, mods: $studioMods) }
                 line { ShortcutRecorder(title: "Show Jerox", requiresModifier: true, code: $showCode, mods: $showMods) }
                 line { ShortcutRecorder(title: "Paste", code: $pasteCode, mods: $pasteMods) }
                 line { ShortcutRecorder(title: "Paste plain", code: $plainCode, mods: $plainMods) }
                 line { ShortcutRecorder(title: "Pin", code: $pinCode, mods: $pinMods) }
                 line { ShortcutRecorder(title: "Rephrase", requiresModifier: true, code: $rephraseCode, mods: $rephraseMods) }
+                line { ShortcutRecorder(title: "Dictate", requiresModifier: true, code: $dictateCode, mods: $dictateMods) }
+                line { ShortcutRecorder(title: "Read screen", requiresModifier: true, code: $readCode, mods: $readMods) }
             }
             #if DEBUG
             group("Developer", hint: "Debug builds only. Not shipped.") {
@@ -367,9 +583,7 @@ struct SettingsView: View {
             VStack(spacing: 0) { content() }
                 .padding(.bottom, -1)
                 .padding(.top, 2)
-                .background(JeroxInk.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .glassCard(radius: 12, padded: false)
         }
     }
 
@@ -470,6 +684,18 @@ struct SettingsView: View {
         }
     }
 
+    private func notchSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, format: (Double) -> String) -> some View {
+        row(title) {
+            HStack(spacing: 8) {
+                Slider(value: value, in: range).frame(width: 150)
+                Text(format(value.wrappedValue))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 52, alignment: .trailing)
+            }
+        }
+    }
+
     private func switchToggle(_ isOn: Binding<Bool>) -> some View {
         Toggle("", isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
     }
@@ -522,18 +748,20 @@ struct SettingsView: View {
         if providerRaw == AIService.apple.rawValue, !appleIntelligenceReady() {
             providerRaw = AIService.openrouter.rawValue
         }
-        keyReady = false
-        apiKey = APIKey.read(providerRaw)
-        modelName = savedAIModel(service: providerRaw)
-        keyReady = true
+        skipPersist = true
+        loadedProvider = providerRaw
+        apiKey = providerRaw == AIService.apple.rawValue ? "" : APIKey.read(providerRaw)
+        modelName = providerRaw == AIService.apple.rawValue ? "" : savedAIModel(service: providerRaw)
+        DispatchQueue.main.async { skipPersist = false }
     }
 
     private func selectProvider(_ service: AIService) {
-        keyReady = false
+        skipPersist = true
         providerRaw = service.rawValue
-        apiKey = APIKey.read(service.rawValue)
-        modelName = savedAIModel(service: service.rawValue)
-        keyReady = true
+        loadedProvider = service.rawValue
+        apiKey = service == .apple ? "" : APIKey.read(service.rawValue)
+        modelName = service == .apple ? "" : savedAIModel(service: service.rawValue)
+        DispatchQueue.main.async { skipPersist = false }
     }
 
     private func savePrompt() {

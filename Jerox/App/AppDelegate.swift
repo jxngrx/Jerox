@@ -3,6 +3,7 @@ import AVFoundation
 import Carbon
 import Foundation
 import os
+import Sparkle
 import Speech
 import SwiftUI
 
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var dictateHotKey: EventHotKeyRef?
     var readHotKey: EventHotKeyRef?
     var cancelHotKey: EventHotKeyRef?
+    var studioHotKey: EventHotKeyRef?
     var grabWindow: NSWindow?
     var grabMonitor: Any?
     var ocrPanel: NSWindow?
@@ -66,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let promptState = PromptChoice()
     var promptCaptureInFlight = false
     var didCaptureSelection = false
-    var clipboardBeforeRephrase: String?
+    var clipboardSnapshotBeforeRephrase: [[NSPasteboard.PasteboardType: Data]]?
     // ponytail: ignores the clipboard while a global rephrase copies the selection and pastes the result.
     var ignoreClipboard = false
     var pollTimer: Timer?
@@ -79,6 +81,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var didPromptAX = false
     var settingsWindow: NSWindow?
     var onboardingWindow: NSWindow?
+    var whatsNewWindow: NSWindow?
+    var studioWindow: NSWindow?
+    var updaterController: SPUStandardUpdaterController!
+    var shelfPanel: NSPanel?
+    var pinnedPanels: [UUID: NSPanel] = [:]
+    let studioState = StudioState()
+    let notch = NotchWindowController()
+    var statusDropView: StatusDropView?
     var shotWatch: DispatchSourceFileSystemObject?
     var watchedShotDir: String?
     var knownShots: Set<String> = []
@@ -92,8 +102,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         #if DEBUG
         ClipboardHistory.selfCheck()
         ModelsSelfCheck.run()
+        ToolsSelfCheck.run()
         #endif
         model.loadFromDisk()
+        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "system")
         applyAppIcon()
         installEditMenu()
@@ -101,10 +113,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         installHotkey()
         startPolling()
         watchScreenshotDirectoryIfNeeded()
-        DispatchQueue.main.async { self.showWelcomeIfNeeded() }
+        notch.start(model: model)
+        DispatchQueue.main.async {
+            self.showWelcomeIfNeeded()
+            if UserDefaults.standard.bool(forKey: "didShowWelcome") {
+                self.showWhatsNewIfNeeded()
+                PermissionsChecker.shared.checkOnStartup()
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        notch.stop()
+        KeepAwakeService.shared.stop()
         WhisperEngine.shared.shutdown()
     }
 
@@ -115,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let app = NSMenu(title: "Jerox")
+        app.addItem(withTitle: "Open Jerox Studio…", action: #selector(openStudioAction(_:)), keyEquivalent: "j").target = self
         app.addItem(withTitle: "Settings…", action: #selector(showSettings(_:)), keyEquivalent: ",").target = self
         app.addItem(.separator())
         app.addItem(withTitle: "Quit Jerox", action: #selector(quit(_:)), keyEquivalent: "q").target = self
@@ -143,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         button.target = self
         button.action = #selector(statusClicked(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        installStatusDropTarget(on: button)
     }
 
     @objc func statusClicked(_ sender: NSStatusBarButton) {
@@ -154,18 +177,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    func showStatusMenu() {
-        let menu = NSMenu()
-        let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings(_:)), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
-        let item = NSMenuItem(title: "Quit Jerox", action: #selector(quit(_:)), keyEquivalent: "q")
-        item.target = self
-        menu.addItem(item)
-        guard let button = statusItem.button else { return }
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height), in: button)
-    }
-
     @objc func showSettings(_ sender: Any?) {
         closePanel()
         let window = settingsWindow ?? {
@@ -175,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             ))
             host.sizingOptions = []
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
+                contentRect: NSRect(x: 0, y: 0, width: 820, height: 600),
                 styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
@@ -183,8 +194,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.title = "Jerox Settings"
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
-            window.isMovableByWindowBackground = true
-            window.backgroundColor = .windowBackgroundColor
+            window.isMovableByWindowBackground = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.backgroundColor = NSColor(red: 0.032, green: 0.036, blue: 0.048, alpha: 1)
             window.contentView = host
             window.isReleasedWhenClosed = false
             window.delegate = self
@@ -192,7 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             settingsWindow = window
             return window
         }()
-        window.setContentSize(NSSize(width: 760, height: 540))
+        window.setContentSize(NSSize(width: 820, height: 600))
         NSApp.setActivationPolicy(.regular)
         applyAppIcon()
         NSApp.activate()
@@ -203,10 +215,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         let closing = notification.object as? NSWindow
         if closing === onboardingWindow { UserDefaults.standard.set(true, forKey: "didShowWelcome") }
-        guard closing === settingsWindow || closing === onboardingWindow else { return }
-        // No Dock icon while the person works: drop it once neither window is up.
-        let other = closing === settingsWindow ? onboardingWindow : settingsWindow
-        if other?.isVisible != true { NSApp.setActivationPolicy(.accessory) }
+        guard closing === settingsWindow || closing === onboardingWindow || closing === studioWindow || closing === whatsNewWindow else { return }
+        // No Dock icon while the person works: drop it once no main window is up.
+        let anyVisible = [settingsWindow, onboardingWindow, studioWindow, whatsNewWindow]
+            .contains { $0 !== closing && $0?.isVisible == true }
+        if !anyVisible { NSApp.setActivationPolicy(.accessory) }
     }
 
     func applyAppIcon() {
@@ -257,6 +270,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             UnregisterEventHotKey(readHotKey)
             self.readHotKey = nil
         }
+        if let studioHotKey {
+            UnregisterEventHotKey(studioHotKey)
+            self.studioHotKey = nil
+        }
         registerOne(
             codeKey: "hotkey.show.code",
             modsKey: "hotkey.show.mods",
@@ -288,6 +305,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             mods: ShortcutDefaults.readMods,
             id: 4,
             hotKey: &readHotKey
+        )
+        registerOne(
+            codeKey: "hotkey.studio.code",
+            modsKey: "hotkey.studio.mods",
+            code: ShortcutDefaults.studioCode,
+            mods: ShortcutDefaults.studioMods,
+            id: 6,
+            hotKey: &studioHotKey
         )
     }
 

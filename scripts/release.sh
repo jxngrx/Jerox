@@ -87,14 +87,31 @@ PKG_SIGN=()
 pkgbuild --quiet --root build/pkgroot --component-plist build/component.plist --install-location / \
   --identifier com.jxngrx.jerox.pkg --version "$VERSION" ${PKG_SIGN[@]+"${PKG_SIGN[@]}"} "$DIST/$NAME.pkg"
 
+step "Sparkle ZIP archive"
+rm -f "$DIST/$NAME.zip"
+ditto -c -k --keepParent "$APP" "$DIST/$NAME.zip"
+
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   step "Notarizing"
   for f in "$DIST/$NAME.dmg" "$DIST/$NAME.pkg"; do
     xcrun notarytool submit "$f" --keychain-profile "$NOTARY_PROFILE" --wait
     xcrun stapler staple "$f"
   done
+  xcrun notarytool submit "$DIST/$NAME.zip" --keychain-profile "$NOTARY_PROFILE" --wait
 fi
 
-( cd "$DIST" && shasum -a 256 "$NAME.dmg" "$NAME.pkg" > "$NAME.sha256" )
+# Generate Sparkle appcast.xml if generate_appcast is available in DerivedData
+APPCAST_BIN="$DERIVED/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast"
+if [[ -x "$APPCAST_BIN" ]]; then
+  step "Generating Sparkle appcast.xml"
+  APPCAST_ARGS=(--download-url-prefix "https://github.com/jxngrx/Jerox/releases/download/v$VERSION/")
+  if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+    echo "$SPARKLE_PRIVATE_KEY" | "$APPCAST_BIN" --ed-key-file - "${APPCAST_ARGS[@]}" "$DIST"
+  else
+    "$APPCAST_BIN" "${APPCAST_ARGS[@]}" "$DIST" || echo "warning: generate_appcast skipped (no Sparkle private key found)"
+  fi
+fi
+
+( cd "$DIST" && shasum -a 256 "$NAME.dmg" "$NAME.pkg" "$NAME.zip" > "$NAME.sha256" )
 step "Done"
 ls -lh "$DIST/$NAME".*
