@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Security
 
 struct AIError: LocalizedError {
@@ -7,6 +8,7 @@ struct AIError: LocalizedError {
 }
 
 enum APIKey {
+    private static let log = Logger(subsystem: "com.jxngrx.jerox", category: "keychain")
     private static func query(_ account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -33,6 +35,10 @@ enum APIKey {
         guard !value.isEmpty, let data = value.data(using: .utf8) else { return }
         var add = query
         add[kSecValueData as String] = data
-        SecItemAdd(add as CFDictionary, nil)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(add as CFDictionary, nil)
+        if status != errSecSuccess {
+            log.error("keychain write failed (\(status))")
+        }
     }
 }

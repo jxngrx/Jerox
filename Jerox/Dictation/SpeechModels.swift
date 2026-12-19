@@ -251,6 +251,34 @@ func fileSHA256(_ url: URL) -> String? {
     return hasher.finalize().map { String(format: "%02x", $0) }.joined()
 }
 
+struct WhisperSegment: Equatable {
+    let start: TimeInterval
+    let end: TimeInterval
+    let text: String
+}
+
+func formatTimestampSRT(_ seconds: TimeInterval, separator: String = ",") -> String {
+    let ms = max(0, Int((seconds * 1000).rounded()))
+    let h = ms / 3_600_000
+    let m = (ms % 3_600_000) / 60_000
+    let s = (ms % 60_000) / 1000
+    let rem = ms % 1000
+    return String(format: "%02d:%02d:%02d%@%03d", h, m, s, separator, rem)
+}
+
+func formatSRT(_ segments: [WhisperSegment]) -> String {
+    segments.enumerated().map { idx, seg in
+        "\(idx + 1)\n\(formatTimestampSRT(seg.start, separator: ",")) --> \(formatTimestampSRT(seg.end, separator: ","))\n\(seg.text)"
+    }.joined(separator: "\n\n")
+}
+
+func formatVTT(_ segments: [WhisperSegment]) -> String {
+    let body = segments.map { seg in
+        "\(formatTimestampSRT(seg.start, separator: ".")) --> \(formatTimestampSRT(seg.end, separator: "."))\n\(seg.text)"
+    }.joined(separator: "\n\n")
+    return body.isEmpty ? "WEBVTT\n" : "WEBVTT\n\n\(body)"
+}
+
 /// whisper.cpp on a private serial queue. Keeps the last model loaded so the next dictation starts fast.
 final class WhisperEngine {
     static let shared = WhisperEngine()
@@ -262,8 +290,18 @@ final class WhisperEngine {
     func transcribe(_ samples: [Float], model: SpeechModel, done: @escaping (String?) -> Void) {
         let language = SpeechCatalog.language(for: model)
         queue.async {
-            let text = self.run(samples, path: model.file.path, language: language)
+            let result = self.runSegments(samples, path: model.file.path, language: language, withTimestamps: false)
+            let text = result.map { whisperText($0.map(\.text)) }
             DispatchQueue.main.async { done(text) }
+        }
+    }
+
+    /// Timestamped transcription for SRT / VTT subtitle export in Media Studio.
+    func transcribeSegments(_ samples: [Float], model: SpeechModel, done: @escaping ([WhisperSegment]?) -> Void) {
+        let language = SpeechCatalog.language(for: model)
+        queue.async {
+            let segments = self.runSegments(samples, path: model.file.path, language: language, withTimestamps: true)
+            DispatchQueue.main.async { done(segments) }
         }
     }
 
@@ -285,9 +323,9 @@ final class WhisperEngine {
         }
     }
 
-    private func run(_ samples: [Float], path: String, language: String) -> String? {
+    private func runSegments(_ samples: [Float], path: String, language: String, withTimestamps: Bool) -> [WhisperSegment]? {
         // Under ~0.3 s whisper tends to invent words; treat it as silence.
-        guard samples.count > 4_800 else { return "" }
+        guard samples.count > 4_800 else { return [] }
         if loadedPath != path {
             if let context { whisper_free(context) }
             context = whisper_init_from_file_with_params(path, whisper_context_default_params())
@@ -299,7 +337,7 @@ final class WhisperEngine {
         params.print_realtime = false
         params.print_timestamps = false
         params.print_special = false
-        params.no_timestamps = true
+        params.no_timestamps = !withTimestamps
         params.suppress_blank = true
         params.n_threads = Int32(max(1, min(8, ProcessInfo.processInfo.activeProcessorCount - 2)))
         let status = language.withCString { lang -> Int32 in
@@ -307,7 +345,18 @@ final class WhisperEngine {
             return samples.withUnsafeBufferPointer { whisper_full(context, params, $0.baseAddress, Int32($0.count)) }
         }
         guard status == 0 else { return nil }
-        return whisperText((0..<whisper_full_n_segments(context)).map { String(cString: whisper_full_get_segment_text(context, $0)) })
+        let count = whisper_full_n_segments(context)
+        return (0..<count).compactMap { idx in
+            guard let ptr = whisper_full_get_segment_text(context, idx) else { return nil }
+            let raw = String(cString: ptr).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !raw.isEmpty else { return nil }
+            if withTimestamps, let first = raw.first, let last = raw.last, (first == "[" && last == "]") || (first == "(" && last == ")") {
+                return nil
+            }
+            let t0 = Double(whisper_full_get_segment_t0(context, idx)) / 100.0
+            let t1 = Double(whisper_full_get_segment_t1(context, idx)) / 100.0
+            return WhisperSegment(start: t0, end: max(t0 + 0.1, t1), text: raw)
+        }
     }
 }
 

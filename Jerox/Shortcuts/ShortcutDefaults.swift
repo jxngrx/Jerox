@@ -17,4 +17,6 @@ enum ShortcutDefaults {
     static let dictateMods = Int(NSEvent.ModifierFlags([.command, .option, .control]).rawValue)
     static let readCode = Int(kVK_ANSI_T)
     static let readMods = Int(NSEvent.ModifierFlags([.command, .option, .control]).rawValue)
+    static let studioCode = Int(kVK_ANSI_J)
+    static let studioMods = Int(NSEvent.ModifierFlags([.command, .option, .control]).rawValue)
 }

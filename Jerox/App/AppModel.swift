@@ -85,6 +85,18 @@ final class AppModel {
         persist()
     }
 
+    func removeClip(id: UUID) {
+        guard let removed = history.remove(id: id) else { return }
+        deleteBlobs([removed])
+        persist()
+    }
+
+    func clearHistory() {
+        let removed = history.clearAll()
+        deleteBlobs(removed)
+        persist()
+    }
+
     func rewrite(_ clip: Clip, instruction: String) {
         guard !aiBusy, !clip.text.isEmpty else { return }
         aiBusy = true

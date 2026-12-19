@@ -29,7 +29,7 @@ extension AppDelegate {
         }
         promptCaptureInFlight = true
         ignoreClipboard = true
-        clipboardBeforeRephrase = NSPasteboard.general.string(forType: .string)
+        clipboardSnapshotBeforeRephrase = snapshotPasteboard(NSPasteboard.general)
         let before = NSPasteboard.general.changeCount
         postCommand(CGKeyCode(kVK_ANSI_C))
         readSelectionForPrompt(before: before, attempt: 0)
@@ -46,7 +46,7 @@ extension AppDelegate {
         if attempt >= 8 {
             promptCaptureInFlight = false
             ignoreClipboard = false
-            clipboardBeforeRephrase = nil
+            clipboardSnapshotBeforeRephrase = nil
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -134,9 +134,9 @@ extension AppDelegate {
     func pickPrompt(_ prompt: RephrasePrompt) {
         let target = promptState.target
         let text = promptState.capturedText
-        let saved = clipboardBeforeRephrase
+        let saved = clipboardSnapshotBeforeRephrase
         didCaptureSelection = false
-        clipboardBeforeRephrase = nil
+        clipboardSnapshotBeforeRephrase = nil
         closePromptPanel()
         if let target, let clip = model.history.items.first(where: { $0.id == target }), !clip.text.isEmpty {
             model.rewrite(clip, instruction: prompt.instruction)
@@ -168,9 +168,9 @@ extension AppDelegate {
 
     func cancelPrompt() {
         let captured = didCaptureSelection
-        let saved = clipboardBeforeRephrase
+        let saved = clipboardSnapshotBeforeRephrase
         didCaptureSelection = false
-        clipboardBeforeRephrase = nil
+        clipboardSnapshotBeforeRephrase = nil
         closePromptPanel()
         guard captured else { return }
         restoreClipboard(saved)
@@ -178,10 +178,9 @@ extension AppDelegate {
         if panel?.isVisible != true { previousApp?.activate() }
     }
 
-    func restoreClipboard(_ text: String?) {
+    func restoreClipboard(_ snapshot: [[NSPasteboard.PasteboardType: Data]]?) {
         let board = NSPasteboard.general
-        board.clearContents()
-        if let text, !text.isEmpty { board.setString(text, forType: .string) }
+        restorePasteboard(board, snapshot: snapshot)
         lastChangeCount = board.changeCount
     }
 
@@ -191,8 +190,8 @@ extension AppDelegate {
         if panel?.isVisible != true { removePanelMonitors() }
     }
 
-    func showLoader(at point: NSPoint) {
-        loaderState.label = ""
+    func showLoader(at point: NSPoint, message: String = "") {
+        loaderState.label = message
         let panel = loaderPanel ?? {
             let host = NSHostingView(rootView: LoaderMark(state: loaderState))
             let panel = NSPanel(
@@ -213,9 +212,9 @@ extension AppDelegate {
             loaderPanel = panel
             return panel
         }()
-        let wide = !loaderState.label.isEmpty
-        let width: CGFloat = wide ? min(240, max(120, CGFloat(loaderState.label.count) * 7)) : 36
-        let height: CGFloat = wide ? 36 : 28
+        let wide = !message.isEmpty
+        let width: CGFloat = wide ? min(300, max(140, CGFloat(message.count) * 6.8 + 28)) : 36
+        let height: CGFloat = wide ? 40 : 28
         panel.setFrame(NSRect(x: point.x + 12, y: point.y + 12, width: width, height: height), display: true)
         panel.orderFrontRegardless()
     }

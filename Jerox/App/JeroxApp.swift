@@ -44,6 +44,8 @@ func jeroxHotKeyHandler(
             AppDelegate.shared?.readScreen()
         } else if id == 5 {
             AppDelegate.shared?.cancelDictation()
+        } else if id == 6 {
+            AppDelegate.shared?.toggleStudio()
         } else {
             AppDelegate.shared?.toggle(anchor: .cursor)
         }

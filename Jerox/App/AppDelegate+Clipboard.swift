@@ -4,10 +4,10 @@ import SwiftUI
 
 extension AppDelegate {
     /// Bottom-center toast on the screen with the pointer, like the dictation bar.
-    func showToast(_ message: String) {
+    func showToast(_ message: String, isError: Bool = true) {
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         guard let area = screen?.visibleFrame else { return }
-        let host = NSHostingView(rootView: ToastView(message: message))
+        let host = NSHostingView(rootView: ToastView(message: message, isError: isError))
         let size = host.fittingSize
         let panel = toastPanel ?? {
             let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

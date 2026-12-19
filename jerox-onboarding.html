@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jerox — Onboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"SF Mono"', '"JetBrains Mono"', 'ui-monospace', 'Menlo', 'monospace'],
+          },
+          colors: {
+            obsidian: '#080A0F',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-snappy: cubic-bezier(0.18, 0.9, 0.28, 1);
+    }
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #080A0F;
+      color: #F4F5F8;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hairline { border: 1px solid rgba(255, 255, 255, 0.10); }
+    .hairline-b { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .hairline-t { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(22, 26, 36, 0.72) 0%, rgba(12, 14, 21, 0.86) 100%);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+    }
+    .obsidian-window {
+      width: min(720px, calc(100vw - 24px));
+      height: 560px;
+      background: linear-gradient(180deg, rgba(17, 20, 29, 0.92) 0%, rgba(10, 12, 18, 0.97) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow:
+        0 0 0 0.5px rgba(0, 0, 0, 0.9),
+        0 40px 100px -20px rgba(0, 0, 0, 0.85),
+        0 18px 40px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(40px) saturate(160%);
+      -webkit-backdrop-filter: blur(40px) saturate(160%);
+    }
+    @media (max-width: 640px) {
+      .obsidian-window {
+        height: auto;
+        min-height: 580px;
+      }
+    }
+    .subtle-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.028) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, black 15%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, black 15%, transparent 100%);
+    }
+    .noise-overlay {
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0);
+      background-size: 3px 3px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .notch-shell {
+      background: #020305;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-top: none;
+      box-shadow:
+        0 18px 44px -10px rgba(0, 0, 0, 0.9),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      transition: width 460ms var(--spring), height 420ms var(--spring), border-radius 420ms var(--spring), box-shadow 420ms var(--spring), border-color 420ms var(--spring);
+    }
+    .notch-pill-standalone {
+      background: #020305;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    @keyframes waveBar {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar {
+      transform-origin: bottom center;
+      animation: waveBar 1.05s var(--spring) infinite;
+    }
+    @keyframes typingPulse {
+      0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+      30% { opacity: 1; transform: translateY(-2.5px); }
+    }
+    .typing-dot {
+      animation: typingPulse 1.25s ease-in-out infinite;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-a { animation: floatSlow 4.4s ease-in-out infinite; }
+    .float-b { animation: floatSlow 5.1s ease-in-out 0.6s infinite; }
+    .float-c { animation: floatSlow 4.8s ease-in-out 1.2s infinite; }
+    .float-d { animation: floatSlow 5.4s ease-in-out 1.8s infinite; }
+    @keyframes slideFadeIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .slide-enter {
+      animation: slideFadeIn 380ms var(--spring) both;
+    }
+    @keyframes ringDraw {
+      from { stroke-dashoffset: var(--circ); }
+      to { stroke-dashoffset: var(--offset); }
+    }
+    .ring-animate {
+      animation: ringDraw 850ms var(--spring) both;
+    }
+    @keyframes shimmerGlow {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.9; }
+    }
+    .glow-pulse {
+      animation: shimmerGlow 3.2s ease-in-out infinite;
+    }
+    .btn-primary-glow {
+      box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.55), 0 8px 28px -6px rgba(10, 132, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .btn-primary-glow:hover {
+      box-shadow: 0 0 0 1px rgba(72, 165, 255, 0.75), 0 12px 34px -6px rgba(10, 132, 255, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .keycap {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-obsidian text-[#F4F5F8] selection:bg-[#0A84FF]/30 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    // ─── Crisp 1.5px-stroke SVG Icons ──────────────────────────────────────────
+    const Icon = ({ children, className = "w-4 h-4", strokeWidth = 1.6, viewBox = "0 0 24 24" }) => (
+      <svg className={className} viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+    );
+
+    const Icons = {
+      ArrowLeft: (p) => <Icon {...p}><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></Icon>,
+      ArrowRight: (p) => <Icon {...p}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></Icon>,
+      RotateCcw: (p) => <Icon {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></Icon>,
+      Sparkles: (p) => <Icon {...p}><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></Icon>,
+      Music: (p) => <Icon {...p}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></Icon>,
+      Play: (p) => <Icon {...p}><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></Icon>,
+      Pause: (p) => <Icon {...p}><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></Icon>,
+      Volume2: (p) => <Icon {...p}><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></Icon>,
+      Sun: (p) => <Icon {...p}><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></Icon>,
+      Cpu: (p) => <Icon {...p}><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></Icon>,
+      Battery: (p) => <Icon {...p}><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 11h6" strokeWidth="2.2"/></Icon>,
+      HardDrive: (p) => <Icon {...p}><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><circle cx="6" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="16" r="1" fill="currentColor" stroke="none"/></Icon>,
+      Memory: (p) => <Icon {...p}><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4M11 10v4M15 10v4M17 18v2M12 18v2M7 18v2"/></Icon>,
+      Wifi: (p) => <Icon {...p}><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></Icon>,
+      Send: (p) => <Icon {...p}><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></Icon>,
+      Clipboard: (p) => <Icon {...p}><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></Icon>,
+      FileImage: (p) => <Icon {...p}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="13" r="1.5"/><path d="m20 17-3.5-3.5a1.5 1.5 0 0 0-2.1 0L7 21"/></Icon>,
+      Droplet: (p) => <Icon {...p}><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></Icon>,
+      Check: (p) => <Icon {...p} strokeWidth="2.2"><polyline points="20 6 9 17 4 12"/></Icon>,
+      Shield: (p) => <Icon {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></Icon>,
+      Command: (p) => <Icon {...p}><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></Icon>,
+      Terminal: (p) => <Icon {...p}><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></Icon>,
+      Mic: (p) => <Icon {...p}><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></Icon>,
+      Eye: (p) => <Icon {...p}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></Icon>,
+      Zap: (p) => <Icon {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></Icon>,
+      X: (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>,
+      GripVertical: (p) => <Icon {...p}><circle cx="9" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1" fill="currentColor" stroke="none"/></Icon>,
+      Download: (p) => <Icon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></Icon>,
+    };
+
+    // Stacked-panels Jerox Brand Mark (silver over graphite)
+    const JeroxMark = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-label="Jerox mark">
+        <rect x="6.5" y="11" width="17" height="12.5" rx="4" fill="#23262F" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+        <rect x="4" y="4.5" width="17" height="12.5" rx="4" fill="url(#jeroxSilver)" stroke="rgba(255,255,255,0.55)" strokeWidth="0.9" />
+        <circle cx="15.8" cy="10.7" r="2.2" fill="#0A84FF" />
+        <defs>
+          <linearGradient id="jeroxSilver" x1="4" y1="4.5" x2="21" y2="17" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F5F7FB" />
+            <stop offset="100%" stopColor="#A2AAB8" />
+          </linearGradient>
+        </defs>
+      </svg>
+    );
+
+    // ─── Slide Metadata ────────────────────────────────────────────────────────
+    const SLIDES = [
+      {
+        id: 'welcome',
+        eyebrow: 'macOS 26 Tahoe · Menu Bar & Notch',
+        title: 'Welcome to Jerox',
+        desc: 'A native command hub sculpted into your MacBook notch—instant media, widgets, AI replies, and clipboard tools without leaving your flow.',
+        accent: '#0A84FF',
+        glow: 'rgba(10, 132, 255, 0.22)',
+      },
+      {
+        id: 'media',
+        eyebrow: 'Now Playing & HUD',
+        title: 'Live Media & Fullscreen Player',
+        desc: 'Album art glides straight from the notch with real-time waveform bars. Click Volume or Brightness to preview the notch-only HUD pill.',
+        accent: '#FF375F',
+        glow: 'rgba(255, 55, 95, 0.19)',
+      },
+      {
+        id: 'nook',
+        eyebrow: 'Modular Telemetry',
+        title: 'Nook Dashboard & Widgets',
+        desc: 'Toggle live system chips and switch between sparkline Graph and circular Ring views—watch the notch adapt its width with spring physics.',
+        accent: '#64D2FF',
+        glow: 'rgba(100, 210, 255, 0.18)',
+      },
+      {
+        id: 'ai',
+        eyebrow: 'Agentic Bridge',
+        title: 'AI Sessions & Instant Replies',
+        desc: 'Keep Claude, Codex, and Antigravity sessions alive inside a single notch pill. Read status updates and send inline replies on the spot.',
+        accent: '#7C6CFF',
+        glow: 'rgba(124, 108, 255, 0.21)',
+      },
+      {
+        id: 'clipboard',
+        eyebrow: 'Smart Shelf',
+        title: 'Clipboard & Smart Tray',
+        desc: 'Drag a file onto the notch tray to fan out instant format converters, or skim image-rich clipboard history with one keypress.',
+        accent: '#FF9F0A',
+        glow: 'rgba(255, 159, 10, 0.18)',
+      },
+      {
+        id: 'analytics',
+        eyebrow: 'Health & Wellness',
+        title: 'System Analytics & Wellness',
+        desc: 'Monitor CPU, RAM, and Storage rings alongside a live Wi-Fi ticker—balanced by gentle, non-intrusive peek reminders like hydration.',
+        accent: '#30D158',
+        glow: 'rgba(48, 209, 88, 0.18)',
+      },
+      {
+        id: 'launch',
+        eyebrow: 'Final Step',
+        title: 'Ready to Launch',
+        desc: 'Grant the native macOS permissions Jerox needs to stay fast and local. Automatic OTA updates keep every release effortless.',
+        accent: '#0A84FF',
+        glow: 'rgba(10, 132, 255, 0.22)',
+      },
+    ];
+
+    // ─── Slide 1: Welcome (Morphing Notch + Satellites) ────────────────────────
+    function WelcomePreview({ replayKey }) {
+      const [expanded, setExpanded] = useState(false);
+
+      useEffect(() => {
+        setExpanded(false);
+        const t = setTimeout(() => setExpanded(true), 220);
+        return () => clearTimeout(t);
+      }, [replayKey]);
+
+      const satellites = [
+        { label: 'Media', icon: Icons.Music, x: -168, y: 18, color: '#FF375F', cls: 'float-a', delay: '180ms' },
+        { label: 'AI Bridge', icon: Icons.Sparkles, x: 168, y: 12, color: '#7C6CFF', cls: 'float-b', delay: '260ms' },
+        { label: 'Tray', icon: Icons.Clipboard, x: -136, y: 126, color: '#FF9F0A', cls: 'float-c', delay: '340ms' },
+        { label: 'Nook', icon: Icons.Cpu, x: 138, y: 122, color: '#64D2FF', cls: 'float-d', delay: '420ms' },
+      ];
+
+      return (
+        <div className="relative w-full h-full flex flex-col items-center justify-start pt-0 select-none">
+          {/* Fake subtle macOS menu bar */}
+          <div className="w-full h-7 px-4 flex items-center justify-between text-[11px] text-white/45 hairline-b bg-black/35">
+            <div className="flex items-center gap-3">
+              <span className="font-semibold text-white/80 tracking-tight"></span>
+              <span>Finder</span>
+              <span className="hidden sm:inline">File</span>
+              <span className="hidden sm:inline">Window</span>
+            </div>
+            <div className="flex items-center gap-2.5 tabular font-mono text-[10px]">
+              <Icons.Wifi className="w-3 h-3 text-white/55" />
+              <span>98%</span>
+              <span>19:20</span>
+            </div>
+          </div>
+
+          {/* Interactive MacBook Notch */}
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            title="Click to toggle notch expansion"
+            className="notch-shell relative z-20 cursor-pointer flex flex-col items-center justify-center overflow-hidden focus:outline-none"
+            style={{
+              width: expanded ? 304 : 138,
+              height: expanded ? 92 : 28,
+              borderRadius: expanded ? '0 0 24px 24px' : '0 0 14px 14px',
+              borderColor: expanded ? 'rgba(10,132,255,0.42)' : 'rgba(255,255,255,0.10)',
+              boxShadow: expanded
+                ? '0 22px 60px -12px rgba(10,132,255,0.38), 0 0 0 1px rgba(10,132,255,0.18), inset 0 -1px 0 rgba(255,255,255,0.10)'
+                : '0 10px 26px -8px rgba(0,0,0,0.85)',
+            }}
+          >
+            {/* Camera lens dot when collapsed */}
+            <div
+              className="absolute top-2.5 w-2 h-2 rounded-full bg-[#111520] border border-white/10 transition-opacity duration-300"
+              style={{ opacity: expanded ? 0 : 1 }}
+            />
+            {/* Expanded command hub content */}
+            <div
+              className="w-full px-4 flex items-center justify-between transition-all duration-400"
+              style={{
+                opacity: expanded ? 1 : 0,
+                transform: expanded ? 'translateY(0) scale(1)' : 'translateY(-8px) scale(0.95)',
+                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/12 flex items-center justify-center shadow-inner">
+                  <JeroxMark size={22} />
+                </div>
+                <div className="text-left">
+                  <div className="text-[13px] font-semibold text-white tracking-tight flex items-center gap-1.5">
+                    Jerox Hub
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#0A84FF] shadow-[0_0_8px_#0A84FF]" />
+                  </div>
+                  <div className="text-[10.5px] text-white/50 font-mono">Ready · ⌘⌥⌃J</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#5DB0FF] text-[10px] font-medium border border-[#0A84FF]/30">
+                  Live
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Radial ambient hub halo */}
+          <div
+            className="pointer-events-none absolute top-14 w-72 h-40 rounded-full blur-3xl transition-opacity duration-700"
+            style={{
+              background: 'radial-gradient(circle, rgba(10,132,255,0.26) 0%, transparent 72%)',
+              opacity: expanded ? 1 : 0.1,
+            }}
+          />
+
+          {/* Orbiting Floating Satellites */}
+          <div className="relative flex-1 w-full flex items-center justify-center">
+            {satellites.map((sat) => {
+              const SatIcon = sat.icon;
+              return (
+                <div
+                  key={sat.label}
+                  className={`absolute hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full glass-panel hairline shadow-lg transition-all duration-700 ${expanded ? sat.cls : ''}`}
+                  style={{
+                    transform: expanded
+                      ? `translate(${sat.x}px, ${sat.y - 78}px) scale(1)`
+                      : 'translate(0px, -68px) scale(0.55)',
+                    opacity: expanded ? 1 : 0,
+                    transitionDelay: sat.delay,
+                    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                >
+                  <span
+                    className="w-4 h-4 rounded-full flex items-center justify-center"
+                    style={{ background: `${sat.color}20`, color: sat.color }}
+                  >
+                    <SatIcon className="w-2.5 h-2.5" />
+                  </span>
+                  <span className="text-[11px] font-medium text-white/80">{sat.label}</span>
+                </div>
+              );
+            })}
+
+            {/* Center hint pill */}
+            <div className="mt-10 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] text-white/50 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0A84FF] glow-pulse" />
+              Click the notch pill to morph open or closed
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Slide 2: Live Media & Fullscreen Player ───────────────────────────────
+    function MediaPreview({ replayKey }) {
+      const [playing, setPlaying] = useState(true);
+      const [entered, setEntered] = useState(false);
+      const [hud, setHud] = useState(null); // null | 'volume' | 'brightness'
+      const [volume, setVolume] = useState(72);
+      const [brightness, setBrightness] = useState(84);
+      const hudTimer = useRef(null);
+
+      useEffect(() => {
+        setEntered(false);
+        setHud(null);
+        const t = setTimeout(() => setEntered(true), 80);
+        return () => clearTimeout(t);
+      }, [replayKey]);
+
+      const triggerHud = (type) => {
+        setHud(type);
+        if (type === 'volume') setVolume((v) => (v >= 92 ? 40 : v + 12));
+        if (type === 'brightness') setBrightness((b) => (b >= 96 ? 48 : b + 10));
+        clearTimeout(hudTimer.current);
+        hudTimer.current = setTimeout(() => setHud(null), 2600);
+      };
+
+      useEffect(() => () => clearTimeout(hudTimer.current), []);
+
+      const bars = [0.35, 0.72, 0.95, 0.5, 0.85, 0.4, 0.9, 0.6, 0.78, 0.46];
+
+      return (
+        <div className="relative w-full h-full flex flex-col items-center justify-start pt-3 px-4 select-none">
+          {/* Dynamic Notch-only HUD Pill that slides down on click */}
+          <div
+            className="notch-pill-standalone px-3.5 py-2 rounded-full flex items-center gap-3 mb-3 transition-all duration-400"
+            style={{
+              width: hud ? 256 : 168,
+              opacity: hud ? 1 : 0.65,
+              transform: hud ? 'translateY(0) scale(1)' : 'translateY(-4px) scale(0.96)',
+              borderColor: hud === 'volume' ? 'rgba(255,55,95,0.45)' : hud === 'brightness' ? 'rgba(255,214,10,0.45)' : 'rgba(255,255,255,0.10)',
+              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
+            {hud ? (
+              <>
+                <span className={hud === 'volume' ? 'text-[#FF375F]' : 'text-[#FFD60A]'}>
+                  {hud === 'volume' ? <Icons.Volume2 className="w-3.5 h-3.5" /> : <Icons.Sun className="w-3.5 h-3.5" />}
+                </span>
+                <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${hud === 'volume' ? volume : brightness}%`,
+                      background: hud === 'volume' ? 'linear-gradient(90deg, #FF375F, #FF6B8A)' : 'linear-gradient(90deg, #FFD60A, #FFE866)',
+                    }}
+                  />
+                </div>
+                <span className="text-[11px] font-mono tabular text-white/80 w-7 text-right">
+                  {hud === 'volume' ? volume : brightness}%
+                </span>
+              </>
+            ) : (
+              <div className="w-full flex items-center justify-center gap-2 text-[10.5px] text-white/45">
+                <span className="w-1.5 h-1.5 rounded-full bg-white/30" />
+                <span>Notch HUD standby</span>
+              </div>
+            )}
+          </div>
+
+          {/* Album Art Player Card */}
+          <div
+            className="w-full max-w-[440px] rounded-2xl notch-pill-standalone p-3.5 flex items-center gap-3.5 transition-all duration-500"
+            style={{
+              opacity: entered ? 1 : 0,
+              transform: entered ? 'translateY(0) scale(1)' : 'translateY(14px) scale(0.96)',
+              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
+            {/* Crafted gradient album art */}
+            <div className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg"
+              style={{ background: 'radial-gradient(circle at 28% 25%, #FF375F 0%, #7C2AE8 55%, #11131D 100%)' }}>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-5 h-5 rounded-full border border-white/40 bg-black/25 backdrop-blur-sm" />
+              </div>
+            </div>
+
+            {/* Track info */}
+            <div className="flex-1 min-w-0">
+              <div className="text-[13px] font-semibold text-white truncate tracking-tight">Midnight in Cupertino</div>
+              <div className="text-[11.5px] text-white/50 truncate">Tahoe Waves · Spatial Audio</div>
+              <div className="mt-2 h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-full w-[58%] rounded-full bg-gradient-to-r from-[#FF375F] to-[#FF7B95]" />
+              </div>
+            </div>
+
+            {/* Waveform */}
+            <div className="flex items-end gap-[2.5px] h-7 px-1">
+              {bars.map((h, i) => (
+                <div
+                  key={i}
+                  className="w-[2.5px] rounded-full bg-[#FF375F] wave-bar"
+                  style={{
+                    height: `${Math.round(h * 26)}px`,
+                    animationDelay: `${i * 95}ms`,
+                    animationPlayState: playing ? 'running' : 'paused',
+                    opacity: playing ? 0.92 : 0.35,
+                  }}
+                />
+              ))}
+            </div>
+
+            {/* Play/Pause */}
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? 'Pause' : 'Play'}
+              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/18 border border-white/12 flex items-center justify-center text-white transition-colors cursor-pointer shrink-0"
+            >
+              {playing ? <Icons.Pause className="w-3.5 h-3.5" /> : <Icons.Play className="w-3.5 h-3.5 ml-0.5" />}
+            </button>
+          </div>
+
+          {/* Interactive HUD trigger pills */}
+          <div className="mt-3.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => triggerHud('volume')}
+              className="px-3 py-1.5 rounded-full text-[11.5px] font-medium bg-white/[0.05] hover:bg-[#FF375F]/18 text-white/80 hover:text-white border border-white/10 hover:border-[#FF375F]/40 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Icons.Volume2 className="w-3.5 h-3.5 text-[#FF375F]" />
+              Test Volume HUD
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerHud('brightness')}
+              className="px-3 py-1.5 rounded-full text-[11.5px] font-medium bg-white/[0.05] hover:bg-[#FFD60A]/15 text-white/80 hover:text-white border border-white/10 hover:border-[#FFD60A]/40 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Icons.Sun className="w-3.5 h-3.5 text-[#FFD60A]" />
+              Test Brightness HUD
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Slide 3: Nook Dashboard & Widgets ─────────────────────────────────────
+    const WIDGET_DEFS = [
+      { key: 'cpu', label: 'CPU', val: 38, unit: '%', color: '#30D158', pts: [22, 34, 28, 45, 31, 38, 36] },
+      { key: 'bat', label: 'Battery', val: 92, unit: '%', color: '#64D2FF', pts: [98, 97, 95, 95, 94, 93, 92] },
+      { key: 'ssd', label: 'Storage', val: 64, unit: '%', color: '#FF9F0A', pts: [61, 61, 62, 62, 63, 64, 64] },
+      { key: 'ram', label: 'RAM', val: 71, unit: '%', color: '#FF453A', pts: [58, 63, 66, 74, 68, 70, 71] },
+      { key: 'net', label: 'Network', val: 84, unit: 'Mb', color: '#7C6CFF', pts: [18, 44, 32, 76, 62, 91, 84] },
+    ];
+
+    function Sparkline({ pts, color }) {
+      const max = Math.max(...pts, 100);
+      const min = Math.min(...pts, 0);
+      const w = 44, h = 16;
+      const d = pts.map((p, i) => {
+        const x = (i / (pts.length - 1)) * w;
+        const y = h - ((p - min) / (max - min || 1)) * (h - 2) - 1;
+        return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      return (
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="overflow-visible">
+          <path d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    }
+
+    function MiniRing({ pct, color, size = 22 }) {
+      const r = 8.5, c = 2 * Math.PI * r;
+      const off = c * (1 - pct / 100);
+      return (
+        <svg width={size} height={size} viewBox="0 0 22 22" className="-rotate-90">
+          <circle cx="11" cy="11" r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2.4" />
+          <circle cx="11" cy="11" r={r} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={off} style={{ transition: 'stroke-dashoffset 450ms cubic-bezier(0.22,1,0.36,1)' }} />
+        </svg>
+      );
+    }
+
+    function NookPreview({ replayKey }) {
+      const [active, setActive] = useState(['cpu', 'bat', 'net']);
+      const [styleMode, setStyleMode] = useState('graph'); // 'graph' | 'ring'
+
+      useEffect(() => {
+        setActive(['cpu', 'bat', 'net']);
+        setStyleMode('graph');
+      }, [replayKey]);
+
+      const toggleWidget = (key) => {
+        setActive((prev) => {
+          if (prev.includes(key)) return prev.length > 1 ? prev.filter((k) => k !== key) : prev;
+          return [...prev, key];
+        });
+      };
+
+      const selected = WIDGET_DEFS.filter((w) => active.includes(w.key));
+      const dynamicWidth = Math.min(540, Math.max(170, selected.length * (styleMode === 'graph' ? 98 : 74) + 32));
+
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-start pt-0 px-3 select-none">
+          {/* Live Resizing Notch */}
+          <div
+            className="notch-shell px-4 py-2.5 flex items-center justify-center gap-3 overflow-hidden"
+            style={{
+              width: dynamicWidth,
+              height: 54,
+              borderRadius: '0 0 20px 20px',
+              borderColor: 'rgba(100,210,255,0.32)',
+            }}
+          >
+            {selected.map((w) => (
+              <div key={w.key} className="flex items-center gap-2 shrink-0">
+                {styleMode === 'ring' ? (
+                  <MiniRing pct={w.val} color={w.color} />
+                ) : (
+                  <Sparkline pts={w.pts} color={w.color} />
+                )}
+                <div className="leading-tight">
+                  <div className="text-[9.5px] text-white/45 uppercase tracking-wider">{w.label}</div>
+                  <div className="text-[11.5px] font-mono tabular font-medium text-white">
+                    {w.val}<span className="text-white/50 text-[9.5px]">{w.unit}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Style Switcher */}
+          <div className="mt-6 flex items-center p-1 rounded-full bg-white/[0.04] border border-white/10">
+            {['graph', 'ring'].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setStyleMode(m)}
+                className={`px-3.5 py-1 rounded-full text-[11.5px] font-medium capitalize transition-all cursor-pointer ${
+                  styleMode === m
+                    ? 'bg-[#64D2FF]/20 text-[#9CE3FF] border border-[#64D2FF]/40 shadow-sm'
+                    : 'text-white/55 hover:text-white/85 border border-transparent'
+                }`}
+              >
+                {m === 'graph' ? 'Sparkline Graph' : 'Circular Ring'}
+              </button>
+            ))}
+          </div>
+
+          {/* Toggle Chips */}
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 max-w-[460px]">
+            {WIDGET_DEFS.map((w) => {
+              const isOn = active.includes(w.key);
+              return (
+                <button
+                  key={w.key}
+                  type="button"
+                  onClick={() => toggleWidget(w.key)}
+                  className={`px-3 py-1.5 rounded-full text-[11.5px] font-medium flex items-center gap-1.5 border transition-all cursor-pointer ${
+                    isOn
+                      ? 'bg-white/[0.09] text-white border-white/22 shadow-sm'
+                      : 'bg-white/[0.02] text-white/45 border-white/[0.07] hover:text-white/75'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: isOn ? w.color : 'rgba(255,255,255,0.22)' }} />
+                  {w.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 text-[10.5px] text-white/40 font-mono tabular">
+            Notch width: {dynamicWidth}px · {selected.length} active widget{selected.length === 1 ? '' : 's'}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Slide 4: AI Sessions & Instant Replies ────────────────────────────────
+    const PROVIDERS = {
+      Claude: { color: '#FF8A5B', status: 'Refactoring SwiftUI view…', reply: 'Applied spring detent and verified 120Hz frame pacing.' },
+      Codex: { color: '#30D158', status: 'Running unit tests (42/42)…', reply: 'All 42 clipboard parser tests passed with zero warnings.' },
+      Antigravity: { color: '#7C6CFF', status: 'Analyzing notch layout…', reply: 'Updated Nook width calculation to clamp dynamically.' },
+    };
+
+    function AIPreview({ replayKey }) {
+      const [provider, setProvider] = useState('Antigravity');
+      const [input, setInput] = useState('');
+      const [messages, setMessages] = useState([
+        { from: 'agent', text: 'Refactored notch spring curve. Ready for quick review?' }
+      ]);
+      const [typing, setTyping] = useState(true);
+
+      useEffect(() => {
+        setProvider('Antigravity');
+        setInput('');
+        setMessages([{ from: 'agent', text: 'Refactored notch spring curve. Ready for quick review?' }]);
+        setTyping(true);
+      }, [replayKey]);
+
+      const sendReply = (e) => {
+        e.preventDefault();
+        const trimmed = input.trim();
+        if (!trimmed) return;
+        setMessages((prev) => [...prev.slice(-1), { from: 'user', text: trimmed }]);
+        setInput('');
+        setTyping(true);
+        const activeProvider = provider;
+        setTimeout(() => {
+          setMessages((prev) => [...prev.slice(-1), { from: 'agent', text: PROVIDERS[activeProvider].reply }]);
+          setTyping(false);
+        }, 780);
+      };
+
+      const p = PROVIDERS[provider];
+
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center px-4 select-none">
+          {/* Provider switcher */}
+          <div className="flex items-center gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/10 mb-3">
+            {Object.keys(PROVIDERS).map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => {
+                  setProvider(name);
+                  setTyping(true);
+                }}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                  provider === name
+                    ? 'bg-white/12 text-white border border-white/15'
+                    : 'text-white/50 hover:text-white/80 border border-transparent'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: PROVIDERS[name].color }} />
+                {name}
+              </button>
+            ))}
+          </div>
+
+          {/* Live Session Notch Pill */}
+          <div
+            className="w-full max-w-[440px] rounded-2xl notch-pill-standalone p-3.5 transition-colors duration-300"
+            style={{ borderColor: `${p.color}44` }}
+          >
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: `${p.color}22`, color: p.color }}>
+                  <Icons.Terminal className="w-3.5 h-3.5" />
+                </span>
+                <div>
+                  <div className="text-[12px] font-semibold text-white tracking-tight flex items-center gap-1.5">
+                    {provider} Session
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.color, boxShadow: `0 0 8px ${p.color}` }} />
+                  </div>
+                  <div className="text-[10.5px] text-white/45">{p.status}</div>
+                </div>
+              </div>
+
+              {/* Typing indicator */}
+              <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.05] border border-white/[0.07]">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className={`w-1.5 h-1.5 rounded-full ${typing ? 'typing-dot' : ''}`}
+                    style={{ background: p.color, animationDelay: `${i * 180}ms`, opacity: typing ? 1 : 0.35 }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Compact transcript */}
+            <div className="space-y-1.5 mb-2.5">
+              {messages.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`text-[11.5px] px-2.5 py-1.5 rounded-lg border ${
+                    m.from === 'user'
+                      ? 'bg-[#7C6CFF]/15 border-[#7C6CFF]/30 text-white ml-8 text-right'
+                      : 'bg-white/[0.04] border-white/[0.07] text-white/80 mr-6'
+                  }`}
+                >
+                  {m.text}
+                </div>
+              ))}
+            </div>
+
+            {/* Inline Reply Input */}
+            <form onSubmit={sendReply} className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={`Reply directly to ${provider}…`}
+                className="flex-1 bg-white/[0.05] border border-white/10 focus:border-[#7C6CFF]/60 rounded-xl px-3 py-1.5 text-[12px] text-white placeholder-white/35 focus:outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                aria-label="Send reply"
+                className="px-2.5 py-1.5 rounded-xl bg-[#7C6CFF] hover:bg-[#8E80FF] text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Icons.Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Slide 5: Clipboard & Smart Tray ───────────────────────────────────────
+    function ClipboardPreview({ replayKey }) {
+      const [dropped, setDropped] = useState(false);
+      const [dragging, setDragging] = useState(false);
+      const [converted, setConverted] = useState(null);
+
+      useEffect(() => {
+        setDropped(false);
+        setDragging(false);
+        setConverted(null);
+      }, [replayKey]);
+
+      const clipRows = [
+        { title: 'Hero-Shot.heic', meta: '2.4 MB · Image', grad: 'linear-gradient(135deg,#FF9F0A,#FF375F)' },
+        { title: 'keyframe-spring.png', meta: '640 KB · 2× PNG', grad: 'linear-gradient(135deg,#0A84FF,#64D2FF)' },
+      ];
+
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center px-4 select-none">
+          <div className="w-full max-w-[460px] flex flex-col items-center gap-3">
+            {/* Drop target notch tray */}
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); setDropped(true); }}
+              onClick={() => !dropped && setDropped(true)}
+              className="w-full rounded-2xl notch-pill-standalone px-4 py-3 flex items-center justify-between gap-3 transition-all duration-400 cursor-pointer"
+              style={{
+                borderColor: dragging ? '#FF9F0A' : dropped ? 'rgba(255,159,10,0.45)' : 'rgba(255,255,255,0.12)',
+                borderStyle: dropped ? 'solid' : 'dashed',
+                background: dragging ? 'rgba(255,159,10,0.10)' : '#020305',
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-lg bg-[#FF9F0A]/15 text-[#FF9F0A] flex items-center justify-center">
+                  <Icons.FileImage className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="text-[12px] font-medium text-white">
+                    {dropped ? 'mockup-v4.heic on Tray' : 'Drop file onto Notch Tray'}
+                  </div>
+                  <div className="text-[10.5px] text-white/45">
+                    {converted ? `Converted → mockup-v4.${converted.toLowerCase()}` : dropped ? 'Pick a quick-convert format' : 'Drag chip below or click to land'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick-convert fan-out pills */}
+              <div className="flex items-center gap-1.5">
+                {['PNG', 'PDF', 'GIF'].map((fmt, idx) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setConverted(fmt); }}
+                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-mono font-medium border transition-all duration-400 cursor-pointer ${
+                      converted === fmt
+                        ? 'bg-[#FF9F0A] text-black border-[#FF9F0A]'
+                        : 'bg-white/[0.06] hover:bg-[#FF9F0A]/20 text-white/85 border-white/12'
+                    }`}
+                    style={{
+                      opacity: dropped ? 1 : 0,
+                      transform: dropped ? 'translateX(0) scale(1)' : `translateX(${(idx - 1) * -10}px) scale(0.75)`,
+                      pointerEvents: dropped ? 'auto' : 'none',
+                      transitionDelay: `${idx * 55}ms`,
+                      transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Draggable file chip + Clipboard rows */}
+            <div className="w-full grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-stretch">
+              {/* Draggable chip */}
+              {!dropped ? (
+                <div
+                  draggable
+                  onDragStart={() => setDragging(true)}
+                  onDragEnd={() => setDragging(false)}
+                  onClick={() => setDropped(true)}
+                  className="sm:col-span-2 rounded-xl bg-[#FF9F0A]/12 hover:bg-[#FF9F0A]/18 border border-[#FF9F0A]/35 p-2.5 flex items-center gap-2 cursor-grab active:cursor-grabbing transition-all"
+                >
+                  <Icons.GripVertical className="w-3.5 h-3.5 text-[#FF9F0A]/70 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] font-medium text-white truncate">mockup-v4.heic</div>
+                    <div className="text-[10px] text-[#FFBE5C]/80">Drag to tray ↑</div>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { setDropped(false); setConverted(null); }}
+                  className="sm:col-span-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-2.5 text-[11px] text-white/60 hover:text-white transition-all cursor-pointer"
+                >
+                  Reset file chip
+                </button>
+              )}
+
+              {/* Image-preview clipboard rows */}
+              <div className="sm:col-span-3 space-y-1.5">
+                {clipRows.map((row, idx) => (
+                  <div
+                    key={row.title}
+                    className="rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5 flex items-center gap-2.5 transition-all duration-400"
+                    style={{
+                      opacity: dropped ? 1 : 0.72,
+                      transform: dropped ? 'translateY(0)' : 'translateY(2px)',
+                      transitionDelay: `${idx * 60}ms`,
+                    }}
+                  >
+                    <div className="w-7 h-7 rounded-md shrink-0 border border-white/15" style={{ background: row.grad }} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11.5px] font-medium text-white truncate">{row.title}</div>
+                      <div className="text-[10px] text-white/45 font-mono">{row.meta}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Slide 6: System Analytics & Wellness ──────────────────────────────────
+    function AnalyticsPreview({ replayKey }) {
+      const [speed, setSpeed] = useState(418.2);
+      const [showWater, setShowWater] = useState(false);
+
+      useEffect(() => {
+        setShowWater(false);
+        const w = setTimeout(() => setShowWater(true), 650);
+        const iv = setInterval(() => {
+          setSpeed((s) => +(Math.max(120, Math.min(890, s + (Math.random() - 0.46) * 42))).toFixed(1));
+        }, 900);
+        return () => { clearTimeout(w); clearInterval(iv); };
+      }, [replayKey]);
+
+      const rings = [
+        { label: 'CPU', pct: 34, color: '#30D158', sub: 'M4 Max' },
+        { label: 'RAM', pct: 76, color: '#FF453A', sub: '48.6 GB' },
+        { label: 'Storage', pct: 62, color: '#FF9F0A', sub: '620 GB' },
+      ];
+      const r = 28, c = 2 * Math.PI * r;
+
+      return (
+        <div className="relative w-full h-full flex flex-col items-center justify-center px-4 select-none">
+          {/* Playful Drink Water peek notification */}
+          <div
+            className="mb-3 px-3 py-1.5 rounded-full notch-pill-standalone flex items-center gap-2 border transition-all duration-500"
+            style={{
+              opacity: showWater ? 1 : 0,
+              transform: showWater ? 'translateY(0) scale(1)' : 'translateY(-12px) scale(0.92)',
+              borderColor: 'rgba(100,210,255,0.4)',
+              boxShadow: showWater ? '0 10px 30px -8px rgba(100,210,255,0.35)' : 'none',
+              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
+            <span className="w-5 h-5 rounded-full bg-[#64D2FF]/15 text-[#64D2FF] flex items-center justify-center">
+              <Icons.Droplet className="w-3 h-3" />
+            </span>
+            <span className="text-[11.5px] font-medium text-white">Drink Water</span>
+            <span className="text-[10.5px] text-white/45">· 45m focus streak</span>
+            <button
+              type="button"
+              onClick={() => setShowWater(false)}
+              className="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+
+          {/* 3-Column Rings */}
+          <div className="w-full max-w-[440px] grid grid-cols-3 gap-2.5">
+            {rings.map((item) => {
+              const offset = c * (1 - item.pct / 100);
+              return (
+                <div key={`${item.label}-${replayKey}`} className="rounded-2xl bg-white/[0.03] border border-white/[0.09] py-3 flex flex-col items-center">
+                  <div className="relative w-16 h-16 flex items-center justify-center">
+                    <svg width="64" height="64" viewBox="0 0 68 68" className="-rotate-90">
+                      <circle cx="34" cy="34" r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="5" />
+                      <circle
+                        cx="34" cy="34" r={r} fill="none" stroke={item.color} strokeWidth="5" strokeLinecap="round"
+                        strokeDasharray={c}
+                        className="ring-animate"
+                        style={{ '--circ': c, '--offset': offset }}
+                      />
+                    </svg>
+                    <span className="absolute text-[13px] font-semibold font-mono tabular text-white">{item.pct}%</span>
+                  </div>
+                  <div className="mt-1.5 text-[11.5px] font-medium text-white/90">{item.label}</div>
+                  <div className="text-[10px] font-mono text-white/45">{item.sub}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Live Wi-Fi Ticker */}
+          <div className="mt-3 w-full max-w-[440px] flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+            <div className="flex items-center gap-2">
+              <Icons.Wifi className="w-3.5 h-3.5 text-[#30D158]" />
+              <span className="text-[11.5px] text-white/75">Live Wi-Fi Throughput</span>
+            </div>
+            <div className="flex items-center gap-3 font-mono tabular text-[11.5px]">
+              <span className="text-[#30D158]">↓ {speed.toFixed(1)} Mbps</span>
+              {!showWater && (
+                <button
+                  type="button"
+                  onClick={() => setShowWater(true)}
+                  className="text-[10.5px] text-[#64D2FF] hover:underline cursor-pointer"
+                >
+                  Peek reminder
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Slide 7: Ready to Launch ──────────────────────────────────────────────
+    function LaunchPreview({ replayKey, onLaunch }) {
+      const [perms, setPerms] = useState({
+        acc: true,
+        screen: true,
+        mic: true,
+      });
+
+      useEffect(() => {
+        setPerms({ acc: true, screen: true, mic: true });
+      }, [replayKey]);
+
+      const rows = [
+        { id: 'acc', label: 'Accessibility', desc: 'Paste-back & global shortcut control', icon: Icons.Shield },
+        { id: 'screen', label: 'Screen Recording', desc: 'On-device OCR & instant screen capture', icon: Icons.Eye },
+        { id: 'mic', label: 'Microphone & Speech', desc: 'Local Whisper & live Apple Speech dictation', icon: Icons.Mic },
+      ];
+
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center px-4 select-none">
+          <div className="w-full max-w-[440px] space-y-2">
+            {rows.map((r) => {
+              const RowIcon = r.icon;
+              const ok = perms[r.id];
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setPerms((p) => ({ ...p, [r.id]: !p[r.id] }))}
+                  className="w-full rounded-xl bg-white/[0.035] hover:bg-white/[0.06] border border-white/[0.09] px-3 py-2 flex items-center justify-between transition-colors cursor-pointer text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/80">
+                      <RowIcon className="w-3.5 h-3.5" />
+                    </span>
+                    <div>
+                      <div className="text-[12px] font-medium text-white">{r.label}</div>
+                      <div className="text-[10.5px] text-white/45">{r.desc}</div>
+                    </div>
+                  </div>
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
+                      ok ? 'bg-[#30D158]/20 border-[#30D158]/50 text-[#30D158]' : 'bg-white/[0.04] border-white/15 text-transparent'
+                    }`}
+                  >
+                    <Icons.Check className="w-3 h-3" />
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* OTA Badge + Primary Launch CTA */}
+            <div className="pt-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#30D158]/10 border border-[#30D158]/25 text-[#5BE37E] text-[10.5px] font-medium">
+                <Icons.Download className="w-3 h-3" />
+                Automatic OTA Updates enabled
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1 text-[10.5px] text-white/45 font-mono">
+                <kbd className="keycap px-1.5 py-0.5 rounded text-white/70">⌘⌥⌃J</kbd>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onLaunch}
+              className="mt-2 w-full py-2.5 rounded-xl bg-[#0A84FF] hover:bg-[#1E8FFF] text-white text-[13px] font-semibold tracking-tight btn-primary-glow flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <span>Start Using Jerox</span>
+              <span className="text-[11px] font-mono opacity-80">⌘⌥⌃J</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── What's New (Update Mode) Compact 4-Feature Card ───────────────────────
+    function WhatsNewCard({ onSwitchToOnboarding }) {
+      const features = [
+        { icon: Icons.Sparkles, color: '#7C6CFF', title: 'Live AI Session Pill', desc: 'Reply directly to Claude, Codex, and Antigravity from the notch.' },
+        { icon: Icons.Cpu, color: '#64D2FF', title: 'Adaptive Nook Widgets', desc: 'Switch CPU, Battery, Storage, RAM, and Network between Graph & Ring.' },
+        { icon: Icons.FileImage, color: '#FF9F0A', title: 'Smart Tray Converters', desc: 'Drop HEIC or video clips to fan out instant PNG, PDF, and GIF exports.' },
+        { icon: Icons.Droplet, color: '#30D158', title: 'Wellness Peek Nudges', desc: 'Gentle hydration & posture reminders tuned to active focus streaks.' },
+      ];
+
+      return (
+        <div className="slide-enter flex-1 flex flex-col justify-center px-6 sm:px-9 py-4">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0A84FF]/12 border border-[#0A84FF]/30 text-[#66B4FF] text-[10.5px] font-mono mb-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0A84FF]" />
+                Jerox 2.6 · Update Mode
+              </div>
+              <h2 className="text-[24px] font-semibold tracking-tight text-white">What’s New in Tahoe</h2>
+            </div>
+            <JeroxMark size={32} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {features.map((f) => {
+              const FIcon = f.icon;
+              return (
+                <div key={f.title} className="rounded-2xl bg-white/[0.03] border border-white/[0.09] p-4 hover:bg-white/[0.05] transition-colors">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center mb-3 border border-white/10"
+                    style={{ background: `${f.color}18`, color: f.color }}
+                  >
+                    <FIcon className="w-4 h-4" />
+                  </div>
+                  <div className="text-[13.5px] font-semibold text-white tracking-tight mb-1">{f.title}</div>
+                  <div className="text-[12px] text-white/55 leading-relaxed">{f.desc}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onSwitchToOnboarding}
+              className="text-[12px] text-white/50 hover:text-white transition-colors cursor-pointer"
+            >
+              ← Return to full onboarding
+            </button>
+            <button
+              type="button"
+              onClick={onSwitchToOnboarding}
+              className="px-4 py-2 rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-white text-[12.5px] font-semibold btn-primary-glow cursor-pointer transition-all"
+            >
+              Got it, Continue
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Main App ──────────────────────────────────────────────────────────────
+    function App() {
+      const [index, setIndex] = useState(0);
+      const [replayKey, setReplayKey] = useState(0);
+      const [updateMode, setUpdateMode] = useState(false);
+      const [launched, setLaunched] = useState(false);
+
+      const total = SLIDES.length;
+      const slide = SLIDES[index];
+
+      const goNext = useCallback(() => {
+        setLaunched(false);
+        setIndex((i) => Math.min(total - 1, i + 1));
+        setReplayKey((k) => k + 1);
+      }, [total]);
+
+      const goBack = useCallback(() => {
+        setLaunched(false);
+        setIndex((i) => Math.max(0, i - 1));
+        setReplayKey((k) => k + 1);
+      }, []);
+
+      const jumpTo = useCallback((i) => {
+        setLaunched(false);
+        setIndex(i);
+        setReplayKey((k) => k + 1);
+      }, []);
+
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          const tag = document.activeElement?.tagName?.toLowerCase();
+          if (tag === 'input' || tag === 'textarea') return;
+          if (updateMode) return;
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goNext();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goBack();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (index === total - 1) setLaunched(true);
+            else goNext();
+          }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [goNext, goBack, index, total, updateMode]);
+
+      const renderPreview = () => {
+        switch (slide.id) {
+          case 'welcome': return <WelcomePreview replayKey={replayKey} />;
+          case 'media': return <MediaPreview replayKey={replayKey} />;
+          case 'nook': return <NookPreview replayKey={replayKey} />;
+          case 'ai': return <AIPreview replayKey={replayKey} />;
+          case 'clipboard': return <ClipboardPreview replayKey={replayKey} />;
+          case 'analytics': return <AnalyticsPreview replayKey={replayKey} />;
+          case 'launch': return <LaunchPreview replayKey={replayKey} onLaunch={() => setLaunched(true)} />;
+          default: return null;
+        }
+      };
+
+      return (
+        <main className="relative min-h-screen w-full flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden">
+          {/* Dynamic ambient background glow matching active slide accent */}
+          <div
+            className="pointer-events-none fixed inset-0 transition-all duration-700"
+            style={{
+              background: `radial-gradient(640px circle at 50% 44%, ${updateMode ? 'rgba(10,132,255,0.16)' : slide.glow}, transparent 68%)`,
+            }}
+          />
+          <div className="pointer-events-none fixed inset-0 subtle-grid" />
+          <div className="pointer-events-none fixed inset-0 noise-overlay" />
+
+          {/* Top mode switcher bar outside window */}
+          <div className="relative z-10 mb-3 flex items-center gap-2">
+            <div className="inline-flex items-center p-0.5 rounded-full bg-white/[0.04] border border-white/[0.09] backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => { setUpdateMode(false); setLaunched(false); }}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                  !updateMode ? 'bg-white/12 text-white shadow-sm' : 'text-white/50 hover:text-white/80'
+                }`}
+              >
+                Onboarding Flow (7)
+              </button>
+              <button
+                type="button"
+                onClick={() => { setUpdateMode(true); setLaunched(false); }}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                  updateMode ? 'bg-white/12 text-white shadow-sm' : 'text-white/50 hover:text-white/80'
+                }`}
+              >
+                What’s New (Update Mode)
+              </button>
+            </div>
+          </div>
+
+          {/* 720×560 Obsidian Rounded macOS Window Frame (traffic lights intentionally hidden) */}
+          <section
+            className="obsidian-window relative z-10 rounded-[26px] flex flex-col overflow-hidden"
+            aria-label="Jerox Onboarding"
+          >
+            {/* Subtle top bar (no traffic lights) */}
+            <header className="h-11 px-5 flex items-center justify-between hairline-b shrink-0">
+              <div className="flex items-center gap-2">
+                <JeroxMark size={18} />
+                <span className="text-[12.5px] font-semibold tracking-tight text-white/90">Jerox</span>
+                <span className="text-[10.5px] text-white/35 font-mono">v2.6</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {!updateMode && !launched && (
+                  <button
+                    type="button"
+                    onClick={() => setReplayKey((k) => k + 1)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-[11px] text-white/60 hover:text-white transition-all cursor-pointer"
+                  >
+                    <Icons.RotateCcw className="w-3 h-3" />
+                    Replay animation
+                  </button>
+                )}
+              </div>
+            </header>
+
+            {updateMode ? (
+              <WhatsNewCard onSwitchToOnboarding={() => setUpdateMode(false)} />
+            ) : launched ? (
+              <div className="slide-enter flex-1 flex flex-col items-center justify-center px-8 text-center">
+                <div className="w-14 h-14 rounded-2xl bg-[#0A84FF]/15 border border-[#0A84FF]/40 flex items-center justify-center mb-4 shadow-[0_0_40px_rgba(10,132,255,0.35)]">
+                  <JeroxMark size={30} />
+                </div>
+                <h2 className="text-[24px] font-semibold tracking-tight text-white">Jerox is live in your menu bar</h2>
+                <p className="mt-2 text-[13.5px] text-white/55 max-w-[380px] leading-relaxed">
+                  Press <kbd className="keycap px-1.5 py-0.5 rounded font-mono text-white/85 text-[11.5px]">⌘⌥⌃J</kbd> anywhere on macOS to summon the notch command hub.
+                </p>
+                <div className="mt-6 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => { setLaunched(false); setIndex(0); setReplayKey((k) => k + 1); }}
+                    className="px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 text-[12.5px] font-medium text-white cursor-pointer transition-all"
+                  >
+                    Replay Onboarding
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setLaunched(false); setUpdateMode(true); }}
+                    className="px-4 py-2 rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-[12.5px] font-semibold text-white btn-primary-glow cursor-pointer transition-all"
+                  >
+                    Preview What’s New
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Live Interactive Stage */}
+                <div
+                  key={`${slide.id}-${replayKey}`}
+                  className="slide-enter relative mx-5 mt-4 rounded-2xl border border-white/[0.08] bg-[#06070B]/75 overflow-hidden shrink-0"
+                  style={{
+                    height: 268,
+                    boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05), inset 0 0 80px -24px ${slide.glow}`,
+                  }}
+                >
+                  {renderPreview()}
+                </div>
+
+                {/* Copy Block */}
+                <div key={`copy-${slide.id}`} className="slide-enter flex-1 px-7 pt-5 pb-2 flex flex-col justify-center">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: slide.accent, boxShadow: `0 0 8px ${slide.accent}` }} />
+                    <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-white/45">{slide.eyebrow}</span>
+                  </div>
+                  <h1 className="text-[24px] font-semibold tracking-tight text-white leading-tight">{slide.title}</h1>
+                  <p className="mt-1.5 text-[13.5px] text-white/58 leading-relaxed max-w-[580px]">{slide.desc}</p>
+                </div>
+
+                {/* Bottom Navigation Bar */}
+                <footer className="h-[62px] px-6 flex items-center justify-between hairline-t shrink-0 bg-black/20">
+                  <div className="flex items-center gap-3 min-w-[120px]">
+                    {index < total - 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => jumpTo(total - 1)}
+                        className="text-[12.5px] text-white/45 hover:text-white/85 transition-colors cursor-pointer"
+                      >
+                        Skip
+                      </button>
+                    ) : (
+                      <span className="text-[11px] font-mono text-white/35">Step 7 / 7</span>
+                    )}
+                  </div>
+
+                  {/* Smooth Morphing Progress Dots */}
+                  <div className="flex items-center gap-1.5" role="tablist" aria-label="Onboarding progress">
+                    {SLIDES.map((s, i) => {
+                      const active = i === index;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-label={`Slide ${i + 1}: ${s.title}`}
+                          onClick={() => jumpTo(i)}
+                          className="h-1.5 rounded-full transition-all duration-400 cursor-pointer"
+                          style={{
+                            width: active ? 24 : 6,
+                            background: active ? slide.accent : 'rgba(255,255,255,0.2)',
+                            boxShadow: active ? `0 0 10px ${slide.accent}99` : 'none',
+                            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* Back / Next */}
+                  <div className="flex items-center gap-2 min-w-[150px] justify-end">
+                    <button
+                      type="button"
+                      onClick={goBack}
+                      disabled={index === 0}
+                      className={`px-3 py-1.5 rounded-full text-[12.5px] font-medium border flex items-center gap-1 transition-all ${
+                        index === 0
+                          ? 'opacity-30 cursor-not-allowed border-white/[0.06] text-white/50'
+                          : 'bg-white/[0.04] hover:bg-white/[0.09] border-white/10 text-white/85 cursor-pointer'
+                      }`}
+                    >
+                      <Icons.ArrowLeft className="w-3.5 h-3.5" />
+                      Back
+                    </button>
+                    {index < total - 1 ? (
+                      <button
+                        type="button"
+                        onClick={goNext}
+                        className="px-4 py-1.5 rounded-full bg-white text-[#080A0F] hover:bg-white/90 text-[12.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                      >
+                        Next
+                        <Icons.ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setLaunched(true)}
+                        className="px-4 py-1.5 rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-white text-[12.5px] font-semibold btn-primary-glow transition-all cursor-pointer"
+                      >
+                        Launch
+                      </button>
+                    )}
+                  </div>
+                </footer>
+              </>
+            )}
+          </section>
+
+          {/* Subtle keyboard hint footer */}
+          <div className="relative z-10 mt-3 flex items-center gap-3 text-[11px] text-white/35 font-mono">
+            <span><kbd className="keycap px-1.5 py-0.5 rounded text-white/55">←</kbd> <kbd className="keycap px-1.5 py-0.5 rounded text-white/55">→</kbd> navigate</span>
+            <span>·</span>
+            <span><kbd className="keycap px-1.5 py-0.5 rounded text-white/55">Enter</kbd> continue</span>
+          </div>
+        </main>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

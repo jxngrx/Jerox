@@ -17,6 +17,18 @@ struct PickerView: View {
                 ))
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
+                Button {
+                    AppDelegate.shared?.closePanel()
+                    AppDelegate.shared?.openStudio()
+                } label: {
+                    Image(systemName: "square.grid.2x2.fill")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(JeroxInk.accent)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(IconButtonStyle())
+                .help("Open Jerox Studio (⌃⌥⌘J)")
             }
             .padding(.leading, 5)
             .padding(.trailing, 10)
@@ -47,6 +59,44 @@ struct PickerView: View {
                     .menuStyle(.borderlessButton)
                     .tint(JeroxInk.accent)
                     .disabled(model.aiBusy)
+                    .fixedSize()
+                    Menu {
+                        Button("Send to Studio", systemImage: "square.grid.2x2") {
+                            AppDelegate.shared?.sendClipToStudio(clip)
+                        }
+                        if clip.kind == .image {
+                            Button("Pin on Screen", systemImage: "pin") {
+                                if let data = blobData(clip), let img = NSImage(data: data) {
+                                    AppDelegate.shared?.closePanel()
+                                    AppDelegate.shared?.pinImage(img, title: displayTitle(clip))
+                                }
+                            }
+                        }
+                        if !clip.text.isEmpty {
+                            Button("UPPERCASE", systemImage: "textformat.size.larger") {
+                                model.replaceClip(id: clip.id, text: clip.text.uppercased())
+                            }
+                            Button("lowercase", systemImage: "textformat.size.smaller") {
+                                model.replaceClip(id: clip.id, text: clip.text.lowercased())
+                            }
+                            Button("Trim Whitespace", systemImage: "scissors") {
+                                model.replaceClip(id: clip.id, text: clip.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                            }
+                            if let pretty = prettyJSONDocument(clip.text) {
+                                Button("Format JSON", systemImage: "curlybraces") {
+                                    model.replaceClip(id: clip.id, text: pretty)
+                                }
+                            }
+                            Button("Make QR Code", systemImage: "qrcode") {
+                                AppDelegate.shared?.sendClipToStudio(clip, tool: .qrGenerator)
+                            }
+                        }
+                    } label: {
+                        Label("Tools", systemImage: "wrench.and.screwdriver")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .tint(.secondary)
                     .fixedSize()
                     Spacer(minLength: 0)
                     if !model.aiNote.isEmpty {

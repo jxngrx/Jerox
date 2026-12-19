@@ -47,13 +47,13 @@ extension AppDelegate {
         grabWindow?.orderOut(nil)
         grabWindow = nil
         endGrabEscape()
-        Task {
+        Task { @MainActor in
             guard let image = await screenImage(screen, crop: rect) else {
                 await MainActor.run { self.flashDictation("Could not capture the screen. Check Screen Recording in Settings → Permissions.") }
                 return
             }
             let text = readText(image)
-            await MainActor.run { self.showOcr(text, above: rect, on: screen) }
+            self.showOcr(text, above: rect, on: screen)
         }
     }
 
@@ -94,7 +94,11 @@ extension AppDelegate {
                     self?.closeOcr()
                     return
                 }
-                self.publish(self.ocrState.text)
+                let text = self.ocrState.text
+                self.publish(text)
+                self.model.add(Captured(clip: Clip(text, kind: classifyText(text))))
+                self.closeOcr()
+                self.showToast("Copied text from screen", isError: false)
             }))
             host.sizingOptions = []
             let panel = OcrWindow(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

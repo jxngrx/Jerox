@@ -3,885 +3,967 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jerox — It works where you already are</title>
-<meta name="description" content="Jerox is a Mac menu-bar app for clipboard history, rewrite, dictation, and reading text off the screen. Each opens at your cursor and pastes back into the app you were using.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Jerox — It works where you already are">
-<meta property="og:description" content="Clipboard history, rewrite, and dictation for Mac, right where your cursor already is.">
+<title>Jerox — Supercharged Dynamic Notch for Mac</title>
+<meta name="description" content="Jerox brings Dynamic Notch widgets, live media HUD, AI session replies, smart file tray, clipboard history, rewrite, dictation, and screen OCR to your Mac.">
+<meta property="og:title" content="Jerox — Supercharged Dynamic Notch for Mac">
+<meta property="og:description" content="Dynamic Notch, clipboard history, rewrite, dictation, and screen text reading. Local-first and open source.">
 <meta property="og:image" content="media/app-icon.png">
-<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" href="media/favicon.png">
 <link rel="preload" href="media/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="media/frames/f001.jpg" as="image">
 <style>
 @font-face { font-family: "Inter"; src: url("media/fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
-body, h1, h2, h3, .cap, .giant { font-optical-sizing: auto; }
 @font-face { font-family: "JetBrains Mono"; src: url("media/fonts/jetbrainsmono.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
 :root {
-  --bg: #000;
-  --stage: #0c0c0e;
-  --frame: #0a0a0c;
-  --inner: #131316;
-  --line: rgba(255, 255, 255, .08);
-  --line-2: rgba(255, 255, 255, .14);
-  --fg: #f4f4f5;
-  --muted: #a1a1aa;
-  --faint: #80808a;
-  --blue: #0a84ff;
-  --blue-hi: #3d9dff;
-  --btn: #0068d6;
-  --btn-hi: #0071e3;
-  --silver-1: #eef0f4;
-  --silver-2: #9ea5b4;
-  --graphite: #212328;
-  --display: "Inter", system-ui, sans-serif;
-  --sans: "Inter", system-ui, -apple-system, sans-serif;
+  --bg: #000000;
+  --surface: #0b0b12;
+  --card: #11121c;
+  --line: rgba(255,255,255,.09);
+  --line-2: rgba(255,255,255,.16);
+  --fg: #f5f6fa;
+  --muted: #9a9cae;
+  --faint: #6c6f82;
+  --blue: #1a2cff;
+  --blue-btn: #101cf5;
+  --blue-hi: #3948ff;
+  --peri: #b3b5f9;
+  --lav: #e9ebff;
+  --lav-bg: #f4f5fc;
+  --ink: #111111;
+  --ink-muted: #6e6e73;
+  --green: #30d158;
+  --amber: #ff9f0a;
+  --red: #ff453a;
+  --rose: #ff375f;
+  --cyan: #64d2ff;
+  --violet: #7c6cff;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --spring: cubic-bezier(.2, .65, .3, 1);
   --ease: cubic-bezier(.16, 1, .3, 1);
-  --r-stage: 28px;
-  --r-card: 24px;
-  --r-inner: 17px;
   color-scheme: dark;
 }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--bg); scrollbar-color: #2a2a30 var(--bg); -webkit-text-size-adjust: 100%; }
-body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
-::selection { background: rgba(10, 132, 255, .38); color: #fff; }
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: #26262c; border-radius: 10px; border: 2px solid var(--bg); }
+html { background: var(--bg); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: inherit; text-decoration: none; }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 999px; }
+button, input { font-family: inherit; }
 img { display: block; max-width: 100%; }
-.wrap { width: min(1200px, calc(100% - 40px)); margin-inline: auto; }
+.tab-num { font-variant-numeric: tabular-nums; }
+.wrap { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
+.center { text-align: center; }
 
-/* ── type ── */
-h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
-h1 { font-size: clamp(46px, 7vw, 96px); line-height: 1.0; }
-h2 { font-size: clamp(36px, 4.6vw, 60px); line-height: 1.04; }
-h3, .card-title { font-family: var(--sans); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; color: var(--fg); }
-.lede { font-size: clamp(17px, 1.5vw, 20px); color: var(--muted); max-width: 56ch; text-wrap: pretty; }
-.kbd { display: inline-flex; gap: 4px; }
-.kbd kbd { font-family: var(--mono); font-size: 12px; font-weight: 500; min-width: 24px; height: 24px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: #1c1c21; border: 1px solid #2c2c33; border-bottom-width: 2px; color: #d9d9de; }
+/* ── typography ── */
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+h1 { font-size: clamp(44px, 6.8vw, 84px); line-height: 1.02; }
+h2 { font-size: clamp(32px, 4.8vw, 56px); line-height: 1.06; }
+h2 .dim, h3 .dim { color: var(--muted); font-weight: 600; }
+.light-sec h2 .dim { color: var(--ink-muted); }
+.sub { font-size: clamp(16px, 1.55vw, 20px); color: var(--muted); max-width: 60ch; margin: 16px auto 0; text-wrap: pretty; }
+.grad-text { background: linear-gradient(120deg, #e5e7ff 0%, #8f96ff 42%, #1a2cff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kbd { display: inline-flex; gap: 4px; align-items: center; }
+.kbd kbd { font-family: var(--mono); font-size: 11px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: rgba(255,255,255,.07); border: 1px solid var(--line-2); color: #e4e6f0; display: inline-flex; align-items: center; justify-content: center; }
 
-/* ── top bar ── */
-.nav { position: fixed; inset: 0 0 auto 0; z-index: 50; height: 68px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(20px, 4vw, 56px); border-bottom: 1px solid transparent; transition: background .3s, border-color .3s; }
-.nav.scrolled { background: rgba(10, 10, 12, .74); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-color: var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 19px; letter-spacing: -0.02em; }
-.brand img { width: 26px; height: 26px; }
-.links { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: clamp(18px, 2.4vw, 34px); }
-.links a, .gh, .btn { font-family: var(--mono); font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; }
-.links a, .gh { color: #d4d4d8; transition: color .2s; }
-.links a:hover, .gh:hover { color: #fff; }
-.nav-right { display: flex; align-items: center; gap: 22px; }
-.gh { display: inline-flex; align-items: center; gap: 8px; }
-.gh svg { width: 15px; height: 15px; }
-.gh b, .btn b { font-weight: 500; color: var(--fg); }
-.gh b:empty, .btn b:empty, [data-release]:empty { display: none; }
-.dl-ver { font-weight: 500; letter-spacing: .04em; }
-.dl-alt { font-family: var(--mono); font-size: 12.5px; color: var(--faint); letter-spacing: .04em; text-transform: uppercase; }
-.dl-alt a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.dl-alt a:hover { color: var(--fg); }
-.btn { height: 40px; padding: 0 18px; display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; white-space: nowrap; transition: background .2s, border-color .2s, transform .2s var(--ease); }
-.btn:active { transform: scale(.97); }
-.btn svg { width: 14px; height: 14px; flex: none; transition: transform .25s var(--ease); }
-.btn:hover svg.arr { transform: translateX(3px); }
-.btn-light { background: #ededef; color: #0b0b0d; }
-.btn-light:hover { background: #fff; }
-.btn-ghost { border: 1px solid var(--line-2); color: var(--fg); }
-.btn-ghost:hover { border-color: rgba(255, 255, 255, .34); }
+/* ── buttons ── */
+.pill { height: 44px; padding: 0 22px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14.5px; font-weight: 600; border: 0; cursor: pointer; white-space: nowrap; transition: transform .22s var(--spring), background .2s, box-shadow .25s, color .2s; }
+.pill:active { transform: scale(.96); }
+.pill-blue { background: var(--blue-btn); color: #fff; box-shadow: 0 10px 28px -8px rgba(16,28,245,.65); }
+.pill-blue:hover { background: var(--blue-hi); }
+.pill-lav { background: var(--lav); color: #0c104a; }
+.pill-lav:hover { background: #fff; }
+.pill-white { background: #fff; color: #0a0b10; }
+.pill-white:hover { background: var(--lav); }
+.pill-dark { background: #0b0e36; color: #fff; border: 1px solid rgba(255,255,255,.16); }
+.pill-dark:hover { background: #141956; }
+.pill-sm { height: 34px; padding: 0 15px; font-size: 13px; }
+.arrow-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.06); color: #fff; display: grid; place-items: center; cursor: pointer; font-size: 16px; transition: background .2s, transform .2s var(--spring), border-color .2s; }
+.arrow-btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
+.arrow-btn:active { transform: scale(.92); }
+.light-sec .arrow-btn { background: #eef0fb; border-color: rgba(17,17,17,.12); color: #111; }
+.light-sec .arrow-btn:hover { background: #e1e4f8; }
 
-/* ── hero ── */
-.hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; background: #0b0b0d; }
-.hero-in { padding: 112px clamp(20px, 4vw, 56px) 40px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 40px; }
-.hero h1 { font-size: clamp(48px, 6.6vw, 98px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.0; max-width: 11ch; }
-.hero .lede { margin-top: 26px; max-width: 46ch; color: var(--fg); }
-.hero .lede span { color: var(--faint); }
-.hero-ctas { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 12px; }
-.hero .hero-card { grid-column: auto; width: min(500px, 100%); justify-self: end; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 8px 12px; }
-.tabs button { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; text-align: left; color: var(--faint); transition: color .2s; }
-.tabs button[aria-selected="true"], .tabs button:hover { color: var(--fg); }
-.tabs i { display: block; height: 2px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
-.tabs b { display: block; height: 100%; width: 100%; background: var(--blue); transform-origin: left; transform: scaleX(0); }
-.slides { position: relative; height: 320px; border-radius: var(--r-inner); overflow: hidden; background: var(--inner); }
-.slides .demo { position: absolute; inset: 0; height: 100%; opacity: 0; transform: scale(.985); filter: blur(6px); transition: opacity .5s var(--ease), transform .6s var(--ease), filter .5s var(--ease); pointer-events: none; }
-.slides .demo.on { opacity: 1; transform: none; filter: none; pointer-events: auto; }
-.caret-dot { display: inline-block; width: .17em; height: .17em; border-radius: 50%; background: var(--blue); margin-left: .04em; }
-.field { position: relative; height: clamp(170px, 24vh, 250px); border-top: 1px solid var(--line); }
-.field canvas { display: block; width: 100%; height: 100%; }
+/* ── persistent navs ── */
+.gnav { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 56px; padding: 0 clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,.62); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border-bottom: 1px solid rgba(255,255,255,.07); transition: opacity .35s, transform .35s var(--ease); }
+.gnav.hidden { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+.gnav-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+.gnav-links { display: flex; gap: 24px; font-size: 13px; color: rgba(255,255,255,.72); }
+.gnav-links a:hover { color: #fff; }
+.gnav-right { display: flex; align-items: center; gap: 10px; }
 
-/* waitlist form */
-.join { display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line-2); width: min(480px, 100%); transition: border-color .25s; }
-.join:focus-within { border-color: rgba(10, 132, 255, .7); }
-.join input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--fg); font: inherit; font-size: 16px; padding: 0 16px; caret-color: var(--blue); }
-.join input::placeholder { color: var(--faint); }
-.join input:focus-visible { outline: none; }
-.join button { height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--btn); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .2s, transform .2s var(--ease); }
-.join button:hover { background: var(--btn-hi); }
-.join button:active { transform: scale(.97); }
-.join-note { font-family: var(--mono); font-size: 12.5px; color: var(--faint); letter-spacing: .02em; min-height: 1.4em; }
-.join-note[data-state="error"] { color: #ff8a80; }
-.join-note[data-state="ok"] { color: #8cc8ff; }
+.lnav { position: fixed; inset: 0 0 auto 0; z-index: 70; height: 54px; padding: 0 clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; background: rgba(10,10,16,.78); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border-bottom: 1px solid rgba(255,255,255,.09); transform: translateY(-105%); opacity: 0; transition: transform .35s var(--spring), opacity .3s, background .35s, color .35s, border-color .35s; }
+.lnav.show { transform: translateY(0); opacity: 1; }
+.lnav.light { background: rgba(255,255,255,.86); color: var(--ink); border-bottom-color: rgba(17,17,17,.08); }
+.lnav-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+.lnav-right { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+.lnav-meta { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.lnav.light .lnav-meta { color: var(--ink-muted); }
 
-/* ── film (scroll-scrubbed) ── */
-.film { position: relative; height: 560vh; }
-.film-sticky { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 80px 20px 24px; }
-.film-head { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
-.frame { --w: min(1180px, 94vw, calc((100svh - 360px) * 16 / 9)); width: var(--w); padding: 8px; border-radius: var(--r-card); background: var(--frame); border: 1px solid var(--line); box-shadow: 0 40px 120px rgba(0, 0, 0, .6); }
-.screen { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-inner); overflow: hidden; background: #0c0d10 url("media/frames/f001.jpg") center / cover no-repeat; }
-.screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.film-meta { width: min(1180px, 94vw, calc((100svh - 360px) * 16 / 9)); display: grid; gap: 14px; }
-.cap { display: grid; font-family: var(--display); font-weight: 600; font-size: clamp(20px, 2vw, 26px); letter-spacing: -0.02em; line-height: 1.3; }
-.cap span { grid-area: 1 / 1; opacity: 0; transform: translateY(60%); filter: blur(6px); transition: opacity .45s var(--ease), transform .55s var(--ease), filter .45s var(--ease); }
-.cap span.on { opacity: 1; transform: none; filter: none; }
-.rail { display: grid; grid-template-columns: 2.12fr 3.16fr 3.16fr 2.62fr 2.64fr 1.58fr 2.72fr; gap: 4px; margin-top: 8px; }
-.rail i { height: 3px; border-radius: 3px; background: #222228; overflow: hidden; }
-.rail i b { display: block; height: 100%; width: 100%; background: var(--blue); transform-origin: left; transform: scaleX(0); }
+.float-pill { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); z-index: 65; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 16px; border-radius: 9999px; background: rgba(15,16,26,.86); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 20px 50px -10px rgba(0,0,0,.78); opacity: 0; transition: transform .4s var(--spring), opacity .3s; white-space: nowrap; }
+.float-pill.show { transform: translate(-50%, 0); opacity: 1; }
+.float-pill span { font-size: 13px; color: #e4e6f2; font-weight: 500; }
 
-/* ── sections ── */
-section.block { padding: clamp(110px, 14vw, 180px) 0 0; }
-.block-head { display: flex; flex-direction: column; gap: 16px; margin-bottom: 52px; max-width: 760px; }
-.block-head.center { align-items: center; text-align: center; margin-inline: auto; }
+/* ── scroll reveal ── */
+.rv { opacity: 0; transform: translateY(20px); transition: opacity .65s var(--spring), transform .65s var(--spring); }
+.rv.in { opacity: 1; transform: none; }
 
-/* bento */
+/* ── section spacing ── */
+.sec { padding: clamp(78px, 10vw, 132px) 0; position: relative; }
+.sec-head { text-align: center; max-width: 780px; margin: 0 auto clamp(34px, 5vw, 56px); }
+
+/* ── 1. HERO ── */
+.hero { padding: 128px 0 56px; text-align: center; background: radial-gradient(760px 420px at 50% 18%, rgba(26,44,255,.22), transparent 68%), #000; }
+.hero-ctas { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hero-trust { margin-top: 14px; font-size: 12.5px; color: var(--faint); font-family: var(--mono); }
+.hero-stage { margin: 44px auto 0; width: min(1060px, 100%); position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
+.mac-frame { flex: 1; max-width: 780px; border-radius: 26px; background: linear-gradient(180deg, #1b1d28, #0c0d14); border: 1px solid rgba(255,255,255,.15); padding: 10px 10px 16px; box-shadow: 0 50px 120px -20px rgba(0,0,0,.95), 0 0 80px -30px rgba(26,44,255,.45); position: relative; }
+.mac-screen { border-radius: 18px; aspect-ratio: 16/10; background: radial-gradient(circle at 50% 10%, rgba(26,44,255,.28), transparent 55%), linear-gradient(180deg, #0b0d17 0%, #05060a 100%); overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; }
+.mac-menubar { width: 100%; height: 28px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: rgba(255,255,255,.6); font-family: var(--mono); background: rgba(0,0,0,.5); }
+.hero-notch { background: #020305; border: 1px solid rgba(255,255,255,.14); border-top: 0; border-radius: 0 0 24px 24px; padding: 14px 18px; width: min(500px, 90%); box-shadow: 0 22px 54px -10px rgba(0,0,0,.95), 0 0 40px -10px rgba(26,44,255,.35); transition: width .45s var(--spring), border-color .3s; }
+.hn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.hn-w { border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); padding: 10px; text-align: left; }
+.hn-w small { display: block; font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.hn-w strong { display: block; font-size: 14px; color: #fff; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.hero-dock-strip { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); width: min(460px, 86%); padding: 8px 10px; border-radius: 16px; background: rgba(20,22,34,.82); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(20px); display: flex; align-items: center; gap: 8px; }
+.hds-chip { flex: 1; height: 34px; border-radius: 10px; background: rgba(255,255,255,.06); display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 11px; color: #e6e7f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hds-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.side-device { width: 142px; height: 256px; border-radius: 26px; background: #0d0f18; border: 1px solid rgba(255,255,255,.14); padding: 10px; box-shadow: 0 34px 70px -18px rgba(0,0,0,.9); display: flex; flex-direction: column; justify-content: space-between; text-align: left; transform: translateY(-16px); }
+.side-device.right { height: 280px; }
+.sd-pill { padding: 7px 9px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); font-size: 10.5px; color: #e4e6f2; }
+.sd-pill small { display: block; font-size: 9px; color: var(--muted); font-family: var(--mono); }
+
+/* ── 2. PROOF / HIGHLIGHTS ── */
+.proof { padding: 48px 0 64px; border-bottom: 1px solid var(--line); }
+.proof-quote { font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; letter-spacing: -0.02em; max-width: 28ch; margin: 0 auto; color: #f5f6fa; min-height: 2.8em; transition: opacity .3s; }
+.proof-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 40px; }
+.proof-tabs button { height: 32px; padding: 0 13px; border-radius: 9999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; transition: all .22s var(--spring); }
+.proof-tabs button.on { background: #fff; color: #0b0b12; border-color: #fff; font-weight: 600; }
+.stat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; border-top: 1px solid var(--line); padding-top: 30px; }
+.stat-bar b { display: block; font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stat-bar span { font-size: 13px; color: var(--muted); }
+
+/* ── 3. HORIZONTAL CAROUSELS ── */
+.carousel-track { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 4px max(20px, calc((100vw - 1160px) / 2)) 12px; scrollbar-width: none; }
+.carousel-track::-webkit-scrollbar { display: none; }
+.c-slide { flex: 0 0 min(820px, 86vw); scroll-snap-align: center; border-radius: 28px; background: var(--card); border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; }
+.c-visual { height: 340px; position: relative; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(480px circle at 50% 15%, var(--g, rgba(26,44,255,.22)), transparent 65%), #07080e; }
+.c-cap { padding: 20px 26px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 1px solid var(--line); }
+.c-cap h3 { font-size: 20px; letter-spacing: -0.02em; }
+.c-cap p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.c-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+.c-dots { display: flex; gap: 6px; padding: 8px 12px; border-radius: 9999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.c-dots button { height: 7px; width: 7px; border-radius: 999px; border: 0; background: rgba(255,255,255,.26); cursor: pointer; transition: width .32s var(--spring), background .25s; }
+.c-dots button.on { width: 24px; background: #fff; }
+.c-arrows { display: flex; gap: 8px; }
+
+/* ── 4. FILE TRAY / SEGMENTED SHOWCASE ── */
+.seg-wrap { display: inline-flex; position: relative; padding: 4px; border-radius: 9999px; background: rgba(255,255,255,.07); border: 1px solid var(--line-2); margin-bottom: 26px; }
+.seg-wrap button { position: relative; z-index: 2; border: 0; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; padding: 9px 20px; border-radius: 9999px; cursor: pointer; transition: color .25s; }
+.seg-wrap button.on { color: #0a0b12; }
+.seg-thumb { position: absolute; z-index: 1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9999px; background: #fff; transition: transform .38s var(--spring); }
+.stage-card { border-radius: 28px; background: var(--card); border: 1px solid var(--line); padding: clamp(20px, 4vw, 38px); min-height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background-image: radial-gradient(500px circle at 50% 0%, rgba(255,159,10,.14), transparent 65%); }
+.feat-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 26px; }
+.fg-item { padding: 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.fg-item h3 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.015em; }
+.fg-item p { font-size: 13.5px; color: var(--muted); }
+
+/* ── 5. LIVE MEDIA TABS ── */
+.media-stage { border-radius: 28px; background: radial-gradient(520px circle at 50% 10%, rgba(255,55,95,.22), transparent 65%), #090a11; border: 1px solid var(--line); min-height: 340px; padding: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.tab-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+.tab-line button { border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; padding: 9px 16px; border-radius: 9999px; cursor: pointer; transition: all .25s var(--spring); }
+.tab-line button.on { background: var(--blue-btn); border-color: var(--blue-btn); color: #fff; }
+.tab-desc { text-align: center; margin-top: 14px; font-size: 14.5px; color: var(--muted); min-height: 1.5em; }
+
+/* ── 6. SCROLL-SCRUBBED FILM ("NOTCH XDR") ── */
+.film { position: relative; height: 420vh; }
+.film-sticky { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 72px 20px 24px; }
+.xdr-label { font-family: var(--mono); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--peri); }
+.film-frame { width: min(1040px, 94vw, calc((100svh - 260px) * 16 / 9)); padding: 8px; border-radius: 26px; background: #0a0a10; border: 1px solid var(--line-2); box-shadow: 0 40px 120px rgba(0,0,0,.85); }
+.film-screen { position: relative; aspect-ratio: 16 / 9; border-radius: 19px; overflow: hidden; background: #07080d url("media/frames/f001.jpg") center / cover no-repeat; }
+.film-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film-cap { font-size: clamp(18px, 2vw, 24px); font-weight: 600; letter-spacing: -0.02em; text-align: center; min-height: 1.4em; }
+.film-rail { width: min(640px, 86vw); display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.film-rail i { height: 3px; border-radius: 99px; background: #22232f; overflow: hidden; }
+.film-rail b { display: block; height: 100%; background: var(--blue-hi); transform-origin: left; transform: scaleX(0); }
+
+/* ── 7a. ASYMMETRIC BENTO ── */
 .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
-.card { grid-column: span 6; padding: 8px; border-radius: var(--r-card); background: var(--frame); border: 1px solid var(--line); display: flex; flex-direction: column; transition: border-color .3s; }
-.card:hover { border-color: var(--line-2); }
-.card.w7 { grid-column: span 7; } .card.w5 { grid-column: span 5; }
-.demo { position: relative; height: 380px; border-radius: var(--r-inner); background: var(--inner); overflow: hidden; }
-.clip-scene { position: absolute; inset: 0; background-color: #eceef2; background-image: linear-gradient(180deg, #f3f4f6, #e7e9ee); color: #1b1d22; }
-.demo.light { background-color: #eceef2; background-image: linear-gradient(180deg, #f3f4f6, #e7e9ee); color: #1b1d22; }
-.card-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 14px 12px; }
-.card-foot p:not(.card-title) { color: var(--muted); font-size: 15px; margin-top: 4px; max-width: 44ch; }
+.bt { grid-column: span 4; border-radius: 24px; background: var(--card); border: 1px solid var(--line); padding: 24px; min-height: 230px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; transition: transform .35s var(--spring), border-color .3s; }
+.bt:hover { transform: translateY(-3px); border-color: var(--line-2); }
+.bt.s8 { grid-column: span 8; } .bt.s6 { grid-column: span 6; }
+.bt::before { content: ""; position: absolute; inset: 0; background: radial-gradient(320px circle at 85% 15%, var(--g, rgba(26,44,255,.16)), transparent 65%); pointer-events: none; }
+.bt h3 { font-size: 20px; letter-spacing: -0.02em; position: relative; }
+.bt p { font-size: 13.5px; color: var(--muted); margin-top: 6px; position: relative; max-width: 38ch; }
+.bt-tag { display: inline-flex; width: fit-content; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--line); font-family: var(--mono); font-size: 10.5px; color: #e4e6f2; }
 
-/* clipboard demo (light, macOS-real) */
-.doc { position: absolute; left: 34px; top: 34px; right: 34px; font-size: 19px; color: #1b1d22; white-space: nowrap; }
-.doc small { display: block; font-size: 13px; font-weight: 600; color: #3a3f4b; margin-bottom: 10px; }
-.doc .ins { color: #0060df; text-decoration: underline; text-underline-offset: 4px; display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .5s var(--ease); vertical-align: bottom; }
-.doc .ins.on { max-width: 12em; }
-.doc-lines { margin-top: 26px; display: grid; gap: 14px; }
-.doc-lines i { display: block; height: 11px; border-radius: 6px; background: rgba(27, 29, 34, .08); }
-.tcaret { display: inline-block; width: 2px; height: 1.05em; background: #0060df; vertical-align: -0.15em; margin-left: 1px; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.cb { position: absolute; left: 150px; top: 108px; width: 360px; border-radius: 13px; background: #fff; border: 1px solid rgba(27, 29, 34, .14); box-shadow: 0 24px 60px rgba(27, 29, 34, .18), 0 2px 6px rgba(27, 29, 34, .08); transform-origin: 20px 0; transition: opacity .3s var(--ease), transform .4s var(--ease); }
-.cb.out { opacity: 0; transform: scale(.97) translateY(-4px); }
-.cb-search { margin: 10px; height: 34px; border-radius: 9px; background: rgba(27, 29, 34, .05); border: 1px solid rgba(27, 29, 34, .08); display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 13.5px; color: #1b1d22; }
-.cb-search img { width: 22px; height: 22px; }
-.cb-search .ph { color: #5b616e; }
-.cb-rows { position: relative; height: 196px; margin: 0 6px; }
-.cb-row { position: absolute; left: 0; right: 0; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 13px; color: #1b1d22; transition: opacity .3s var(--ease), transform .45s var(--ease); white-space: nowrap; }
-.cb-row .n { width: 10px; font-family: var(--mono); font-size: 10.5px; color: #5b616e; text-align: right; }
-.cb-row .g { width: 20px; height: 20px; display: grid; place-items: center; color: #5b616e; flex: none; }
-.cb-row .g svg { width: 13px; height: 13px; }
-.cb-row .t { overflow: hidden; text-overflow: ellipsis; }
-.cb-row.gone { opacity: 0; }
-.cb-label { position: absolute; left: 10px; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: #5b616e; transition: opacity .3s; }
-.cb-sel { position: absolute; left: 0; right: 0; height: 30px; border-radius: 7px; background: rgba(10, 132, 255, .16); transition: transform .45s var(--ease); }
-.cb-foot { border-top: 1px solid rgba(27, 29, 34, .1); height: 38px; display: flex; align-items: center; justify-content: space-around; font-size: 11px; color: #5b616e; }
-.cb-foot .k { font-family: var(--mono); font-size: 10px; font-weight: 500; padding: 2px 5px; border-radius: 5px; background: rgba(27, 29, 34, .07); border: 1px solid rgba(27, 29, 34, .14); color: #1b1d22; margin-right: 4px; transition: background .15s, transform .15s; }
-.cb-foot .k.press { background: rgba(10, 132, 255, .35); transform: scale(.9); }
-.tok-kw { color: #8e3bd4; } .tok-b { color: #0060df; }
+/* ── 7b. INTERACTIVE DYNAMIC ISLAND STAGE ── */
+.island-stage { border-radius: 30px; background: radial-gradient(560px circle at 50% 45%, rgba(26,44,255,.22), transparent 65%), #06070c; border: 1px solid var(--line); padding: 64px 20px 44px; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.big-island { background: #020305; border: 1px solid rgba(255,255,255,.16); border-radius: 9999px; padding: 14px 22px; min-width: min(440px, 92%); display: flex; align-items: center; justify-content: space-between; gap: 18px; box-shadow: 0 30px 80px -10px rgba(0,0,0,.95), 0 0 60px -16px rgba(26,44,255,.5); transition: all .4s var(--spring); }
+.bi-time { font-family: var(--mono); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; }
+.bi-switch { display: flex; gap: 6px; padding: 5px; border-radius: 9999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.bi-switch button { height: 34px; padding: 0 16px; border-radius: 9999px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .25s var(--spring); }
+.bi-switch button.on { background: #fff; color: #0b0b12; }
 
-/* rephrase demo (dark) */
-.rp-line { position: absolute; left: 36px; right: 36px; top: 56px; font-size: 21px; color: var(--fg); height: 34px; }
-.rp-line > span { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity .35s var(--ease), transform .45s var(--ease), filter .35s; }
-.rp-old { padding: 1px 4px; margin-left: -4px; border-radius: 6px; background-image: linear-gradient(rgba(10, 132, 255, .32), rgba(10, 132, 255, .32)); background-repeat: no-repeat; background-size: 0% 100%; transition: background-size .45s var(--ease), opacity .35s, transform .45s var(--ease), filter .35s !important; }
-.rp-old.sel { background-size: 100% 100%; }
-.rp-old.gone { opacity: 0; transform: translateY(-10px); filter: blur(6px); }
-.rp-new { opacity: 0; transform: translateY(10px); filter: blur(6px); }
-.rp-new.on { opacity: 1; transform: none; filter: none; }
-.rp-tag { position: absolute; left: 36px; top: 102px; font-size: 13px; color: #8cc8ff; opacity: 0; transition: opacity .4s; }
-.rp-tag.on { opacity: 1; }
-.pp { position: absolute; left: 36px; top: 108px; width: 300px; border-radius: 13px; background: #1d1e22; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); overflow: hidden; transition: opacity .3s var(--ease), transform .4s var(--ease); transform-origin: 20px 0; }
-.pp.out { opacity: 0; transform: scale(.97) translateY(-4px); }
-.pp-h { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 1px solid rgba(255, 255, 255, .08); }
-.pp-h svg { width: 13px; height: 13px; color: var(--blue-hi); }
-.pp-rows { position: relative; padding: 6px; }
-.pp-row { position: relative; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 13.5px; color: var(--fg); }
-.pp-row .n { width: 10px; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
-.pp-sel { position: absolute; left: 6px; right: 6px; top: 6px; height: 34px; border-radius: 8px; background: rgba(10, 132, 255, .2); transition: transform .3s var(--ease); }
-.pp-f { height: 34px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 11px; color: var(--faint); }
-.pp-f .k { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); color: #e4e4e7; margin-right: 4px; transition: background .15s; }
-.pp-f .k.press { background: rgba(10, 132, 255, .5); }
+/* ── 8. DEEP BLUE SKY BAND (#modules) ── */
+.sky-band { background: linear-gradient(180deg, #000 0%, #b3b5f9 8%, #2d33ee 20%, #1016c8 44%, #0c11a4 64%, #1219ed 82%, #6c70f3 92%, #000 100%); padding: 120px 0; color: #fff; }
+.sky-switch { display: inline-flex; width: 64px; height: 34px; border-radius: 999px; background: rgba(255,255,255,.28); padding: 4px; vertical-align: middle; margin-left: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,.35); transition: background .25s; }
+.sky-switch.on { background: #30d158; }
+.sky-switch i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .35s var(--spring); }
+.sky-switch.on i { transform: translateX(30px); }
+.marquee { overflow: hidden; margin: 40px 0 36px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.mq-row { display: flex; gap: 14px; width: max-content; animation: mq 28s linear infinite; margin-bottom: 14px; }
+.mq-row.rev { animation-direction: reverse; animation-duration: 32s; }
+@keyframes mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.mq-pill { padding: 12px 18px; border-radius: 16px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(12px); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.sky-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+.sky-card { border-radius: 22px; background: rgba(6,10,60,.48); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(18px); padding: 22px; }
+.sky-card h3 { font-size: 18px; margin-bottom: 6px; }
+.sky-card p { font-size: 13.5px; color: rgba(255,255,255,.8); }
 
-/* dictation demo */
-.dc-stage { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(255, 255, 255, .025)); }
-.dc-bar { position: absolute; left: 50%; bottom: 48px; width: min(420px, 86%); transform: translateX(-50%); border-radius: 20px; background: var(--graphite); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 30px 70px rgba(0, 0, 0, .55); overflow: hidden; }
-.dc-text { padding: 16px 18px 0; min-height: 70px; font-size: 17px; font-style: italic; color: rgba(255, 255, 255, .94); line-height: 1.35; }
-.dc-text span { opacity: 0; filter: blur(4px); transition: opacity .3s, filter .3s; }
-.dc-text span.on { opacity: 1; filter: none; }
-.dc-ctrl { position: relative; height: 44px; display: flex; align-items: center; padding: 0 8px 0 16px; }
-.dc-rec { width: 8px; height: 8px; border-radius: 50%; background: #fa546b; }
-.dc-bars { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; pointer-events: none; }
-.dc-bars b { width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(var(--silver-1), var(--silver-2)); transform-origin: center; animation: lvl 1.1s ease-in-out infinite; }
-@keyframes lvl { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
-.dc-clock { margin-left: auto; margin-right: 8px; font-family: var(--mono); font-size: 12px; color: rgba(255, 255, 255, .6); }
-.dc-x { width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .1); display: grid; place-items: center; }
-.dc-x svg { width: 9px; height: 9px; color: rgba(255, 255, 255, .75); }
-.dc-chip { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04); font-size: 13px; color: #d4d4d8; white-space: nowrap; }
-.dc-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+/* ── 9. SPLIT CUSTOMIZE (#customize) ── */
+.split-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: center; }
+.acc-list { display: flex; flex-direction: column; gap: 10px; }
+.acc-item { border-radius: 18px; border: 1px solid var(--line); background: var(--surface); padding: 18px 20px; text-align: left; cursor: pointer; color: #fff; transition: border-color .25s, background .25s; }
+.acc-item.on { border-color: rgba(26,44,255,.65); background: rgba(26,44,255,.1); }
+.acc-item strong { display: block; font-size: 17px; letter-spacing: -0.015em; }
+.acc-item p { font-size: 13.5px; color: var(--muted); margin-top: 6px; display: none; }
+.acc-item.on p { display: block; }
+.custom-preview { border-radius: 26px; background: radial-gradient(400px circle at 50% 0%, rgba(100,210,255,.18), transparent 65%), #090a11; border: 1px solid var(--line); padding: 34px 20px; min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
 
-/* screen-text demo */
-.st-shot { position: absolute; left: 40px; top: 46px; width: 430px; padding: 24px 26px; border-radius: 12px; background: #1a1b20; border: 1px solid rgba(255, 255, 255, .07); }
-.st-shot .st-title { font-family: var(--sans); font-size: 17px; font-weight: 600; margin-bottom: 14px; }
-.st-shot li { list-style: none; display: flex; gap: 10px; align-items: center; font-size: 14px; color: #c9ccd4; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
-.st-shot li i { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid #5b616e; flex: none; }
-.st-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); opacity: 0; transition: opacity .3s; }
-.st-dim.on { opacity: 1; }
-.st-sel { position: absolute; left: 52px; top: 96px; width: 330px; height: 106px; border: 1.5px solid #fff; clip-path: inset(0 100% 100% 0); transition: clip-path .6s var(--ease); }
-.st-sel.on { clip-path: inset(0 0 0 0); }
-.st-cap { position: absolute; left: 52px; top: 210px; width: 330px; padding: 10px 12px; border-radius: 10px; background: rgba(36, 37, 42, .92); border: 1px solid rgba(255, 255, 255, .12); font-size: 13px; line-height: 1.45; color: var(--fg); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(6px); transition: opacity .35s var(--ease), transform .45s var(--ease); }
-.st-cap.on { opacity: 1; transform: none; }
-.st-cap small { display: block; margin-top: 6px; font-family: var(--mono); font-size: 10.5px; color: #8cc8ff; letter-spacing: .06em; }
-.st-side { position: absolute; right: 36px; top: 46px; bottom: 46px; width: 150px; display: flex; flex-direction: column; gap: 10px; }
-.st-side span { display: block; height: 10px; border-radius: 5px; background: #1d1e23; }
+/* ── 10. LIGHT ON YOUR MAC ── */
+.bat-card { max-width: 760px; margin: 0 auto; border-radius: 30px; background: var(--card); border: 1px solid var(--line); padding: clamp(38px, 6vw, 68px) clamp(24px, 5vw, 56px); text-align: center; }
+.bat-icon { width: 64px; height: 34px; margin: 0 auto 24px; border-radius: 9px; border: 2px solid var(--green); padding: 4px; position: relative; box-shadow: 0 0 40px rgba(48,209,88,.45); }
+.bat-icon::after { content: ""; position: absolute; right: -7px; top: 9px; width: 4px; height: 12px; border-radius: 0 3px 3px 0; background: var(--green); }
+.bat-icon b { display: block; height: 100%; width: 78%; border-radius: 4px; background: var(--green); }
+.bat-card p { font-size: clamp(18px, 2.2vw, 24px); color: var(--muted); margin-top: 18px; line-height: 1.4; }
+.bat-card p em { color: #fff; font-style: normal; font-weight: 600; }
 
-/* ledger */
-.ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ledger .card { grid-column: auto; }
-.ledger .pane { border-radius: var(--r-inner); background: var(--inner); padding: 30px 30px 10px; height: 100%; }
-.pane h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.pane h3 i { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
-.pane h3 i.off { background: transparent; border: 1.5px solid var(--muted); }
-.pane dl { display: grid; grid-template-columns: minmax(130px, auto) 1fr; }
-.pane dt, .pane dd { padding: 15px 0; border-top: 1px solid var(--line); font-size: 15px; }
-.pane dt { color: var(--fg); font-weight: 500; padding-right: 18px; }
-.pane dd { color: var(--muted); }
+/* ── 11. TRY FREE COBALT CARD ── */
+.try-card { border-radius: 32px; background: radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px) 0 0/16px 16px, linear-gradient(145deg, #2533ff 0%, #101cf5 55%, #0b13b8 100%); padding: clamp(48px, 7vw, 84px) 24px; text-align: center; color: #fff; box-shadow: 0 40px 100px -24px rgba(16,28,245,.55); }
+.try-card img { width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.try-card p { color: rgba(255,255,255,.85); margin-top: 10px; font-size: 17px; }
 
-.models { margin-top: 14px; }
-.models .pane { padding: 30px; }
-.mtable { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
-.mtable th { text-align: left; font-weight: 500; font-size: 13px; color: var(--faint); padding: 0 0 12px; }
-.mtable td { padding: 14px 0; border-top: 1px solid var(--line); color: var(--muted); }
-.mtable td:first-child { color: var(--fg); font-weight: 500; }
-.mtable td.num { white-space: nowrap; text-align: right; font-family: var(--mono); font-size: 13.5px; color: #d4d4d8; }
-.mtable th.num { text-align: right; }
-.rec { font-size: 11.5px; font-weight: 600; color: #d4d4d8; background: rgba(255, 255, 255, .08); padding: 2px 8px; border-radius: 999px; margin-left: 10px; white-space: nowrap; }
-.fine { margin-top: 18px; font-size: 14px; color: var(--faint); }
+/* ── 12. LIGHT MODE ARC (#get-jerox, #faq, .outro, footer) ── */
+.light-sec { background: #ffffff; color: var(--ink); }
+.trust-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+.trust-pills span { padding: 7px 14px; border-radius: 999px; background: var(--lav-bg); color: #2b3268; font-size: 13px; font-weight: 500; }
+.get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 40px; align-items: stretch; }
+.get-dark { border-radius: 30px; background: #07080e; color: #fff; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 460px; }
+.get-lav { border-radius: 30px; background: var(--lav-bg); color: var(--ink); padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; }
+.get-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; border-radius: 999px; background: #e3e6f7; }
+.get-seg button { border: 0; background: transparent; color: #404668; border-radius: 999px; padding: 10px 8px; cursor: pointer; font-size: 12.5px; line-height: 1.25; transition: background .25s, color .2s; }
+.get-seg button strong { display: block; font-size: 13.5px; color: var(--ink); }
+.get-seg button.on { background: var(--blue-btn); color: rgba(255,255,255,.88); }
+.get-seg button.on strong { color: #fff; }
+.range-slider { width: 100%; accent-color: var(--blue-btn); cursor: pointer; height: 6px; }
+.check-list { list-style: none; display: grid; gap: 9px; font-size: 14px; color: #2a2c38; }
+.check-list li { display: flex; align-items: center; gap: 9px; }
+.check-list i { width: 18px; height: 18px; border-radius: 50%; background: var(--blue-btn); color: #fff; display: grid; place-items: center; font-size: 11px; font-style: normal; flex: none; }
+.price-big { font-size: 42px; font-weight: 700; letter-spacing: -0.04em; color: var(--blue-btn); font-variant-numeric: tabular-nums; line-height: 1; }
 
-/* shortcuts: one keymap */
-.keymap { padding: 10px 30px; }
-.km-row { display: grid; grid-template-columns: 170px 220px 1fr; align-items: center; gap: 20px; padding: 18px 0; border-top: 1px solid var(--line); }
-.km-row:first-child { border-top: 0; }
-.km-row .kbd kbd { height: 32px; min-width: 32px; font-size: 14px; border-radius: 9px; }
-.km-row strong { font-weight: 500; }
-.km-note { color: var(--muted); font-size: 15px; }
+/* FAQ */
+.faq-list { max-width: 760px; margin: 0 auto; border-top: 1px solid rgba(17,17,17,.1); }
+.faq-item { border-bottom: 1px solid rgba(17,17,17,.1); }
+.faq-q { width: 100%; background: none; border: 0; padding: 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; font-size: 17px; font-weight: 600; color: var(--ink); cursor: pointer; letter-spacing: -0.015em; }
+.faq-a { max-height: 0; overflow: hidden; transition: max-height .35s var(--spring), padding .35s; color: var(--ink-muted); font-size: 15px; line-height: 1.6; }
+.faq-item.open .faq-a { max-height: 240px; padding-bottom: 20px; }
+.faq-q span:last-child { transition: transform .3s var(--spring); font-size: 18px; color: var(--ink-muted); }
+.faq-item.open .faq-q span:last-child { transform: rotate(180deg); }
 
-/* close + footer */
-.close { position: relative; margin: clamp(110px, 14vw, 180px) 12px 12px; border-radius: var(--r-stage); border: 1px solid var(--line); overflow: hidden; background: #050506; isolation: isolate; }
-.close-in { padding: 120px 20px 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px; }
-.haze { position: absolute; inset: auto -10% -35% -10%; height: 75%; z-index: -1; background: radial-gradient(42% 62% at 28% 72%, rgba(10, 132, 255, .85), transparent 70%), radial-gradient(36% 56% at 72% 78%, rgba(61, 157, 255, .7), transparent 70%), radial-gradient(70% 55% at 50% 105%, rgba(0, 98, 219, .95), transparent 72%); filter: blur(48px); }
-.giant { font-family: var(--display); font-weight: 700; font-size: clamp(120px, 24vw, 360px); line-height: .78; letter-spacing: -0.035em; margin-top: 70px; margin-bottom: -.12em; color: #f4f4f5; white-space: nowrap; }
-.giant span { color: var(--blue); }
-.foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 22px 28px; font-size: 13.5px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
-.foot a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+/* Outro + Footer */
+.outro { padding: 90px 20px 72px; text-align: center; background: #fff; color: var(--ink); }
+.outro img { width: 78px; height: 78px; margin: 0 auto 20px; border-radius: 20px; box-shadow: 0 20px 44px -12px rgba(16,28,245,.3); }
+footer.gfoot { background: #fff; color: var(--ink); border-top: 1px solid rgba(17,17,17,.08); padding: 48px 0 0; overflow: hidden; }
+.foot-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding-bottom: 36px; font-size: 13.5px; }
+.foot-cols h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin-bottom: 12px; }
+.foot-cols a { display: block; color: #2b2d38; padding: 4px 0; }
+.foot-cols a:hover { color: var(--blue-btn); }
+.foot-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 0 24px; border-top: 1px solid rgba(17,17,17,.08); font-size: 12.5px; color: var(--ink-muted); }
+.giant-word { font-size: clamp(110px, 24vw, 310px); font-weight: 700; letter-spacing: -0.055em; line-height: .72; text-align: center; color: var(--blue-btn); margin-bottom: -.08em; user-select: none; }
 
-/* reveal */
-.rv { opacity: 1; }
-.js .rv { opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity .9s var(--ease), transform 1s var(--ease), filter .9s var(--ease); }
-.js .rv.in { opacity: 1; transform: none; filter: none; }
+/* Wave helper */
+.wave { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
+.wave b { width: 3px; border-radius: 2px; background: var(--rose); animation: wv 1s var(--spring) infinite; transform-origin: bottom; }
+.wave.paused b { animation-play-state: paused; opacity: .35; }
+@keyframes wv { 0%,100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+.n-btn { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.06); color: #fff; font-size: 12px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .2s, border-color .2s; }
+.n-btn:hover { background: rgba(255,255,255,.14); }
+.n-btn.on { background: rgba(26,44,255,.28); border-color: rgba(100,130,255,.7); }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 
 @media (max-width: 900px) {
-  .card, .card.w7, .card.w5 { grid-column: 1 / -1; }
-  .ledger { grid-template-columns: 1fr; }
-  .km-row { grid-template-columns: 1fr; gap: 8px; }
-  .keymap { padding: 6px 22px; }
-  .links { display: none; }
-  .hero-in { grid-template-columns: 1fr; padding-top: 120px; }
-  .demo { height: 340px; }
-  .cb { left: 24px; }
-  .st-side { display: none; }
-  .st-shot, .st-sel, .st-cap { left: 22px; }
-  .st-shot { width: calc(100% - 44px); }
-  .st-sel, .st-cap { width: calc(100% - 70px); left: 34px; }
-}
-@media (min-width: 641px) {
-  .giant span { position: relative; top: -0.2em; }
-}
-@media (max-width: 640px) {
-  .foot { position: static; background: rgba(0, 0, 0, .55); text-shadow: none; }
+  .gnav-links, .side-device { display: none; }
+  .stat-bar { grid-template-columns: repeat(2, 1fr); }
+  .feat-grid-6, .sky-cards { grid-template-columns: 1fr; }
+  .bt, .bt.s8, .bt.s6 { grid-column: 1 / -1; }
+  .split-2, .get-grid { grid-template-columns: 1fr; }
+  .foot-cols { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 560px) {
-  .gh span { display: none; }
-  .nav-right { gap: 14px; }
-  .nav .btn { padding: 0 14px; }
-  .hero-ctas .btn { flex: 1 1 auto; justify-content: center; }
-  .wrap { width: calc(100% - 32px); }
-  .join { flex-direction: column; border-radius: 22px; }
-  .join input { height: 46px; }
-  .doc { font-size: 16px; left: 22px; }
-  .cb { width: calc(100% - 44px); left: 22px; }
-  .pp { width: calc(100% - 44px); left: 22px; }
-  .rp-line { left: 22px; font-size: 17px; }
-  .rp-tag { left: 22px; }
-  .pane dl { grid-template-columns: 1fr; }
-  .pane dd { border-top: 0; padding-top: 0; }
-  .mtable .hide-s { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .js .rv { opacity: 1; transform: none; filter: none; transition: none; }
-  .dc-bars b, .tcaret { animation: none; }
+  .hn-grid { grid-template-columns: 1fr; }
+  .float-pill { max-width: calc(100vw - 24px); }
+  .float-pill span { display: none; }
 }
 </style>
-<script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
 
-<nav class="nav" aria-label="Primary">
-  <a class="brand" href="#top"><img src="media/jerox-mark.png" alt="" width="26" height="26">Jerox</a>
-  <div class="links"><a href="#film">Product</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#keys">Shortcuts</a></div>
-  <div class="nav-right">
-    <a class="gh" href="https://github.com/jxngrx/Jerox" aria-label="Jerox on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span><b data-gh="stars"></b></a>
-    <a class="btn btn-light" data-dl="dmg" href="https://github.com/jxngrx/Jerox/releases/latest">Download<span class="dl-ver" data-release="tag"></span></a>
+<!-- Persistent Global Nav -->
+<nav class="gnav" id="gnav" aria-label="Global">
+  <a class="gnav-brand" href="#top"><img src="media/jerox-mark.png" alt="" width="24" height="24">Jerox</a>
+  <div class="gnav-links">
+    <a href="#film-gallery">Overview</a>
+    <a href="#smart-tray">Tray</a>
+    <a href="#bento">Features</a>
+    <a href="#modules">Modules</a>
+    <a href="#get-jerox">Download</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="gnav-right">
+    <a class="pill pill-sm pill-white" href="#get-jerox">Get Jerox</a>
   </div>
 </nav>
 
+<!-- Sticky Local Nav (auto-flips dark -> light) -->
+<nav class="lnav" id="lnav" aria-label="Local">
+  <div class="lnav-left"><img src="media/jerox-mark.png" alt="" width="20" height="20"><span>Jerox</span></div>
+  <div class="lnav-right">
+    <span class="lnav-meta tab-num" id="lnav-meta">MIT · Free on Mac</span>
+    <a class="pill pill-sm pill-blue" href="#get-jerox">Download</a>
+  </div>
+</nav>
+
+<!-- Mid-scroll Floating Bottom Pill -->
+<div class="float-pill" id="float-pill">
+  <span>Jerox · Open source &amp; local-first</span>
+  <a class="pill pill-sm pill-blue" href="#get-jerox">Download</a>
+  <a class="pill pill-sm pill-lav" href="../jerox-onboarding.html">Onboarding</a>
+</div>
+
 <main id="top">
-  <!-- Hero: framed stage -->
+  <!-- 1. HERO -->
   <header class="hero">
-    <div class="hero-in">
-      <div>
-        <h1>It works where you already are<span class="caret-dot" aria-hidden="true"></span></h1>
-        <p class="lede">Clipboard history, rewrite, and dictation for Mac. <span>Each opens at your cursor and pastes back into the app you were using.</span></p>
-        <div class="hero-ctas">
-          <a class="btn btn-light" data-dl="dmg" href="https://github.com/jxngrx/Jerox/releases/latest">Download<span class="dl-ver" data-release="tag"></span><svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06Z"/></svg></a>
-          <a class="btn btn-ghost" href="https://github.com/jxngrx/Jerox"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>Star on GitHub<b data-gh="stars"></b></a>
+    <div class="wrap">
+      <h1 class="rv">Supercharged <span class="grad-text">Dynamic Notch</span><br>for every Mac.</h1>
+      <p class="sub rv">Clipboard history, AI replies, live media HUD, smart file tray, offline Whisper dictation, and screen OCR — one open-source menu-bar app.</p>
+      <div class="hero-ctas rv">
+        <a class="pill pill-blue" href="#get-jerox">Join waitlist</a>
+        <a class="pill pill-lav" href="../jerox-onboarding.html">Preview Onboarding</a>
+      </div>
+      <p class="hero-trust rv">Open source MIT · Local-first on macOS · No subscription</p>
+
+      <div class="hero-stage rv">
+        <div class="side-device left" aria-hidden="true">
+          <div class="sd-pill"><small>AI Session</small>Antigravity ready</div>
+          <div class="sd-pill"><small>Clipboard</small>4 pinned items</div>
+          <div class="sd-pill"><small>Dictation</small>Whisper Small · Local</div>
+        </div>
+
+        <div class="mac-frame">
+          <div class="mac-screen">
+            <div class="mac-menubar"><span> Jerox</span><span class="tab-num">Wi-Fi · 98% · 19:20</span></div>
+            <div class="hero-notch">
+              <div class="hn-grid">
+                <div class="hn-w"><small>Now Playing</small><strong style="color:#ff7b95">Midnight</strong></div>
+                <div class="hn-w"><small>CPU / RAM</small><strong style="color:#30d158">34% · 48G</strong></div>
+                <div class="hn-w"><small>Focus</small><strong style="color:#64d2ff">24:26</strong></div>
+              </div>
+            </div>
+            <div class="hero-dock-strip">
+              <div class="hds-chip"><i class="hds-dot" style="background:#0a84ff"></i>jxngrx.com/jerox</div>
+              <div class="hds-chip"><i class="hds-dot" style="background:#ff9f0a"></i>mockup-v4.heic</div>
+              <div class="hds-chip"><i class="hds-dot" style="background:#30d158"></i>OCR ready</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-device right" aria-hidden="true">
+          <div class="sd-pill"><small>Smart Tray</small>HEIC → PNG / PDF</div>
+          <div class="sd-pill"><small>Wellness</small>Drink Water · 45m</div>
+          <div class="sd-pill"><small>Shortcut</small>⌘⌥⌃J command hub</div>
         </div>
       </div>
-      <article class="card hero-card rv" aria-label="Jerox examples">
-        <div class="tabs" role="tablist" aria-label="Examples">
-          <button role="tab" aria-selected="true"><span>History</span><i><b></b></i></button>
-          <button role="tab" aria-selected="false"><span>Rewrite</span><i><b></b></i></button>
-          <button role="tab" aria-selected="false"><span>Dictate</span><i><b></b></i></button>
-          <button role="tab" aria-selected="false"><span>Read</span><i><b></b></i></button>
-        </div>
-        <div class="slides">
-          <div class="demo light slide on" data-demo="clip" data-slide aria-label="Clipboard history opening at the cursor and pasting a link"></div>
-          <div class="demo slide" data-demo="rp" data-slide aria-label="A rough sentence rewritten in place"></div>
-          <div class="demo slide" data-demo="dc" data-slide aria-label="The dictation bar writing spoken words"></div>
-          <div class="demo slide" data-demo="st" data-slide aria-label="Text read off a selected part of the screen"></div>
-        </div>
-        <div class="card-foot"><div><p class="card-title" id="ex-title">History at the cursor</p><p id="ex-desc">Type to filter. Return pastes in the original format.</p></div><span class="kbd" id="ex-keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd></span></div>
-      </article>
-    </div>
-    <div class="field" role="img" aria-label="The word JEROX drawn in a field of characters">
-      <canvas id="dictation-field"></canvas>
     </div>
   </header>
 
-  <!-- Film 02, scrubbed by scroll -->
+  <!-- 2. HIGHLIGHTS & STATS -->
+  <section class="proof" id="proof">
+    <div class="wrap center">
+      <blockquote class="proof-quote" id="proof-quote">“Everything opens at your cursor and hands the result back to the app you were already using.”</blockquote>
+      <div class="proof-tabs" id="proof-tabs">
+        <button type="button" class="on" data-q="“Everything opens at your cursor and hands the result back to the app you were already using.”">Local Flow</button>
+        <button type="button" data-q="“On-device Whisper models and Apple Vision OCR keep your voice and screen private on this Mac.”">Privacy First</button>
+        <button type="button" data-q="“Fluid 120Hz spring physics make the MacBook notch feel alive — media HUD, widgets, and AI replies.”">Native Craft</button>
+        <button type="button" data-q="“Open source under the MIT license. No telemetry, no account required, no subscription.”">Open Source</button>
+      </div>
+      <div class="stat-bar">
+        <div><b>4</b><span>core cursor workflows</span></div>
+        <div><b>5</b><span>verified Whisper models</span></div>
+        <div><b>0</b><span>cloud dictation calls</span></div>
+        <div><b>MIT</b><span>free &amp; open source</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FILM GALLERY CAROUSEL -->
+  <section class="sec" id="film-gallery">
+    <div class="wrap sec-head rv">
+      <h2>Up top. <span class="dim">Everything, one glance away.</span></h2>
+    </div>
+    <div class="carousel-track" id="fg-track">
+      <article class="c-slide">
+        <div class="c-visual" style="--g:rgba(10,132,255,.26)">
+          <div class="hero-notch" style="border-radius:22px;border-top:1px solid rgba(255,255,255,.14)"><div class="hn-grid"><div class="hn-w"><small>CPU</small><strong style="color:#30d158">38%</strong></div><div class="hn-w"><small>BAT</small><strong style="color:#64d2ff">92%</strong></div><div class="hn-w"><small>NET</small><strong style="color:#7c6cff">84 Mb</strong></div></div></div>
+        </div>
+        <div class="c-cap"><div><h3>Nook Widgets</h3><p>Live sparklines and circular rings tucked right around the camera.</p></div><span class="kbd"><kbd>⌘⌥⌃J</kbd></span></div>
+      </article>
+      <article class="c-slide">
+        <div class="c-visual" style="--g:rgba(255,159,10,.22)">
+          <div style="width:min(400px,100%);background:#fff;color:#111;border-radius:16px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.55)">
+            <div style="font-size:12px;color:#6e6e73;margin-bottom:10px;font-family:var(--mono)">SEARCH HISTORY · ⌃⌥⌘V</div>
+            <div style="padding:8px 10px;border-radius:9px;background:rgba(10,132,255,.14);font-size:13px;font-weight:500">jxngrx.com/jerox</div>
+            <div style="padding:8px 10px;font-size:13px;color:#333">const pasteBack = true</div>
+            <div style="padding:8px 10px;font-size:13px;color:#555">#0A84FF</div>
+          </div>
+        </div>
+        <div class="c-cap"><div><h3>Clipboard History</h3><p>Every copy kept locally, newest first. Return pastes in the original format.</p></div><span class="kbd"><kbd>⌃⌥⌘V</kbd></span></div>
+      </article>
+      <article class="c-slide">
+        <div class="c-visual" style="--g:rgba(255,55,95,.26)">
+          <div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:20px;background:#020305;border:1px solid rgba(255,255,255,.16)">
+            <div style="width:54px;height:54px;border-radius:12px;background:radial-gradient(circle at 30% 25%,#ff375f,#7c2ae8 60%,#111)"></div>
+            <div><strong style="display:block">Midnight in Cupertino</strong><span style="font-size:12px;color:#9a9cae">Tahoe Waves · Spatial Audio</span></div>
+            <div class="wave"><b style="height:12px"></b><b style="height:22px;animation-delay:-.2s"></b><b style="height:16px;animation-delay:-.4s"></b><b style="height:25px;animation-delay:-.1s"></b></div>
+          </div>
+        </div>
+        <div class="c-cap"><div><h3>Now Playing &amp; HUD</h3><p>Album art and notch-only volume and brightness pills.</p></div><span class="kbd"><kbd>⌥Space</kbd></span></div>
+      </article>
+      <article class="c-slide">
+        <div class="c-visual" style="--g:rgba(124,108,255,.26)">
+          <div style="width:min(420px,100%);padding:16px;border-radius:20px;background:#020305;border:1px solid rgba(124,108,255,.4)">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px"><strong>Antigravity · Claude · Codex</strong><span style="color:#b4adff">Live</span></div>
+            <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;color:#e6e7f2">Refactored spring curve. Ready to apply?</div>
+          </div>
+        </div>
+        <div class="c-cap"><div><h3>AI Session Replies</h3><p>Monitor live coding agents and send inline replies from the notch.</p></div><span class="kbd"><kbd>⌘⇧R</kbd></span></div>
+      </article>
+      <article class="c-slide">
+        <div class="c-visual" style="--g:rgba(48,209,88,.24)">
+          <div style="width:min(380px,100%);padding:16px 20px;border-radius:20px;background:#191b22;border:1px solid rgba(255,255,255,.14);text-align:center">
+            <div style="font-style:italic;font-size:16px;color:#fff;margin-bottom:10px">“Remind me to ship the build before Friday.”</div>
+            <span style="font-size:11px;font-family:var(--mono);color:#30d158">● Whisper Small · On-device</span>
+          </div>
+        </div>
+        <div class="c-cap"><div><h3>Offline Dictation</h3><p>Apple Speech live text or downloaded Whisper models — 100% local.</p></div><span class="kbd"><kbd>⌃⌥⌘D</kbd></span></div>
+      </article>
+    </div>
+    <div class="wrap c-controls">
+      <div class="c-dots" id="fg-dots"></div>
+      <div class="c-arrows">
+        <button class="arrow-btn" type="button" id="fg-prev" aria-label="Previous slide">‹</button>
+        <button class="arrow-btn" type="button" id="fg-next" aria-label="Next slide">›</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SMART TRAY / SEGMENTED SWITCHER -->
+  <section class="sec" id="smart-tray">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Drop it. <span class="dim">Convert it.</span></h2>
+        <p class="sub">Hold files in the notch tray, fan out instant format converters, or search image-rich clipboard history.</p>
+      </div>
+      <div class="center">
+        <div class="seg-wrap" id="tray-seg">
+          <div class="seg-thumb" id="tray-thumb"></div>
+          <button type="button" class="on" data-t="tray">Smart Tray</button>
+          <button type="button" data-t="clip">Clipboard History</button>
+        </div>
+      </div>
+      <div class="stage-card rv" id="tray-stage">
+        <div style="width:min(480px,100%);padding:16px 20px;border-radius:18px;border:1px dashed rgba(255,159,10,.5);background:rgba(255,159,10,.08);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><strong id="st-title">mockup-v4.heic on Tray</strong><div style="font-size:12px;color:var(--muted)" id="st-sub">Click a format to convert instantly</div></div>
+          <div style="display:flex;gap:6px" id="st-fmts">
+            <button class="n-btn" type="button" data-fmt="PNG">PNG</button>
+            <button class="n-btn" type="button" data-fmt="PDF">PDF</button>
+            <button class="n-btn" type="button" data-fmt="GIF">GIF</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center" id="st-rows">
+          <span class="n-btn">Hero-Shot.heic · 2.4 MB</span>
+          <span class="n-btn">keyframe-spring.png · 640 KB</span>
+          <span class="n-btn">notes-draft.txt · Pinned</span>
+        </div>
+      </div>
+      <div class="feat-grid-6 rv">
+        <div class="fg-item"><h3>Drag in and out</h3><p>Stage files inside the notch without cluttering your desktop.</p></div>
+        <div class="fg-item"><h3>Instant converters</h3><p>Fan out PNG, PDF, and GIF export pills right on drop.</p></div>
+        <div class="fg-item"><h3>Pinned copies</h3><p>Pin frequent snippets, colors, and links so they never roll off.</p></div>
+        <div class="fg-item"><h3>Image previews</h3><p>Skim screenshots and visual copies alongside text and code.</p></div>
+        <div class="fg-item"><h3>Plain text paste</h3><p>Press Shift+Return to strip formatting on the way back in.</p></div>
+        <div class="fg-item"><h3>Local SQLite</h3><p>Stored on your Mac — nothing leaves your disk.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. LIVE MEDIA & HUD TABS -->
+  <section class="sec" id="live-media">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Your media, <span class="dim">alive.</span></h2>
+      </div>
+      <div class="media-stage rv">
+        <div style="height:36px;padding:0 16px;border-radius:999px;background:#020305;border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;gap:12px;min-width:240px" id="lm-hud">
+          <span style="font-family:var(--mono);font-size:11px;color:#ff375f" id="lm-hud-lbl">NOW PLAYING</span>
+          <div style="flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden"><div id="lm-hud-bar" style="width:62%;height:100%;background:#ff375f;transition:width .35s var(--spring),background .25s"></div></div>
+          <span class="tab-num" style="font-family:var(--mono);font-size:11px" id="lm-hud-val">62%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;padding:16px 22px;border-radius:22px;background:#030408;border:1px solid rgba(255,255,255,.12);max-width:460px;width:100%">
+          <div style="width:58px;height:58px;border-radius:14px;flex:none;background:radial-gradient(circle at 25% 25%,#ff375f,#7c2ae8 58%,#0d0e18)"></div>
+          <div style="flex:1;min-width:0"><strong>Midnight in Cupertino</strong><div style="font-size:12px;color:var(--muted)">Tahoe Waves · Spatial Audio</div></div>
+          <div class="wave" id="lm-wave"><b style="height:10px"></b><b style="height:20px;animation-delay:-.2s"></b><b style="height:16px;animation-delay:-.5s"></b><b style="height:26px;animation-delay:-.1s"></b></div>
+          <button type="button" class="n-btn" id="lm-play" aria-label="Toggle playback">❚❚</button>
+        </div>
+      </div>
+      <div class="tab-line" id="lm-tabs">
+        <button type="button" class="on" data-mode="art" data-desc="Full album artwork and animated waveform bars glide straight from the notch." data-lbl="NOW PLAYING" data-bar="62%" data-col="#ff375f">Album &amp; Wave</button>
+        <button type="button" data-mode="vol" data-desc="Notch-only volume HUD replaces the bulky macOS center overlay." data-lbl="VOLUME" data-bar="76%" data-col="#ff375f">Volume HUD</button>
+        <button type="button" data-mode="bri" data-desc="Crisp display brightness bar tucked cleanly beside the camera." data-lbl="BRIGHTNESS" data-bar="88%" data-col="#ffd60a">Brightness HUD</button>
+        <button type="button" data-mode="pill" data-desc="Keep playback controls visible inside a compact floating pill while you work." data-lbl="FLOATING PILL" data-bar="44%" data-col="#64d2ff">Floating Pill</button>
+      </div>
+      <p class="tab-desc" id="lm-desc">Full album artwork and animated waveform bars glide straight from the notch.</p>
+    </div>
+  </section>
+
+  <!-- 6. SCROLL-SCRUBBED FILM ("NOTCH XDR") -->
   <section class="film" id="film" aria-label="Product film">
     <div class="film-sticky">
-      <div class="film-head rv">
-        <h2>Scroll to play.</h2>
+      <div class="xdr-label">Notch XDR · Scroll to play</div>
+      <div class="film-frame">
+        <div class="film-screen"><canvas id="film-canvas"></canvas></div>
       </div>
-      <div class="frame rv">
-        <div class="screen"><canvas id="film-canvas" role="img" aria-label="Jerox film: a blue cursor dot becomes the words clipboard, rewrite and dictate, the rephrase toast, dictation levels, history, and the Jerox logo."></canvas></div>
-      </div>
-      <div class="film-meta">
-        <div class="cap" id="cap">
-          <span class="on">Copy in one app. Paste in another. The dot is your cursor.</span>
-          <span>History, rewrite, dictate. One shortcut each.</span>
-          <span>Pick a tone. The rewrite pastes back where you were.</span>
-          <span>Speak. Text appears at your cursor.</span>
-          <span>Every copy, kept on your Mac, newest first.</span>
-          <span>Nothing leaves unless you ask for a rephrase.</span>
-          <span>Jerox. It works where you already are.</span>
-        </div>
-        <div class="rail" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
-      </div>
+      <div class="film-cap" id="film-cap">Copy in one app. Paste in another.</div>
+      <div class="film-rail" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
     </div>
   </section>
 
-  <!-- Features -->
-  <section class="block" id="features">
+  <!-- 7a. ASYMMETRIC BENTO -->
+  <section class="sec" id="bento">
     <div class="wrap">
-      <div class="block-head rv">
-        <h2>Four jobs. One menu bar.</h2>
-        <p class="lede">No Dock icon while you work. Each job opens where you are and hands the result back to the app you were using.</p>
-      </div>
+      <div class="sec-head rv"><h2>The upgrade <span class="dim">your Mac deserves.</span></h2></div>
       <div class="bento">
-        <article class="card w7 rv">
-          <div class="demo light" data-demo="clip" aria-label="Clipboard history opening at the cursor and pasting a link">
-          </div>
-          <div class="card-foot"><div><h3>History at the cursor</h3><p>Everything you copy, newest first. Type to filter, press Return, and it pastes in its original format.</p></div><span class="kbd" aria-label="Control Option Command V"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd></span></div>
-        </article>
-
-        <article class="card w5 rv">
-          <div class="demo" data-demo="rp" aria-label="A rough sentence rewritten in place"></div>
-          <div class="card-foot"><div><h3>Rewrite in place</h3><p>Select text in any app, pick a tone, and the rewrite replaces it. Your own prompts sit beside the built-in three.</p></div><span class="kbd" aria-label="Command Shift R"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>R</kbd></span></div>
-        </article>
-
-        <article class="card w5 rv">
-          <div class="demo" data-demo="dc" aria-label="The dictation bar writing spoken words">
-          </div>
-          <div class="card-foot"><div><h3>Dictate anywhere</h3><p>Apple Speech shows live text. A downloaded Whisper model runs fully offline. Either way it pastes where you are.</p></div><span class="kbd" aria-label="Control Option Command D"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>D</kbd></span></div>
-        </article>
-
-        <article class="card w7 rv">
-          <div class="demo" data-demo="st" aria-label="Text read off a selected part of the screen">
-          </div>
-          <div class="card-foot"><div><h3>Read the screen</h3><p>Drag over anything you can see, an image, a video frame, a locked PDF, and its text appears right on it. Read on this Mac.</p></div><span class="kbd" aria-label="Control Option Command T"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>T</kbd></span></div>
-        </article>
+        <article class="bt s8 rv" style="--g:rgba(10,132,255,.22)"><span class="bt-tag">⌃⌥⌘V · Clipboard</span><div><h3>History right at your cursor</h3><p>Search text, links, code, colors, and screenshots without leaving the app you’re typing in.</p></div></article>
+        <article class="bt rv" style="--g:rgba(124,108,255,.24)"><span class="bt-tag">⌘⇧R · Rewrite</span><div><h3>Rephrase in place</h3><p>Pick a tone — Friendly, Professional, or your own prompt — and paste back instantly.</p></div></article>
+        <article class="bt rv" style="--g:rgba(48,209,88,.2)"><span class="bt-tag">⌃⌥⌘D · Dictate</span><div><h3>Offline Whisper dictation</h3><p>Live Apple Speech or pinned Hugging Face Whisper models verified by SHA-256.</p></div></article>
+        <article class="bt s8 rv" style="--g:rgba(100,210,255,.2)"><span class="bt-tag">⌃⌥⌘T · Vision OCR</span><div><h3>Read text off anything on screen</h3><p>Drag over an image, video frame, or locked PDF. Text is recognized locally on your Mac.</p></div></article>
+        <article class="bt s6 rv" style="--g:rgba(255,55,95,.22)"><span class="bt-tag">Live HUD</span><div><h3>Volume, brightness &amp; media</h3><p>Replace system overlays with crisp notch-only pills and live waveform controls.</p></div></article>
+        <article class="bt s6 rv" style="--g:rgba(255,159,10,.2)"><span class="bt-tag">Smart Tray</span><div><h3>Drop, stash &amp; convert</h3><p>Park files in the notch and export PNG, PDF, or GIF in a single click.</p></div></article>
       </div>
     </div>
   </section>
 
-  <!-- Privacy -->
-  <section class="block" id="privacy">
+  <!-- 7b. INTERACTIVE DYNAMIC ISLAND -->
+  <section class="sec" id="island-demo">
     <div class="wrap">
-      <div class="block-head rv">
-        <h2>The Mac does the listening.</h2>
-        <p class="lede">Dictation and screen reading run on this Mac. The network is used for one thing only: a rephrase you asked for.</p>
+      <div class="sec-head rv"><h2>Your Mac can go further. <span class="dim">Way further.</span></h2></div>
+      <div class="island-stage rv">
+        <div class="big-island" id="bi-box">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="dot" id="bi-dot" style="width:10px;height:10px;background:#0a84ff;box-shadow:0 0 12px #0a84ff"></span>
+            <div><strong style="display:block;font-size:15px" id="bi-title">Focus Timer</strong><span style="font-size:12px;color:var(--muted)" id="bi-sub">Deep work session</span></div>
+          </div>
+          <div class="bi-time" id="bi-time">24:26</div>
+        </div>
+        <div class="bi-switch" id="bi-switch">
+          <button type="button" class="on" data-bi="hub">Hub</button>
+          <button type="button" data-bi="tray">Tray</button>
+          <button type="button" data-bi="widgets">Widgets</button>
+        </div>
       </div>
-      <div class="ledger">
-        <div class="card rv"><div class="pane">
-          <h3><i></i>On this Mac</h3>
-          <dl>
-            <dt>History</dt><dd>Kept on your disk. Pins stay until you unpin them.</dd>
-            <dt>Dictation</dt><dd>Apple Speech on device, or a downloaded Whisper model.</dd>
-            <dt>Screen text</dt><dd>Read with on-device text recognition.</dd>
-            <dt>Rephrase</dt><dd>Apple Intelligence on macOS 26, no key needed.</dd>
-          </dl>
-        </div></div>
-        <div class="card rv"><div class="pane">
-          <h3><i class="off"></i>Only when you ask</h3>
-          <dl>
-            <dt>Rephrase</dt><dd>OpenRouter, OpenAI, Anthropic, or Hugging Face, with your own key.</dd>
-            <dt>Your keys</dt><dd>Stored in the macOS Keychain.</dd>
-            <dt>Speech models</dt><dd>Downloaded once, when you choose one.</dd>
-          </dl>
-        </div></div>
-      </div>
-      <div class="card models rv"><div class="pane">
-        <h3>Offline speech models</h3>
-        <table class="mtable">
-          <thead><tr><th>Model</th><th class="hide-s">Good for</th><th class="num">Size</th></tr></thead>
-          <tbody>
-            <tr><td>Whisper Tiny</td><td class="hide-s">Fastest, rough drafts · 99 languages</td><td class="num">32 MB</td></tr>
-            <tr><td>Whisper Base</td><td class="hide-s">Fast, everyday notes · 99 languages</td><td class="num">60 MB</td></tr>
-            <tr><td>Whisper Small (English)</td><td class="hide-s">Accurate English, light on memory</td><td class="num">190 MB</td></tr>
-            <tr><td>Whisper Small<span class="rec">Recommended</span></td><td class="hide-s">Balanced · 99 languages</td><td class="num">190 MB</td></tr>
-            <tr><td>Whisper Large v3 Turbo<span class="rec">Recommended</span></td><td class="hide-s">Most accurate · 99 languages</td><td class="num">574 MB</td></tr>
-          </tbody>
-        </table>
-        <p class="fine">Each model comes from one pinned revision on Hugging Face and is checked against its SHA-256 before Jerox uses it.</p>
-      </div></div>
     </div>
   </section>
 
-  <!-- Shortcuts -->
-  <section class="block" id="keys">
+  <!-- 8. DEEP BLUE SKY BAND -->
+  <section class="sky-band" id="modules">
+    <div class="wrap center">
+      <h2 class="rv">Just add Modules.<button type="button" class="sky-switch on" id="sky-toggle" aria-label="Toggle modules"><i></i></button></h2>
+      <p class="sub rv" style="color:rgba(255,255,255,.86)">Modular tools built into one native Swift &amp; SwiftUI menu-bar app. Enable only what you use.</p>
+      <div class="marquee" aria-hidden="true">
+        <div class="mq-row">
+          <div class="mq-pill">● Clipboard History</div><div class="mq-pill">● Live Media HUD</div><div class="mq-pill">● Nook Widgets</div><div class="mq-pill">● AI Replies</div><div class="mq-pill">● Smart Tray</div><div class="mq-pill">● Whisper Offline</div><div class="mq-pill">● Screen OCR</div><div class="mq-pill">● Wellness Peek</div>
+          <div class="mq-pill">● Clipboard History</div><div class="mq-pill">● Live Media HUD</div><div class="mq-pill">● Nook Widgets</div><div class="mq-pill">● AI Replies</div><div class="mq-pill">● Smart Tray</div><div class="mq-pill">● Whisper Offline</div><div class="mq-pill">● Screen OCR</div><div class="mq-pill">● Wellness Peek</div>
+        </div>
+        <div class="mq-row rev">
+          <div class="mq-pill">● Keychain Secrets</div><div class="mq-pill">● Rephrase Prompts</div><div class="mq-pill">● Volume Pill</div><div class="mq-pill">● Brightness Pill</div><div class="mq-pill">● Wi-Fi Ticker</div><div class="mq-pill">● CPU &amp; RAM Rings</div><div class="mq-pill">● Plain Paste</div><div class="mq-pill">● OTA Updates</div>
+          <div class="mq-pill">● Keychain Secrets</div><div class="mq-pill">● Rephrase Prompts</div><div class="mq-pill">● Volume Pill</div><div class="mq-pill">● Brightness Pill</div><div class="mq-pill">● Wi-Fi Ticker</div><div class="mq-pill">● CPU &amp; RAM Rings</div><div class="mq-pill">● Plain Paste</div><div class="mq-pill">● OTA Updates</div>
+        </div>
+      </div>
+      <div class="sky-cards rv" style="text-align:left">
+        <div class="sky-card"><h3>Nook Widgets</h3><p>CPU, Battery, Storage, RAM, and Network as sparklines or circular rings.</p></div>
+        <div class="sky-card"><h3>AI Session Bridge</h3><p>Claude, Codex, and Antigravity status pills with inline replies.</p></div>
+        <div class="sky-card"><h3>System Wellness</h3><p>Live Wi-Fi throughput ticker paired with gentle Drink Water reminders.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. SPLIT CUSTOMIZE -->
+  <section class="sec" id="customize">
     <div class="wrap">
-      <div class="block-head rv">
-        <h2>Six keys to remember.</h2>
-        <p class="lede">These are the defaults. Change any of them in Settings.</p>
+      <div class="sec-head rv"><h2>Make it <span class="dim">yours.</span></h2></div>
+      <div class="split-2 rv">
+        <div class="acc-list" id="cz-acc">
+          <button type="button" class="acc-item on" data-cz="widgets"><strong>Add a widget.</strong><p>Toggle CPU, Battery, RAM, Storage, or Network chips directly in the notch.</p></button>
+          <button type="button" class="acc-item" data-cz="style"><strong>Switch the style.</strong><p>Flip live telemetry between crisp sparkline graphs and circular rings.</p></button>
+          <button type="button" class="acc-item" data-cz="resize"><strong>Size it automatically.</strong><p>The notch shell expands and contracts with 120Hz spring physics as widgets change.</p></button>
+        </div>
+        <div class="custom-preview">
+          <div id="nk-pill" style="background:#020305;border:1px solid rgba(100,210,255,.35);border-radius:0 0 22px 22px;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;transition:width .42s var(--spring);overflow:hidden"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center" id="nk-chips"></div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="nk-info">Width: 276px · Graph style</div>
+        </div>
       </div>
-      <div class="card rv"><div class="pane keymap">
-        <div class="km-row"><span class="kbd"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd></span><strong>Show history</strong><span class="km-note">Opens at the cursor. Press again to close.</span></div>
-        <div class="km-row"><span class="kbd"><kbd>↩</kbd></span><strong>Paste</strong><span class="km-note">The selected copy, in its original format.</span></div>
-        <div class="km-row"><span class="kbd"><kbd>⇧</kbd><kbd>↩</kbd></span><strong>Paste as plain text</strong><span class="km-note">Same copy, formatting left behind.</span></div>
-        <div class="km-row"><span class="kbd"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>R</kbd></span><strong>Rephrase</strong><span class="km-note">Select text in any app and pick a tone.</span></div>
-        <div class="km-row"><span class="kbd"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>D</kbd></span><strong>Dictate</strong><span class="km-note">Speak. The bar stays bottom center.</span></div>
-        <div class="km-row"><span class="kbd"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>T</kbd></span><strong>Read the screen</strong><span class="km-note">Drag over anything to pull its text.</span></div>
-      </div></div>
     </div>
   </section>
 
-  <!-- Close -->
-  <section class="close" aria-labelledby="close-h">
-    <div class="haze" aria-hidden="true"></div>
-    <div class="close-in">
-      <h2 id="close-h">Download Jerox.</h2>
-      <p class="lede">macOS 15.1 or later. The button always points at the latest GitHub Release.</p>
-      <a class="btn btn-light" data-dl="dmg" href="https://github.com/jxngrx/Jerox/releases/latest">Download for Mac<span class="dl-ver" data-release="tag"></span></a>
-      <p class="dl-alt"><a data-dl="pkg" href="https://github.com/jxngrx/Jerox/releases/latest">Installer (.pkg)</a> · <a href="https://github.com/jxngrx/Jerox/releases">All releases</a></p>
-      <form class="join" id="waitlist" data-to="hello@jxngrx.com" novalidate>
-        <label for="email2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
-        <input id="email2" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@domain.com" required>
-        <button type="submit">Join the waitlist</button>
-      </form>
-      <p class="join-note" aria-live="polite">A menu-bar app · macOS 15.1 or later</p>
-      <div class="giant" aria-hidden="true">Jerox<span>.</span></div>
+  <!-- 10. LIGHT ON YOUR MAC -->
+  <section class="sec" id="light-on-mac">
+    <div class="wrap">
+      <div class="bat-card rv">
+        <div class="bat-icon" aria-hidden="true"><b></b></div>
+        <h2>Light on your Mac.</h2>
+        <p>Native SwiftUI and AppKit. Local-first processing. <em>It never keeps your Mac awake unless you ask.</em></p>
+        <div style="margin-top:22px;font-family:var(--mono);font-size:12px;color:var(--green)">Low power friendly · On-device Speech, Whisper &amp; Vision OCR</div>
+      </div>
     </div>
-    <footer class="foot"><span>© 2026 Jerox</span><span>Made by <a href="https://jxngrx.com">jxngrx.com</a></span></footer>
+  </section>
+
+  <!-- 11. TRY FREE COBALT CARD -->
+  <section class="sec" id="try-free">
+    <div class="wrap">
+      <div class="try-card rv">
+        <img src="media/app-icon.png" alt="Jerox icon">
+        <h2>Try Jerox today.</h2>
+        <p>Free, open source, and crafted natively for macOS 15.1 &amp; macOS 26 Tahoe.</p>
+        <div class="hero-ctas">
+          <a class="pill pill-white" href="#get-jerox">Join waitlist</a>
+          <a class="pill pill-dark" href="../jerox-onboarding.html">Preview Onboarding</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. LIGHT MODE: GET JEROX (mirrors Droppy pricing split card) -->
+  <section class="sec light-sec" id="get-jerox">
+    <div class="wrap">
+      <div class="center rv">
+        <h2>Get Jerox for Mac</h2>
+        <p class="sub" style="color:var(--ink-muted)">Open source under MIT. Free forever. No subscription.</p>
+        <div class="trust-pills">
+          <span>Runs locally on your Mac.</span>
+          <span>SHA-256 verified Whisper models.</span>
+        </div>
+      </div>
+
+      <div class="get-grid rv">
+        <div class="get-dark">
+          <div id="gd-slide">
+            <span class="bt-tag" style="margin-bottom:16px">1 / 2 · Keyboard Shortcuts</span>
+            <h3 style="font-size:26px;margin-bottom:18px">Six keys to remember.</h3>
+            <div style="display:grid;gap:10px;font-size:14px">
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Show history</span><span class="kbd"><kbd>⌃⌥⌘V</kbd></span></div>
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Rephrase selection</span><span class="kbd"><kbd>⌘⇧R</kbd></span></div>
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Dictate anywhere</span><span class="kbd"><kbd>⌃⌥⌘D</kbd></span></div>
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Read screen text</span><span class="kbd"><kbd>⌃⌥⌘T</kbd></span></div>
+              <div style="display:flex;justify-content:space-between"><span>Command hub</span><span class="kbd"><kbd>⌘⌥⌃J</kbd></span></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:24px">
+            <button class="arrow-btn" type="button" id="gd-toggle" aria-label="Switch preview card">⇄</button>
+            <span style="font-size:12.5px;color:var(--muted)" id="gd-lbl">Switch to Offline Whisper Models</span>
+          </div>
+        </div>
+
+        <div class="get-lav">
+          <div>
+            <h3 style="font-size:28px;margin-bottom:14px">Whisper. <span class="dim">Which model fits?</span></h3>
+            <div class="get-seg" id="wm-seg">
+              <button type="button" data-size="32 MB" data-note="Fastest · 99 languages"><strong>Tiny</strong>32 MB</button>
+              <button type="button" class="on" data-size="190 MB" data-note="Balanced · Recommended"><strong>Small</strong>190 MB</button>
+              <button type="button" data-size="574 MB" data-note="Highest accuracy"><strong>Large v3</strong>574 MB</button>
+            </div>
+            <p style="font-size:13px;color:var(--ink-muted);margin-top:10px" id="wm-note">Balanced · Recommended · Downloaded once, verified with SHA-256.</p>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong style="font-size:18px">History limit. <span class="dim">Items kept.</span></strong>
+              <span class="tab-num" style="padding:4px 10px;border-radius:999px;background:#e3e6f7;font-size:12.5px;font-weight:600;color:var(--blue-btn)" id="hl-val">500</span>
+            </div>
+            <input type="range" class="range-slider" id="hl-range" min="100" max="2000" step="100" value="500" aria-label="Clipboard history limit">
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:12px;border-top:1px solid rgba(17,17,17,.08)">
+            <span style="font-size:14px;color:var(--ink-muted)">License</span>
+            <div class="price-big">Free</div>
+          </div>
+
+          <ul class="check-list">
+            <li><i>✓</i>Open source MIT license</li>
+            <li><i>✓</i>No account or telemetry</li>
+            <li><i>✓</i>On-device dictation &amp; Vision OCR</li>
+            <li><i>✓</i>API keys stored in macOS Keychain</li>
+            <li><i>✓</i>Automatic OTA updates</li>
+          </ul>
+
+          <form id="waitlist" data-to="hello@jxngrx.com" style="display:flex;gap:8px;flex-wrap:wrap">
+            <input type="email" id="wl-email" placeholder="you@domain.com" required style="flex:1;min-width:180px;height:46px;border-radius:999px;border:1px solid rgba(17,17,17,.16);background:#fff;padding:0 16px;font-size:14.5px;color:#111">
+            <button type="submit" class="pill pill-blue" style="height:46px">Join waitlist</button>
+          </form>
+          <p id="wl-note" style="font-size:12px;color:var(--ink-muted);margin-top:-12px">macOS 15.1 or later · Native Swift &amp; AppKit</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13. FAQ -->
+  <section class="sec light-sec" id="faq">
+    <div class="wrap">
+      <div class="sec-head rv"><h2>Questions? <span class="dim">Answers.</span></h2></div>
+      <div class="faq-list rv">
+        <div class="faq-item open"><button type="button" class="faq-q"><span>What is Jerox?</span><span>⌄</span></button><div class="faq-a">Jerox is a native macOS menu-bar and Dynamic Notch app for clipboard history, in-place rewrite, on-device dictation, screen OCR, media HUD pills, widgets, and quick file conversion.</div></div>
+        <div class="faq-item"><button type="button" class="faq-q"><span>Does dictation or screen reading send data to the cloud?</span><span>⌄</span></button><div class="faq-a">No. Dictation runs locally with Apple Speech or a downloaded Whisper model, and screen-text reading uses on-device recognition. The network is only used if you request a cloud rephrase with your own API key.</div></div>
+        <div class="faq-item"><button type="button" class="faq-q"><span>Which permissions does Jerox need?</span><span>⌄</span></button><div class="faq-a">Accessibility for paste-back into your previous app, Microphone and Speech Recognition for dictation, and Screen Recording for reading text off the screen.</div></div>
+        <div class="faq-item"><button type="button" class="faq-q"><span>Where are my API keys stored?</span><span>⌄</span></button><div class="faq-a">Keys for OpenRouter, OpenAI, Anthropic, or Hugging Face are stored safely in your macOS Keychain.</div></div>
+        <div class="faq-item"><button type="button" class="faq-q"><span>Is Jerox open source and free?</span><span>⌄</span></button><div class="faq-a">Yes. Jerox is open source under the MIT License and lives at github.com/jxngrx/Jerox.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14. OUTRO -->
+  <section class="outro">
+    <img src="media/app-icon.png" alt="Jerox icon">
+    <h2>Ready to declutter<br>your menu bar?</h2>
+    <p class="sub" style="color:var(--ink-muted)">One lightweight app. Zero subscriptions. Everything local-first.</p>
+    <div class="hero-ctas">
+      <a class="pill pill-blue" href="#get-jerox">Join waitlist</a>
+      <a class="pill pill-lav" href="../jerox-onboarding.html">Preview Onboarding</a>
+    </div>
   </section>
 </main>
 
-<template id="clip-tpl"><div class="clip-scene">
-            <div class="doc"><small>Launch notes</small>Here’s the link: <span class="ins">jxngrx.com/jerox</span><span class="tcaret"></span><div class="doc-lines" aria-hidden="true"><i style="width:92%"></i><i style="width:84%"></i><i style="width:88%"></i><i style="width:60%"></i><i style="width:78%"></i><i style="width:70%"></i></div></div>
-            <div class="cb">
-              <div class="cb-search"><img src="media/app-icon.png" alt=""><span class="ph">Search history</span><span class="q"></span></div>
-              <div class="cb-rows">
-                <div class="cb-sel" style="top:22px"></div>
-                <div class="cb-label" style="top:4px">PINNED</div>
-                <div class="cb-row" data-k="pin" style="top:22px"><span class="n">1</span><span class="g"><span style="width:12px;height:12px;border-radius:3px;background:#0a84ff"></span></span><span class="t">#0A84FF</span></div>
-                <div class="cb-label" style="top:58px">HISTORY</div>
-                <div class="cb-row" style="top:76px"><span class="n">2</span><span class="g"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4h10M3 8h7M3 12h9"/></svg></span><span class="t">Meeting moved to 4:30 tomorrow</span></div>
-                <div class="cb-row" style="top:106px"><span class="n">3</span><span class="g"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg></span><span class="t" style="font-family:var(--mono);font-size:12px"><span class="tok-kw">const</span> pasteBack = <span class="tok-b">true</span></span></div>
-                <div class="cb-row link" style="top:136px"><span class="n ln">4</span><span class="g"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 9.5a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.6.6"/><path d="M9 6.5a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.6-.6"/></svg></span><span class="t">jxngrx.com/jerox</span></div>
-                <div class="cb-row" style="top:166px"><span class="n">5</span><span class="g"><span style="width:16px;height:12px;border-radius:3px;background:linear-gradient(135deg,#cfd9ee,#8fa3c8)"></span></span><span class="t">Screenshot 09.41</span></div>
-              </div>
-              <div class="cb-foot"><span><span class="k ret">↩</span>paste</span><span><span class="k">⇧</span><span class="k">↩</span>plain</span><span><span class="k">⌘</span><span class="k">P</span>pin</span><span>1–9</span></div>
-            </div>
-</div></template>
-
-<template id="dc-tpl">
-            <div class="dc-stage"></div>
-            <div class="dc-chip"><i></i>Whisper Small · runs on this Mac</div>
-            <div class="dc-bar">
-              <div class="dc-text">Remind me to book the flight before Friday.</div>
-              <div class="dc-ctrl"><span class="dc-rec"></span><div class="dc-bars"><b style="animation-delay:-.1s"></b><b style="animation-delay:-.5s"></b><b style="animation-delay:-.2s"></b><b style="animation-delay:-.8s"></b><b style="animation-delay:-.3s"></b><b style="animation-delay:-.7s"></b><b style="animation-delay:-.15s"></b><b style="animation-delay:-.6s"></b><b style="animation-delay:-.4s"></b></div><span class="dc-clock">0:00</span><span class="dc-x"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l8 8M10 2 2 10"/></svg></span></div>
-            </div>
-</template>
-
-<template id="st-tpl">
-            <div class="st-shot"><p class="st-title">Launch checklist</p><ul><li><i></i>Record the product film</li><li><i></i>Write the share caption</li><li><i></i>Open the waitlist</li><li><i></i>Ship the first build</li></ul></div>
-            <div class="st-side"><span style="width:80%"></span><span></span><span style="width:60%"></span><span style="width:90%"></span><span style="width:70%"></span></div>
-            <div class="st-dim"></div>
-            <div class="st-sel"></div>
-            <div class="st-cap">Record the product film<br>Write the share caption<small>CLICK TO COPY</small></div>
-</template>
-
-<template id="rp-tpl">
-            <div class="rp-line"><span class="rp-old">hey can u send the deck by tmrw</span><span class="rp-new">Could you send the deck by tomorrow?</span></div>
-            <div class="rp-tag"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px;margin-right:6px"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z"/></svg>Professional mail, pasted back</div>
-            <div class="pp">
-              <div class="pp-h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z"/></svg>Rephrase with</div>
-              <div class="pp-rows"><div class="pp-sel"></div><div class="pp-row"><span class="n">1</span>Friendly chat</div><div class="pp-row"><span class="n">2</span>Professional chat</div><div class="pp-row"><span class="n">3</span>Professional mail</div></div>
-              <div class="pp-f"><span><span class="k ret">↩</span>apply</span><span><span class="k">Esc</span>cancel</span></div>
-            </div>
-</template>
+<!-- 15. FOOTER -->
+<footer class="gfoot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div><h4>Product</h4><a href="#film-gallery">Overview</a><a href="#smart-tray">Smart Tray</a><a href="#live-media">Media HUD</a><a href="#bento">Features</a></div>
+      <div><h4>Modules</h4><a href="#modules">Nook Widgets</a><a href="#island-demo">Dynamic Notch</a><a href="#customize">Customize</a><a href="../jerox-onboarding.html">Onboarding</a></div>
+      <div><h4>Resources</h4><a href="#get-jerox">Whisper Models</a><a href="#faq">FAQ</a><a href="#light-on-mac">Privacy</a></div>
+      <div><h4>Project</h4><a href="https://github.com/jxngrx/Jerox">GitHub</a><a href="https://jxngrx.com">jxngrx.com</a><a href="mailto:hello@jxngrx.com">Contact</a></div>
+    </div>
+    <div class="foot-base"><span>© 2026 Jerox · MIT License</span><span>Made by jxngrx.com</span></div>
+  </div>
+  <div class="giant-word" aria-hidden="true">Jerox</div>
+</footer>
 
 <script>
 (function () {
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ── reveal on enter ── */
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, { rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll(".rv").forEach(function (el, i) { el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el); });
+  /* ── reveal observer ── */
+  var rvIO = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); rvIO.unobserve(e.target); } });
+  }, { rootMargin: "0px 0px -6% 0px" });
+  document.querySelectorAll(".rv").forEach(function (el) { rvIO.observe(el); });
 
-  /* ── GitHub stats: real numbers or none ── */
-  (function () {
-    var REPO = "jxngrx/Jerox", KEY = "jerox-gh", fmt = new Intl.NumberFormat("en", { notation: "compact" });
-    function show(d) {
-      document.querySelectorAll("[data-gh]").forEach(function (el) {
-        var v = d[el.dataset.gh];
-        if (typeof v === "number" && v > 0) { el.textContent = fmt.format(v); el.hidden = false; }
-      });
-    }
-    try { var c = JSON.parse(localStorage.getItem(KEY)); if (c && Date.now() - c.t < 36e5) return show(c); } catch (e) {}
-    Promise.all([
-      fetch("https://api.github.com/repos/" + REPO).then(function (r) { return r.ok ? r.json() : null; }),
-      fetch("https://api.github.com/repos/" + REPO + "/contributors?per_page=1&anon=1").then(function (r) {
-        if (!r.ok) return null;
-        var last = /[?&]page=(\d+)>; rel="last"/.exec(r.headers.get("Link") || "");
-        return last ? +last[1] : r.json().then(function (a) { return a.length; });
-      })
-    ]).then(function (res) {
-      if (!res[0]) return; // private or rate-limited: keep plain labels
-      var d = { t: Date.now(), stars: res[0].stargazers_count, forks: res[0].forks_count, contributors: res[1] };
-      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
-      show(d);
-    }).catch(function () {});
-  })();
+  /* ── sticky navs + light-mode flip + bottom floating pill ── */
+  var gnav = document.getElementById("gnav"), lnav = document.getElementById("lnav"), fp = document.getElementById("float-pill"), getSec = document.getElementById("get-jerox");
+  function onScroll() {
+    var y = scrollY, showLocal = y > 360;
+    gnav.classList.toggle("hidden", showLocal);
+    lnav.classList.toggle("show", showLocal);
+    var inLight = getSec.getBoundingClientRect().top <= 80;
+    lnav.classList.toggle("light", inLight);
+    fp.classList.toggle("show", showLocal && !inLight);
+  }
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-  /* ── latest GitHub release: version + dmg/pkg URLs ── */
-  (function () {
-    var KEY = "jerox-release";
-    function apply(d) {
-      if (!d) return;
-      document.querySelectorAll("[data-release='tag']").forEach(function (el) {
-        if (d.tag) el.textContent = d.tag;
-      });
-      document.querySelectorAll("[data-dl]").forEach(function (el) {
-        var url = d[el.getAttribute("data-dl")];
-        if (url) el.setAttribute("href", url);
-      });
-    }
-    try { var c = JSON.parse(localStorage.getItem(KEY)); if (c && Date.now() - c.t < 36e5) apply(c); } catch (e) {}
-    fetch("https://api.github.com/repos/jxngrx/Jerox/releases/latest").then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
-      if (!rel || !rel.tag_name) return;
-      var d = { t: Date.now(), tag: rel.tag_name.replace(/^v/, "") };
-      (rel.assets || []).forEach(function (a) {
-        if (/\.dmg$/i.test(a.name)) d.dmg = a.browser_download_url;
-        if (/\.pkg$/i.test(a.name)) d.pkg = a.browser_download_url;
-      });
-      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
-      apply(d);
-    }).catch(function () {});
-  })();
-
-  /* ── nav: solid once scrolled; waitlist links focus the email field ── */
-  var nav = document.querySelector(".nav");
-  function navState() { nav.classList.toggle("scrolled", scrollY > 24); }
-  addEventListener("scroll", navState, { passive: true }); navState();
-  document.querySelectorAll('a[href="#waitlist"]').forEach(function (a) {
-    a.addEventListener("click", function () { setTimeout(function () { document.getElementById("email2").focus({ preventScroll: true }); }, 600); });
-  });
-
-  /* ── wordmark field: JEROX written with the glyph grid, a light sweep moving through it ── */
-  (function () {
-    var cv = document.getElementById("dictation-field"), g = cv.getContext("2d");
-    var RH = 10, FONT = '500 9px "JetBrains Mono", ui-monospace, monospace', GLYPHS = "JEROX/";
-    var W, H, dpr, cw, cols, rows, cells = [], base = document.createElement("canvas"), running = false, t0 = 0;
-    function hash(x, y) { var h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-    function size() {
-      var r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
-      W = r.width; H = r.height; cv.width = base.width = Math.round(W * dpr); cv.height = base.height = Math.round(H * dpr);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = FONT; g.textBaseline = "top";
-      cw = Math.ceil(g.measureText("M").width); cols = Math.ceil(W / cw); rows = Math.floor(H / RH);
-      // Mask: JEROX set in Inter at grid resolution (cells are taller than wide, so squash x).
-      var m = document.createElement("canvas"), mg = m.getContext("2d"); m.width = cols; m.height = rows;
-      mg.font = "700 " + rows * 0.9 + "px Inter, system-ui, sans-serif";
-      var sx = Math.min(RH / cw, (cols * 0.86) / mg.measureText("JEROX").width);
-      mg.setTransform(sx, 0, 0, 1, cols / 2, rows / 2); mg.textAlign = "center"; mg.textBaseline = "middle";
-      mg.fillStyle = "#fff"; mg.fillText("JEROX", 0, rows * 0.04);
-      var px = mg.getImageData(0, 0, cols, rows).data; cells = [];
-      var b = base.getContext("2d"); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.font = FONT; b.textBaseline = "top"; b.clearRect(0, 0, W, H);
-      b.fillStyle = "rgba(255,255,255,0.075)";
-      for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
-        if (px[(y * cols + x) * 4 + 3] > 110) cells.push(x, y);
-        else if (hash(x, y) > 0.5) b.fillText("/", x * cw, y * RH + 1);
-      }
-      if (!running) draw(2.2);
-    }
-    function draw(t) {
-      g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0, W, H);
-      var sweep = ((t * 0.18) % 1.4 - 0.2) * cols;
-      for (var i = 0; i < cells.length; i += 2) {
-        var x = cells[i], y = cells[i + 1], d = (x - sweep) / 9, near = Math.exp(-d * d);
-        var flip = Math.floor(t * 1.3 + hash(x, y) * 7);
-        g.fillStyle = near > 0.5 ? "rgba(61,157,255," + (0.55 + 0.45 * near) + ")" : "rgba(236,238,244," + (0.5 + 0.35 * hash(y, x) + 0.15 * near) + ")";
-        g.fillText(GLYPHS[(Math.floor(hash(x, y) * 6) + (near > 0.2 ? flip : 0)) % 6], x * cw, y * RH + 1);
-      }
-    }
-    function tick(now) { if (!running) return; draw((now - t0) / 1000); requestAnimationFrame(tick); }
-    new IntersectionObserver(function (es) {
-      var on = es[0].isIntersecting && !reduce;
-      if (on && !running) { running = true; t0 = performance.now(); requestAnimationFrame(tick); }
-      if (!on) running = false;
-    }).observe(cv);
-    addEventListener("resize", size);
-    document.fonts.ready.then(size);
-  })();
-
-  /* ── waitlist: validates, then opens a prefilled email ── */
-  document.querySelectorAll("form.join").forEach(function (form) {
-    var note = form.nextElementSibling, input = form.querySelector("input"), base = note.textContent;
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      var v = input.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-        note.dataset.state = "error";
-        note.textContent = v ? "That email looks incomplete. Try you@domain.com." : "Enter your email to join.";
-        input.focus();
-        return;
-      }
-      note.dataset.state = "ok";
-      note.textContent = "Opening your mail app to confirm…";
-      location.href = "mailto:" + form.dataset.to + "?subject=" + encodeURIComponent("Jerox waitlist") + "&body=" + encodeURIComponent("Please add me to the Jerox waitlist: " + v);
+  /* ── proof quote tabs ── */
+  var pq = document.getElementById("proof-quote");
+  document.querySelectorAll("#proof-tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#proof-tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      pq.textContent = b.dataset.q;
     });
-    input.addEventListener("input", function () { if (note.dataset.state === "error") { note.dataset.state = ""; note.textContent = base; } });
   });
 
-  /* ── Film 02: canvas frames scrubbed by scroll, eased ── */
-  var N = 432, FPS = 24;
-  var film = document.getElementById("film"), canvas = document.getElementById("film-canvas"), ctx = canvas.getContext("2d");
-  var frames = new Array(N), loaded = new Array(N).fill(false);
-  var bounds = [0, 2.12, 5.28, 8.44, 11.06, 13.7, 15.28, 18].map(function (s) { return s / 18; });
-  var caps = document.querySelectorAll("#cap span"), rails = document.querySelectorAll(".rail b");
+  /* ── film gallery carousel ── */
+  var fgTrack = document.getElementById("fg-track"), fgDots = document.getElementById("fg-dots"), fgSlides = fgTrack.querySelectorAll(".c-slide"), fgIdx = 0;
+  fgSlides.forEach(function (_, i) {
+    var d = document.createElement("button"); d.type = "button"; if (i === 0) d.className = "on";
+    d.setAttribute("aria-label", "Slide " + (i + 1));
+    d.addEventListener("click", function () { goSlide(i); });
+    fgDots.appendChild(d);
+  });
+  function goSlide(i) {
+    fgIdx = (i + fgSlides.length) % fgSlides.length;
+    fgSlides[fgIdx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    fgDots.querySelectorAll("button").forEach(function (d, k) { d.classList.toggle("on", k === fgIdx); });
+  }
+  document.getElementById("fg-prev").addEventListener("click", function () { goSlide(fgIdx - 1); });
+  document.getElementById("fg-next").addEventListener("click", function () { goSlide(fgIdx + 1); });
+
+  /* ── smart tray segmented switcher ── */
+  var trayThumb = document.getElementById("tray-thumb"), stTitle = document.getElementById("st-title"), stSub = document.getElementById("st-sub");
+  document.querySelectorAll("#tray-seg button").forEach(function (b, idx) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#tray-seg button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      trayThumb.style.transform = idx === 0 ? "translateX(0)" : "translateX(100%)";
+      stTitle.textContent = idx === 0 ? "mockup-v4.heic on Tray" : "4 Pinned Clipboard Items";
+      stSub.textContent = idx === 0 ? "Click a format to convert instantly" : "Type to filter · Return pastes in original format";
+    });
+  });
+  document.querySelectorAll("#st-fmts button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#st-fmts button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      stSub.textContent = "Converted → mockup-v4." + b.dataset.fmt.toLowerCase();
+    });
+  });
+
+  /* ── live media tabs ── */
+  var lmWave = document.getElementById("lm-wave"), lmPlay = document.getElementById("lm-play");
+  lmPlay.addEventListener("click", function () { var p = lmWave.classList.toggle("paused"); lmPlay.textContent = p ? "▶" : "❚❚"; });
+  document.querySelectorAll("#lm-tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#lm-tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      document.getElementById("lm-desc").textContent = b.dataset.desc;
+      document.getElementById("lm-hud-lbl").textContent = b.dataset.lbl;
+      document.getElementById("lm-hud-lbl").style.color = b.dataset.col;
+      document.getElementById("lm-hud-bar").style.width = b.dataset.bar;
+      document.getElementById("lm-hud-bar").style.background = b.dataset.col;
+      document.getElementById("lm-hud-val").textContent = b.dataset.bar;
+    });
+  });
+
+  /* ── scroll-scrubbed film (432 frames) ── */
+  var N = 432, film = document.getElementById("film"), cv = document.getElementById("film-canvas"), ctx = cv.getContext("2d");
+  var frames = new Array(N), loaded = new Array(N).fill(false), cur = 0, last = -1, dirty = true, running = false;
+  var caps = ["Copy in one app. Paste in another.", "History, rewrite, dictate. One shortcut each.", "Pick a tone. It pastes back in place.", "Speak. Text appears at your cursor.", "Every copy, kept locally on your Mac.", "Nothing leaves unless you ask.", "Jerox. It works where you already are."];
+  var capEl = document.getElementById("film-cap"), rails = document.querySelectorAll(".film-rail b");
   function load(i) {
     if (frames[i]) return;
-    var img = new Image();
-    img.decoding = "async";
-    img.src = "media/frames/f" + String(i + 1).padStart(3, "0") + ".jpg";
-    img.onload = function () { loaded[i] = true; if (Math.abs(i - Math.round(cur * (N - 1))) < 3) dirty = true; };
-    frames[i] = img;
+    var im = new Image(); im.decoding = "async";
+    im.src = "media/frames/f" + String(i + 1).padStart(3, "0") + ".jpg";
+    im.onload = function () { loaded[i] = true; if (Math.abs(i - Math.round(cur * (N - 1))) < 3) dirty = true; };
+    frames[i] = im;
   }
-  // Coarse pass first so scrubbing works immediately, then fill in.
-  [24, 8, 4, 2, 1].forEach(function (step) { for (var i = 0; i < N; i += step) load(i); });
-  function nearest(i) {
-    for (var d = 0; d < N; d++) { if (i - d >= 0 && loaded[i - d]) return frames[i - d]; if (i + d < N && loaded[i + d]) return frames[i + d]; }
-    return null;
-  }
-  function size() {
-    var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); dirty = true;
-  }
-  var target = 0, cur = 0, dirty = true, last = -1, chapIdx = -1;
-  function progress() {
-    var r = film.getBoundingClientRect(), span = film.offsetHeight - window.innerHeight;
-    return Math.min(1, Math.max(0, -r.top / span));
-  }
-  function draw() {
-    var idx = Math.round(cur * (N - 1)), img = nearest(idx);
-    if (img && (idx !== last || dirty)) {
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      last = idx; dirty = false;
-    }
-    var c = 0; while (c < 6 && cur >= bounds[c + 1]) c++;
-    if (c !== chapIdx) {
-      chapIdx = c;
-      caps.forEach(function (s, k) { s.classList.toggle("on", k === c); });
-    }
-    rails.forEach(function (b, k) {
-      var p = (cur - bounds[k]) / (bounds[k + 1] - bounds[k]);
-      b.style.transform = "scaleX(" + Math.min(1, Math.max(0, p)) + ")";
-    });
-  }
-  var running = false;
-  function tick() {
-    target = progress();
+  [24, 8, 4, 2, 1].forEach(function (st) { for (var i = 0; i < N; i += st) load(i); });
+  function near(i) { for (var d = 0; d < N; d++) { if (i - d >= 0 && loaded[i - d]) return frames[i - d]; if (i + d < N && loaded[i + d]) return frames[i + d]; } return null; }
+  function fSize() { var r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); dirty = true; }
+  function fTick() {
+    var r = film.getBoundingClientRect(), span = film.offsetHeight - innerHeight;
+    var target = Math.min(1, Math.max(0, -r.top / span));
     cur += (target - cur) * (reduce ? 1 : 0.14);
-    if (Math.abs(target - cur) < 0.0004) cur = target;
-    draw();
-    if (running) requestAnimationFrame(tick);
+    var idx = Math.round(cur * (N - 1)), im = near(idx);
+    if (im && (idx !== last || dirty)) { ctx.drawImage(im, 0, 0, cv.width, cv.height); last = idx; dirty = false; }
+    var ci = Math.min(6, Math.floor(cur * 7));
+    capEl.textContent = caps[ci];
+    rails.forEach(function (b, k) { b.style.transform = "scaleX(" + Math.min(1, Math.max(0, cur * 7 - k)) + ")"; });
+    if (running) requestAnimationFrame(fTick);
   }
-  new IntersectionObserver(function (es) {
-    var on = es[0].isIntersecting;
-    if (on && !running) { running = true; requestAnimationFrame(tick); }
-    if (!on) running = false;
-  }, { rootMargin: "200px 0px" }).observe(film);
-  window.addEventListener("resize", size);
-  size();
+  new IntersectionObserver(function (es) { var on = es[0].isIntersecting; if (on && !running) { running = true; requestAnimationFrame(fTick); } if (!on) running = false; }, { rootMargin: "200px 0px" }).observe(film);
+  addEventListener("resize", fSize); fSize();
 
-  /* ── live demos: each loops while on screen ── */
-  function demo(el, run) {
-    var active = false, busy = false;
-    new IntersectionObserver(function (es) {
-      active = es[0].isIntersecting;
-      if (active && !busy) loop();
-    }, { threshold: 0.35 }).observe(el);
-    function loop() {
-      busy = true;
-      run().then(function () { busy = false; if (active && !reduce) loop(); });
-    }
-  }
-
-  // Demos: each kind clones its template and returns run(signal); a stopped signal ends the run early.
-  function stopper(sig) { return function (ms) { return sleep(ms).then(function () { if (sig.stop) throw "stop"; }); }; }
-  var DEMOS = {
-    clip: function (root) {
-      var $ = function (q) { return root.querySelector(q); };
-      var cb = $(".cb"), q = $(".q"), ph = $(".ph"), sel = $(".cb-sel"), link = $(".cb-row.link"), ln = $(".ln"), ins = $(".ins"), ret = $(".ret");
-      var others = Array.prototype.filter.call(root.querySelectorAll(".cb-row, .cb-label"), function (r) { return r !== link; });
-      return async function (sig) {
-        var wait = stopper(sig);
-        cb.classList.remove("out"); q.textContent = ""; ph.style.display = ""; sel.style.transform = ""; link.style.transform = ""; ln.textContent = "4"; ins.classList.remove("on");
-        others.forEach(function (o) { o.style.opacity = ""; });
-        if (reduce) return;
-        await wait(1200);
-        ph.style.display = "none";
-        for (var c of "link") { q.textContent += c; await wait(140); }
-        await wait(250);
-        others.forEach(function (o) { o.style.opacity = "0"; });
-        link.style.transform = "translateY(-114px)"; ln.textContent = "1";
-        await wait(900);
-        ret.classList.add("press"); await wait(160); ret.classList.remove("press");
-        cb.classList.add("out"); await wait(220);
-        ins.classList.add("on");
-        await wait(2200);
-      };
-    },
-    rp: function (root) {
-      var $ = function (q) { return root.querySelector(q); };
-      var old = $(".rp-old"), neu = $(".rp-new"), tag = $(".rp-tag"), pp = $(".pp"), ppSel = $(".pp-sel"), ppRet = $(".ret");
-      return async function (sig) {
-        var wait = stopper(sig);
-        old.classList.remove("sel", "gone"); neu.classList.remove("on"); tag.classList.remove("on"); pp.classList.add("out"); ppSel.style.transform = "";
-        if (reduce) { pp.classList.remove("out"); return; }
-        await wait(600);
-        old.classList.add("sel"); await wait(600);
-        pp.classList.remove("out"); await wait(800);
-        ppSel.style.transform = "translateY(34px)"; await wait(500);
-        ppSel.style.transform = "translateY(68px)"; await wait(600);
-        ppRet.classList.add("press"); await wait(160); ppRet.classList.remove("press");
-        pp.classList.add("out"); await wait(150);
-        old.classList.add("gone"); await wait(180);
-        neu.classList.add("on"); await wait(300);
-        tag.classList.add("on");
-        await wait(2400);
-      };
-    },
-    dc: function (root) {
-      var text = root.querySelector(".dc-text"), clock = root.querySelector(".dc-clock");
-      var spans = text.textContent.split(" ").map(function (w) { var sp = document.createElement("span"); sp.textContent = w + " "; return sp; });
-      text.textContent = ""; spans.forEach(function (sp) { text.appendChild(sp); });
-      return async function (sig) {
-        var wait = stopper(sig);
-        spans.forEach(function (sp) { sp.classList.toggle("on", reduce); });
-        clock.textContent = "0:00";
-        if (reduce) return;
-        await wait(500);
-        for (var i = 0; i < spans.length; i++) { spans[i].classList.add("on"); clock.textContent = "0:0" + Math.min(9, Math.floor(i / 2.5)); await wait(260); }
-        clock.textContent = "0:03";
-        await wait(2400);
-      };
-    },
-    st: function (root) {
-      var els = [".st-dim", ".st-sel", ".st-cap"].map(function (q) { return root.querySelector(q); });
-      return async function (sig) {
-        var wait = stopper(sig);
-        els.forEach(function (e) { e.classList.toggle("on", reduce); });
-        if (reduce) return;
-        await wait(700);
-        els[0].classList.add("on"); await wait(300);
-        els[1].classList.add("on"); await wait(800);
-        els[2].classList.add("on");
-        await wait(2600);
-      };
-    }
-  };
-  var runs = new Map();
-  document.querySelectorAll("[data-demo]").forEach(function (root) {
-    root.appendChild(document.getElementById(root.dataset.demo + "-tpl").content.cloneNode(true));
-    var run = DEMOS[root.dataset.demo](root);
-    runs.set(root, run);
-    if (!root.hasAttribute("data-slide")) demo(root, function () { return run({}).catch(function () {}); });
+  /* ── dynamic island demo ── */
+  var BI = { hub: ["Focus Timer", "Deep work session", "24:26", "#0a84ff"], tray: ["Smart Tray", "2 files staged · Ready to convert", "HEIC", "#ff9f0a"], widgets: ["Nook Widgets", "CPU 34% · RAM 76% · BAT 92%", "LIVE", "#30d158"] };
+  document.querySelectorAll("#bi-switch button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#bi-switch button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      var v = BI[b.dataset.bi];
+      document.getElementById("bi-title").textContent = v[0];
+      document.getElementById("bi-sub").textContent = v[1];
+      document.getElementById("bi-time").textContent = v[2];
+      var d = document.getElementById("bi-dot"); d.style.background = v[3]; d.style.boxShadow = "0 0 12px " + v[3];
+    });
   });
 
-  // Hero carousel: play each example once, advance; a tab click jumps and cancels the running one.
-  (function () {
-    var card = document.querySelector(".hero-card"), tabs = card.querySelectorAll(".tabs button"), slides = card.querySelectorAll("[data-slide]");
-    var fills = card.querySelectorAll(".tabs b"), title = document.getElementById("ex-title"), desc = document.getElementById("ex-desc"), keys = document.getElementById("ex-keys");
-    var INFO = [
-      ["History at the cursor", "Type to filter. Return pastes in the original format.", "⌃⌥⌘V", 6000],
-      ["Rewrite in place", "Select text in any app, pick a tone, and it pastes back.", "⌘⇧R", 6400],
-      ["Dictate anywhere", "Speak. Text appears at your cursor, transcribed on this Mac.", "⌃⌥⌘D", 5100],
-      ["Read the screen", "Drag over anything on screen and its text appears on it.", "⌃⌥⌘T", 4400]
-    ];
-    var cur = 0, sig = { stop: true }, visible = false, started = 0, raf = 0;
-    function paint() {
-      fills.forEach(function (f, k) { f.style.transform = "scaleX(" + (k < cur ? 1 : k > cur ? 0 : Math.min(1, (performance.now() - started) / INFO[cur][3])) + ")"; });
-      if (!sig.stop) raf = requestAnimationFrame(paint);
-    }
-    function show(i) {
-      sig.stop = true; cancelAnimationFrame(raf);
-      cur = i; var my = sig = { stop: false };
-      tabs.forEach(function (t, k) { t.setAttribute("aria-selected", k === i ? "true" : "false"); });
-      slides.forEach(function (sl, k) { sl.classList.toggle("on", k === i); });
-      title.textContent = INFO[i][0]; desc.textContent = INFO[i][1];
-      keys.innerHTML = INFO[i][2].split("").map(function (c) { return "<kbd>" + c + "</kbd>"; }).join("");
-      if (reduce) { runs.get(slides[i])(my); return; }
-      started = performance.now(); paint();
-      runs.get(slides[i])(my).then(function () {
-        if (!my.stop && visible) show((i + 1) % slides.length);
-      }, function () {});
-    }
-    tabs.forEach(function (t, k) { t.addEventListener("click", function () { show(k); }); });
-    new IntersectionObserver(function (es) {
-      visible = es[0].isIntersecting;
-      if (visible && sig.stop) show(cur);
-      if (!visible) { sig.stop = true; cancelAnimationFrame(raf); }
-    }, { threshold: 0.3 }).observe(card);
-  })();
+  /* ── sky toggle ── */
+  var sk = document.getElementById("sky-toggle"); sk.addEventListener("click", function () { sk.classList.toggle("on"); });
+
+  /* ── customize live nook preview ── */
+  var NK = [
+    { k: "cpu", l: "CPU", v: "38%", p: 38, c: "#30d158" },
+    { k: "bat", l: "BAT", v: "92%", p: 92, c: "#64d2ff" },
+    { k: "ssd", l: "SSD", v: "64%", p: 64, c: "#ff9f0a" },
+    { k: "ram", l: "RAM", v: "71%", p: 71, c: "#ff453a" },
+    { k: "net", l: "NET", v: "84M", p: 84, c: "#7c6cff" }
+  ];
+  var nkOn = { cpu: 1, bat: 1, net: 1 }, nkStyle = "graph";
+  var nkPill = document.getElementById("nk-pill"), nkChips = document.getElementById("nk-chips"), nkInfo = document.getElementById("nk-info");
+  function renderNK() {
+    var list = NK.filter(function (x) { return nkOn[x.k]; });
+    var w = Math.min(440, Math.max(140, list.length * (nkStyle === "graph" ? 96 : 74) + 32));
+    nkPill.style.width = w + "px";
+    nkInfo.textContent = "Width: " + w + "px · " + (nkStyle === "graph" ? "Graph" : "Ring") + " style";
+    nkPill.innerHTML = list.map(function (x) {
+      var g = nkStyle === "graph"
+        ? '<svg width="36" height="14" viewBox="0 0 36 14"><path d="M0,11 L9,6 L18,9 L27,3 L36,6" fill="none" stroke="' + x.c + '" stroke-width="1.8" stroke-linecap="round"/></svg>'
+        : '<svg width="22" height="22" viewBox="0 0 22 22" style="transform:rotate(-90deg)"><circle cx="11" cy="11" r="8.5" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2.4"/><circle cx="11" cy="11" r="8.5" fill="none" stroke="' + x.c + '" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="53.4" stroke-dashoffset="' + (53.4 * (1 - x.p / 100)).toFixed(1) + '"/></svg>';
+      return '<div style="display:flex;align-items:center;gap:6px;flex:none">' + g + '<div style="line-height:1.1"><small style="display:block;font-size:9px;color:#8e90a4;font-family:var(--mono)">' + x.l + '</small><b style="font-size:11.5px;font-family:var(--mono)">' + x.v + '</b></div></div>';
+    }).join("");
+    nkChips.innerHTML = NK.map(function (x) { return '<button type="button" class="n-btn' + (nkOn[x.k] ? " on" : "") + '" data-nk="' + x.k + '"><i class="dot" style="background:' + x.c + '"></i>' + x.l + '</button>'; }).join("");
+    nkChips.querySelectorAll("[data-nk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.dataset.nk, c = NK.filter(function (x) { return nkOn[x.k]; }).length;
+        if (nkOn[k] && c <= 1) return;
+        nkOn[k] = nkOn[k] ? 0 : 1; renderNK();
+      });
+    });
+  }
+  renderNK();
+  document.querySelectorAll("#cz-acc .acc-item").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#cz-acc .acc-item").forEach(function (x) { x.classList.toggle("on", x === b); });
+      if (b.dataset.cz === "style") nkStyle = nkStyle === "graph" ? "ring" : "graph";
+      renderNK();
+    });
+  });
+
+  /* ── light-mode get-jerox card switcher ── */
+  var gdMode = 0, gdSlide = document.getElementById("gd-slide"), gdLbl = document.getElementById("gd-lbl");
+  var gdHTML = [gdSlide.innerHTML, '<span class="bt-tag" style="margin-bottom:16px">2 / 2 · Offline Speech</span><h3 style="font-size:26px;margin-bottom:18px">Local Whisper models.</h3><div style="display:grid;gap:10px;font-size:14px"><div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Whisper Tiny</span><span style="font-family:var(--mono)">32 MB</span></div><div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Whisper Base</span><span style="font-family:var(--mono)">60 MB</span></div><div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Whisper Small</span><span style="font-family:var(--mono)">190 MB</span></div><div style="display:flex;justify-content:space-between"><span>Whisper Large v3 Turbo</span><span style="font-family:var(--mono)">574 MB</span></div></div>'];
+  document.getElementById("gd-toggle").addEventListener("click", function () {
+    gdMode = 1 - gdMode; gdSlide.innerHTML = gdHTML[gdMode];
+    gdLbl.textContent = gdMode === 0 ? "Switch to Offline Whisper Models" : "Switch to Keyboard Shortcuts";
+  });
+
+  /* ── whisper picker & history slider ── */
+  var lnavMeta = document.getElementById("lnav-meta");
+  document.querySelectorAll("#wm-seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#wm-seg button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      document.getElementById("wm-note").textContent = b.dataset.note + " · Downloaded once, verified with SHA-256.";
+      lnavMeta.textContent = "Whisper " + b.dataset.size + " · Free";
+    });
+  });
+  var hlRange = document.getElementById("hl-range"), hlVal = document.getElementById("hl-val");
+  hlRange.addEventListener("input", function () { hlVal.textContent = hlRange.value; });
+
+  /* ── FAQ accordion ── */
+  document.querySelectorAll(".faq-q").forEach(function (q) {
+    q.addEventListener("click", function () { q.parentElement.classList.toggle("open"); });
+  });
+
+  /* ── waitlist form ── */
+  var wlForm = document.getElementById("waitlist"), wlNote = document.getElementById("wl-note");
+  wlForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = document.getElementById("wl-email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { wlNote.textContent = "Enter a valid email like you@domain.com."; wlNote.style.color = "#d92d20"; return; }
+    wlNote.textContent = "Opening your mail app to confirm…"; wlNote.style.color = "#101cf5";
+    location.href = "mailto:" + wlForm.dataset.to + "?subject=" + encodeURIComponent("Jerox waitlist") + "&body=" + encodeURIComponent("Please add me to the Jerox waitlist: " + v);
+  });
 })();
 </script>
 </body>

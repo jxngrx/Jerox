@@ -8,6 +8,7 @@ import SwiftUI
 
 extension AppDelegate {
     func toggleDictation() {
+        if dictateStopRequested { return }
         if dictateListening {
             stopDictation()
             return
@@ -96,8 +97,11 @@ extension AppDelegate {
                 request.append(buffer)
             }
             let now = Date()
-            guard now.timeIntervalSince(self.lastBarUpdate) > 0.05 else { return }
-            self.lastBarUpdate = now
+            self.audioLock.lock()
+            let shouldUpdate = now.timeIntervalSince(self.lastBarUpdate) > 0.05
+            if shouldUpdate { self.lastBarUpdate = now }
+            self.audioLock.unlock()
+            guard shouldUpdate else { return }
             guard let channel = buffer.floatChannelData?[0] else { return }
             let frames = Int(buffer.frameLength)
             guard frames > 0 else { return }
@@ -132,16 +136,20 @@ extension AppDelegate {
         dictateStopRequested = false
         dictateStarted = Date()
         dictateClock?.invalidate()
-        dictateClock = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        let clock = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.dictateState.elapsed = Date().timeIntervalSince(self.dictateStarted)
         }
+        RunLoop.main.add(clock, forMode: .common)
+        dictateClock = clock
         armRecognition()
         if whisper != nil {
             whisperPreview?.invalidate()
-            whisperPreview = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            let preview = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
                 self?.previewWhisper()
             }
+            RunLoop.main.add(preview, forMode: .common)
+            whisperPreview = preview
         }
         armCancelKey()
         showDictatePanel()
