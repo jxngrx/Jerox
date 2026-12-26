@@ -61,10 +61,10 @@ struct NotchHomeDashboardView: View {
                 ForEach(customWidgets) { w in
                     NotchCustomWidgetWebView(html: w.html)
                         .frame(width: CGFloat(w.width), height: 84)
-                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: WidgetMetrics.radius, style: .continuous))
                 }
                 if !anyVisible {
-                    Text("Enable widgets in Widget Gallery")
+                    Text("Add widgets from the Widget Gallery")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.45))
                 }
@@ -78,62 +78,28 @@ struct NotchHomeDashboardView: View {
         let style = NotchPreferences.nookStatsStyle
         let ramPct = (state.telemetry.memoryUsedGB / max(1, state.telemetry.memoryTotalGB)) * 100.0
         let diskPct = (state.telemetry.diskUsedGB / max(1, state.telemetry.diskTotalGB)) * 100.0
-        let batPct = Double(state.battery.percent)
-        let red = Color(red: 0.98, green: 0.34, blue: 0.28)
-        let green = Color(red: 0.28, green: 0.86, blue: 0.44)
+        let isRing = style == .ring
 
         return HStack(spacing: 8) {
             if NotchPreferences.nookStatsShowCPU {
-                if style == .ring {
-                    miniRingWidget(value: state.telemetry.cpuPercent, label: "CPU", icon: "cpu", tint: green)
-                        .frame(width: 70)
-                } else {
-                    cpuSparklineCard.frame(width: 70)
-                }
+                meter("cpu", "CPU", percent: state.telemetry.cpuPercent, tint: mint, style: style, history: state.cpuHistory)
             }
             if NotchPreferences.nookStatsShowBattery {
-                if style == .ring {
-                    miniRingWidget(
-                        value: state.battery.hasBattery ? batPct : 100,
-                        valueText: state.battery.hasBattery ? "\(state.battery.percent)%" : "AC",
-                        label: "BAT",
-                        icon: state.battery.isPluggedIn ? "battery.100.bolt" : "battery.75",
-                        tint: amber
-                    )
-                    .frame(width: 70)
-                } else {
-                    batteryLevelCard.frame(width: 70)
-                }
+                WidgetMeterTile(
+                    icon: state.battery.isPluggedIn ? "battery.100.bolt" : "battery.75",
+                    label: "Battery",
+                    value: state.battery.hasBattery ? "\(state.battery.percent)%" : "AC",
+                    fraction: state.battery.hasBattery ? Double(state.battery.percent) / 100.0 : 1,
+                    tint: amber,
+                    style: style
+                )
+                .frame(width: 70)
             }
             if NotchPreferences.nookStatsShowStorage {
-                if style == .ring {
-                    miniRingWidget(value: diskPct, label: "DISK", icon: "internaldrive", tint: .orange)
-                        .frame(width: 70)
-                } else {
-                    levelBarCard(
-                        icon: "internaldrive",
-                        percentText: "\(Int(diskPct.rounded()))%",
-                        fraction: diskPct / 100.0,
-                        color: .orange,
-                        subtext: String(format: "%.0fG free", max(0, state.telemetry.diskFreeGB))
-                    )
-                    .frame(width: 70)
-                }
+                meter("internaldrive", isRing ? "Disk" : String(format: "%.0fG free", max(0, state.telemetry.diskFreeGB)), percent: diskPct, tint: JeroxInk.violet, style: style)
             }
             if NotchPreferences.nookStatsShowRAM {
-                if style == .ring {
-                    miniRingWidget(value: ramPct, label: "RAM", icon: "memorychip", tint: red)
-                        .frame(width: 70)
-                } else {
-                    levelBarCard(
-                        icon: "memorychip",
-                        percentText: "\(Int(ramPct.rounded()))%",
-                        fraction: ramPct / 100.0,
-                        color: red,
-                        subtext: String(format: "%.0fG", max(0, state.telemetry.memoryUsedGB))
-                    )
-                    .frame(width: 70)
-                }
+                meter("memorychip", isRing ? "RAM" : String(format: "%.0fG used", max(0, state.telemetry.memoryUsedGB)), percent: ramPct, tint: JeroxInk.coral, style: style)
             }
             if NotchPreferences.nookStatsShowNetwork {
                 miniNetworkCard.frame(width: 70)
@@ -141,176 +107,57 @@ struct NotchHomeDashboardView: View {
         }
     }
 
-    private func levelBarCard(icon: String, percentText: String, fraction: Double, color: Color, subtext: String? = nil) -> some View {
-        let frac = min(1, max(0, fraction))
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: icon)
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                Spacer()
-                Text(percentText)
-                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(color)
-            }
-            Spacer(minLength: 0)
-            GeometryReader { geo in
-                ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color.white.opacity(0.05))
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.04)], startPoint: .top, endPoint: .bottom))
-                        .frame(height: max(4, geo.size.height * frac))
-                        .overlay(alignment: .top) {
-                            Rectangle().fill(color).frame(height: 1.4)
-                        }
-                    if let subtext {
-                        Text(subtext)
-                            .font(.system(size: 8, weight: .semibold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.75))
-                            .padding(.bottom, 3)
-                    }
-                }
-            }
-            .frame(height: 36)
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: 84)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
-    }
-
-    private func miniRingWidget(value: Double, valueText: String? = nil, label: String, icon: String, tint: Color) -> some View {
-        let frac = min(1, max(0, value / 100.0))
-        return VStack(spacing: 4) {
-            ZStack {
-                Circle().stroke(tint.opacity(0.18), lineWidth: 3.2)
-                Circle()
-                    .trim(from: 0, to: max(0.03, frac))
-                    .stroke(tint, style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(valueText ?? "\(Int(value.rounded()))%")
-                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 42, height: 42)
-            HStack(spacing: 2.5) {
-                Image(systemName: icon).font(.system(size: 7.5)).foregroundStyle(tint)
-                Text(label).font(.system(size: 8.5, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
-            }
-        }
-        .padding(6)
-        .frame(maxWidth: .infinity, maxHeight: 84)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
+    private func meter(_ icon: String, _ label: String, percent: Double, tint: Color, style: NookStatsStyle, history: [Double]? = nil) -> some View {
+        WidgetMeterTile(icon: icon, label: label, value: "\(Int(percent.rounded()))%", fraction: percent / 100.0, tint: tint, style: style, history: history)
+            .frame(width: 70)
     }
 
     private var miniNetworkCard: some View {
         let spd = state.telemetry.netSpeedKBs
-        let text = spd >= 1024 ? String(format: "%.1fM/s", spd / 1024.0) : String(format: "%.0fK/s", max(0, spd))
-        return VStack(spacing: 4) {
-            Image(systemName: state.telemetry.netConnected ? (state.telemetry.netName == "Wi-Fi" ? "wifi" : "network") : "wifi.slash")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(state.telemetry.netConnected ? .green : .orange)
-            Text(state.telemetry.netName)
-                .font(.system(size: 10.5, weight: .bold))
-                .foregroundStyle(.white)
-            Text(text)
-                .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.55))
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: 84)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
+        return WidgetNetworkTile(
+            icon: state.telemetry.netConnected ? (state.telemetry.netName == "Wi-Fi" ? "wifi" : "network") : "wifi.slash",
+            name: state.telemetry.netName,
+            speed: spd >= 1024 ? String(format: "%.1fM/s", spd / 1024.0) : String(format: "%.0fK/s", max(0, spd)),
+            tint: state.telemetry.netConnected ? JeroxInk.cyan : amber
+        )
     }
 
     private var miniCalendarCard: some View {
         let next = state.events.first
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(Date().formatted(.dateTime.weekday(.abbreviated)).uppercased())
-                    .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(Color(red: 0.98, green: 0.42, blue: 0.38))
-                Text(Date().formatted(.dateTime.day()))
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-            }
-            if let next {
-                Text(next.title)
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .lineLimit(2)
-                Text(next.isAllDay ? "All day" : next.startDate.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: 9))
-                    .foregroundStyle(.white.opacity(0.5))
-            } else {
-                Text("Clear day")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.white.opacity(0.45))
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, maxHeight: 84, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
+        return WidgetEventTile(
+            title: next?.title,
+            time: next.map { $0.isAllDay ? "All day" : $0.startDate.formatted(date: .omitted, time: .shortened) } ?? ""
+        )
     }
 
-    // MARK: - Aesthetic Mini Widgets (Water Drink, Water Plant, Stay Awake, Clock, Quick Note)
+    // MARK: - Mini Widgets (Water Drink, Water Plant, Stay Awake, Clock, Quick Note)
 
     private var waterDrinkCard: some View {
-        let cyan = Color(red: 0.24, green: 0.78, blue: 0.98)
-        let frac = min(1.0, Double(waterCups) / 8.0)
-        return Button {
+        Button {
             NotchPreferences.addWaterCup()
             waterCups = NotchPreferences.waterCupsToday
             NotchSharePicker.performHaptic()
         } label: {
-            VStack(spacing: 5) {
-                Text("💧").font(.system(size: 18))
-                Text("\(waterCups)/8")
-                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(cyan)
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.12))
-                        Capsule().fill(cyan).frame(width: max(4, g.size.width * frac))
-                    }
-                }.frame(height: 4)
-                Text("+1 cup").font(.system(size: 8.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity, maxHeight: 84)
-            .background(cyan.opacity(0.10), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(cyan.opacity(0.24), lineWidth: 0.6))
+            WidgetGlyphTile(symbol: "drop.fill", title: "\(waterCups) of 8", caption: "", tint: JeroxInk.cyan, progress: Double(waterCups) / 8.0)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(WidgetPressStyle())
         .help("Tap to log a glass of water")
     }
 
     private var waterPlantCard: some View {
-        let green = Color(red: 0.34, green: 0.86, blue: 0.56)
-        return Button {
+        Button {
             NotchPreferences.togglePlantWatered()
             plantWatered = NotchPreferences.plantWateredToday
             NotchSharePicker.performHaptic()
         } label: {
-            VStack(spacing: 5) {
-                Text(plantWatered ? "🌿" : "🪴").font(.system(size: 18))
-                Text(plantWatered ? "Done" : "Dry")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(plantWatered ? green : .orange)
-                Text(plantWatered ? "Watered" : "Water me")
-                    .font(.system(size: 8.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.52))
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity, maxHeight: 84)
-            .background((plantWatered ? green : Color.orange).opacity(0.10), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder((plantWatered ? green : Color.orange).opacity(0.24), lineWidth: 0.6))
+            WidgetGlyphTile(
+                symbol: plantWatered ? "leaf.fill" : "leaf",
+                title: plantWatered ? "Watered" : "Dry",
+                caption: plantWatered ? "Today" : "Water me",
+                tint: plantWatered ? mint : amber
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(WidgetPressStyle())
         .help("Tap to toggle today's plant watering")
     }
 
@@ -321,47 +168,25 @@ struct NotchHomeDashboardView: View {
             state.themeVersion += 1
             NotchSharePicker.performHaptic()
         } label: {
-            VStack(spacing: 5) {
-                Text(active ? "☕️" : "🌙").font(.system(size: 18))
-                Text(active ? "Awake" : "Sleep")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(active ? amber : .white.opacity(0.7))
-                Text("Mac").font(.system(size: 8.5, weight: .medium)).foregroundStyle(.white.opacity(0.48))
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity, maxHeight: 84)
-            .background((active ? amber : Color.white).opacity(active ? 0.14 : 0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder((active ? amber : Color.white).opacity(0.18), lineWidth: 0.6))
+            WidgetGlyphTile(
+                symbol: active ? "cup.and.saucer.fill" : "moon.fill",
+                title: active ? "Awake" : "Can sleep",
+                caption: "This Mac",
+                tint: amber,
+                active: active
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(WidgetPressStyle())
         .help("Toggle Keep Awake")
     }
 
-    private var clockCard: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            VStack(spacing: 3) {
-                Text(ctx.date.formatted(.dateTime.weekday(.abbreviated)).uppercased())
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color(red: 0.98, green: 0.42, blue: 0.38))
-                Text(ctx.date.formatted(.dateTime.hour().minute()))
-                    .font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-                Text(ctx.date.formatted(.dateTime.day().month(.abbreviated)))
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, maxHeight: 84)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
-        }
-    }
+    private var clockCard: some View { WidgetClockTile() }
 
     private var quickNoteCard: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("NOTE")
-                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                .foregroundStyle(.yellow.opacity(0.8))
+            Label("Note", systemImage: "note.text")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(.yellow.opacity(0.85))
             TextEditor(text: $quickNote)
                 .font(.system(size: 10.5))
                 .scrollContentBackground(.hidden)
@@ -371,8 +196,7 @@ struct NotchHomeDashboardView: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: 84)
-        .background(Color.yellow.opacity(0.08), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.yellow.opacity(0.20), lineWidth: 0.6))
+        .widgetSurface(tint: .yellow)
     }
 
     private var verticalDivider: some View {
@@ -461,63 +285,6 @@ struct NotchHomeDashboardView: View {
         .frame(height: 84, alignment: .center)
     }
 
-    // MARK: - 2. Sparkline Cards
-
-    private var cpuSparklineCard: some View {
-        let pct = Int(state.telemetry.cpuPercent.rounded())
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: "cpu")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                Spacer()
-                Text("\(pct)%")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(mint)
-            }
-            Spacer(minLength: 0)
-            SparklineView(values: state.cpuHistory, color: mint)
-                .frame(height: 36)
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, maxHeight: 84)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
-    }
-
-    private var batteryLevelCard: some View {
-        let frac = min(1, max(0, Double(state.battery.percent) / 100.0))
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: state.battery.isPluggedIn ? "battery.100.bolt" : "battery.75")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                Spacer()
-                Text(state.battery.hasBattery ? "\(state.battery.percent)%" : "AC")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(amber)
-            }
-            Spacer(minLength: 0)
-            GeometryReader { geo in
-                ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color.white.opacity(0.05))
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(LinearGradient(colors: [amber.opacity(0.32), amber.opacity(0.04)], startPoint: .top, endPoint: .bottom))
-                        .frame(height: max(4, geo.size.height * frac))
-                        .overlay(alignment: .top) {
-                            Rectangle().fill(amber).frame(height: 1.4)
-                        }
-                }
-            }
-            .frame(height: 36)
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, maxHeight: 84)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
-    }
-
     // MARK: - 3. Tactile Focus / Break Tick Dial
 
     private var focusDialCard: some View {
@@ -534,7 +301,8 @@ struct NotchHomeDashboardView: View {
                 let mins = NotchPreferences.focusMinutesToday
                 let streak = NotchPreferences.focusStreakDays
                 if mins > 0 || streak > 0 {
-                    Text("🔥\(streak)d·\(mins)m")
+                    Label("\(streak)d · \(mins)m", systemImage: "flame.fill")
+                        .labelStyle(.titleAndIcon)
                         .font(.system(size: 8.5, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(amber.opacity(0.9))
                         .padding(.leading, 2)
@@ -754,7 +522,7 @@ struct NotchHomeDashboardView: View {
     }
 }
 
-private struct SparklineView: View {
+struct SparklineView: View {
     let values: [Double]
     let color: Color
 
