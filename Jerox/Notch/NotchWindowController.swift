@@ -18,6 +18,7 @@ final class NotchWindowController {
     let calendar = NotchCalendarService()
     let ai = AISessionMonitor()
     let converter = NotchQuickConverter()
+    let youtubeSubs = NotchYouTubeSubMonitor()
 
     private var panel: NotchPanel?
     private var hoverTimer: DispatchWorkItem?
@@ -110,6 +111,7 @@ final class NotchWindowController {
         brightness.start()
         mediaKeys.start()
         calendar.attach(state: state)
+        youtubeSubs.start(state: state)
 
         installDragDetection()
         installSwipeGestures()
@@ -142,6 +144,7 @@ final class NotchWindowController {
         volume.stop()
         brightness.stop()
         mediaKeys.stop()
+        youtubeSubs.stop()
         if let dragMonitor { NSEvent.removeMonitor(dragMonitor) }
         if let mouseUpMonitor { NSEvent.removeMonitor(mouseUpMonitor) }
         if let swipeMonitor { NSEvent.removeMonitor(swipeMonitor) }
@@ -162,6 +165,7 @@ final class NotchWindowController {
         state.themeVersion += 1
         applyPanelFrame(expanded: state.mode != .closed)
         scheduleWaterReminder()
+        youtubeSubs.syncPreferences()
     }
 
     func previewWaterReminder() {
@@ -326,6 +330,7 @@ final class NotchWindowController {
             onExpandTab: { [weak self] tab in self?.open(tab: tab) },
             onToggleFocus: { [weak self] mins in self?.toggleFocusTimer(minutes: mins) },
             onFocusTextField: { [weak self] in self?.makeKeyForInput() },
+            onRefreshYouTube: { [weak self] in self?.youtubeSubs.syncPreferences(forceRefresh: true) },
             onOpenNotification: { [weak self] peek in
                 guard let self else { return }
                 if let sid = peek.aiSessionID { self.state.selectedAISessionID = sid }
