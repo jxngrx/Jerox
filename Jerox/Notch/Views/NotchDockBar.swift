@@ -11,8 +11,7 @@ struct NotchDockBar: View {
     @Namespace private var activePillNS
     @State private var hoveredTab: NotchTab?
 
-    private let activeTint = Color(red: 0.34, green: 0.44, blue: 1.0)
-    private let glideSpring = Animation.spring(response: 0.34, dampingFraction: 0.78, blendDuration: 0.08)
+    private let activeTint = NotchStyle.accent
 
     var body: some View {
         HStack(spacing: 2) {
@@ -20,21 +19,20 @@ struct NotchDockBar: View {
                 let isSelected = !state.showControlsOverlay && state.activeTab == tab
                 let isHovered = hoveredTab == tab
                 Button {
-                    withAnimation(glideSpring) {
-                        onSelectTab(tab)
-                    }
+                    onSelectTab(tab)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: tab.symbol)
-                            .font(.system(size: 10.5, weight: isSelected ? .bold : .semibold))
+                            // One weight: animating it redraws the symbol every frame and stalls on the render server.
+                            .font(.system(size: 10.5, weight: .semibold))
                         if isSelected {
-                            Text(tab.rawValue)
-                                .font(.system(size: 11, weight: .semibold))
+                            Text(tab.title)
+                                .font(.system(size: NotchStyle.body, weight: .semibold))
                                 .transition(.opacity.combined(with: .scale(scale: 0.88, anchor: .leading)))
                         }
                         if tab == .shelf && !state.shelfItems.isEmpty {
                             Text("\(state.shelfItems.count)")
-                                .font(.system(size: 8.5, weight: .bold).monospacedDigit())
+                                .font(.system(size: NotchStyle.caption, weight: .bold).monospacedDigit())
                                 .foregroundStyle(.black)
                                 .padding(.horizontal, 4)
                                 .background(Color.white.opacity(0.92), in: Capsule())
@@ -66,7 +64,9 @@ struct NotchDockBar: View {
                         hoveredTab = over ? tab : (hoveredTab == tab ? nil : hoveredTab)
                     }
                 }
-                .help(tab.rawValue)
+                .help(tab.title)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
 
             Rectangle()
@@ -76,7 +76,7 @@ struct NotchDockBar: View {
 
             // Quick Sound & Display toggle right in the dock
             Button {
-                withAnimation(glideSpring) { onToggleControls() }
+                onToggleControls()
             } label: {
                 Image(systemName: state.showControlsOverlay ? "slider.horizontal.3" : "speaker.wave.2.fill")
                     .font(.system(size: 10.5, weight: .semibold))
@@ -93,7 +93,8 @@ struct NotchDockBar: View {
                     }
             }
             .buttonStyle(.plain)
-            .help("Sound & Display")
+            .help("Sound and display")
+            .accessibilityLabel("Sound and display")
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)

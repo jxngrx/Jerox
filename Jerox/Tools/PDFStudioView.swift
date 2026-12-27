@@ -30,8 +30,8 @@ struct PDFStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "PDF Studio",
-                    subtitle: "Images → PDF, merge, split, rotate, compress, OCR, watermark, lock & sign.",
+                    title: "PDFs",
+                    subtitle: "Merge, split, sign, lock and convert PDFs.",
                     symbol: ToolCategory.pdf.symbol,
                     color: ToolCategory.pdf.color
                 )
@@ -59,7 +59,7 @@ struct PDFStudioView: View {
                 if busy {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Processing…").font(.caption).foregroundStyle(.secondary)
+                        Text("Working…").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 if !statusMessage.isEmpty {
@@ -84,7 +84,7 @@ struct PDFStudioView: View {
         case .imagesToPDF:
             StudioDropZone(
                 title: "Drop images to combine into a PDF",
-                subtitle: "PNG, JPEG, HEIC, TIFF — order below controls page order.",
+                subtitle: "The order below is the page order.",
                 symbol: "photo.on.rectangle.angled",
                 accent: ToolCategory.pdf.color,
                 allowedTypes: [.image]
@@ -114,8 +114,8 @@ struct PDFStudioView: View {
 
         case .pdfMerge:
             StudioDropZone(
-                title: "Drop 2 or more PDFs to merge",
-                subtitle: "Use arrows to reorder before merging.",
+                title: "Drop two or more PDFs to merge",
+                subtitle: "Use the arrows to change the order.",
                 symbol: "doc.badge.plus",
                 accent: ToolCategory.pdf.color,
                 allowedTypes: [.pdf]
@@ -316,7 +316,7 @@ struct PDFStudioView: View {
             singlePDFDrop
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Draw your signature below:").font(.headline)
+                    Text("Draw your signature").font(.headline)
                     Spacer()
                     Stepper("Page \(signPage)", value: $signPage, in: 1...999)
                     Button("Clear") { signatureStrokes.removeAll() }.buttonStyle(.bordered).controlSize(.small)

@@ -189,7 +189,7 @@ struct NotchTypewriterView: View {
                             )
                         )
                         .allowsHitTesting(false)
-                        .animation(.spring(response: 0.22, dampingFraction: 0.82), value: carriageProgress)
+                        .animation(MotionTokens.switchModule, value: carriageProgress)
                     }
 
                     // Monospace quick-note editor
@@ -251,7 +251,7 @@ struct NotchTypewriterView: View {
                             .shadow(color: Color.white.opacity(themeIndex == 2 ? 0.25 : 0), radius: 8, y: -2)
                         }
                         .position(x: carriageX, y: 12)
-                        .animation(.spring(response: 0.20, dampingFraction: 0.80), value: carriageProgress)
+                        .animation(MotionTokens.switchModule, value: carriageProgress)
                     }
                     .frame(height: 30)
                     .allowsHitTesting(false)

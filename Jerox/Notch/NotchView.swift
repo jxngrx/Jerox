@@ -21,15 +21,11 @@ struct NotchView: View {
     }
 
     @State private var toolsSubpage: ToolsSubpage = .grid
-    @AppStorage("notchStandbyMode") private var standbyModeRaw = NotchStandbyMode.minimal.rawValue
     @AppStorage("jeroxPinnedTicker") private var pinnedTicker = "AAPL"
     private var standbyMode: NotchStandbyMode {
         _ = state.themeVersion
-        return NotchStandbyMode(rawValue: standbyModeRaw) ?? .minimal
+        return NotchPreferences.standbyMode
     }
-
-    private var openSpring: Animation { MotionTokens.open }
-    private var closeSpring: Animation { MotionTokens.close }
 
     private var theme: NotchThemePreset {
         _ = state.themeVersion
@@ -49,16 +45,6 @@ struct NotchView: View {
     private var bgOpacity: Double {
         _ = state.themeVersion
         return NotchPreferences.bgOpacity
-    }
-
-    private var customExpandedW: CGFloat {
-        _ = state.themeVersion
-        return CGFloat(NotchPreferences.expandedWidth)
-    }
-
-    private var customExpandedH: CGFloat {
-        _ = state.themeVersion
-        return CGFloat(NotchPreferences.expandedHeight)
     }
 
     private var topRadius: CGFloat {
@@ -81,150 +67,30 @@ struct NotchView: View {
         }
     }
 
-    private var isConverting: Bool {
-        if case .running = state.conversionState { return true }
-        return false
+    /// With Reduce Motion nothing changes size on screen: each new shell fades in over the old one.
+    private var fadeIdentity: String {
+        guard MotionTokens.shouldReduceMotion else { return "moving" }
+        return state.mode == .open ? "open-\(state.activeTab)-\(state.showControlsOverlay)" : "\(state.mode)"
     }
 
-    private var upcomingMeetingMinutes: Int? {
-        guard state.calendarAuthorized else { return nil }
-        let now = Date()
-        for ev in state.events where !ev.isAllDay {
-            let mins = Int((ev.startDate.timeIntervalSince(now) / 60.0).rounded(.up))
-            if mins >= 0 && mins <= 10 { return mins }
-        }
-        return nil
-    }
-
-    private var wingExtra: CGFloat {
-        guard state.mode == .closed else { return 0 }
-        if isConverting { return 92 }
-        if state.focusRunning { return 96 }
-        if state.aiSessions.contains(where: \.isActive) { return 74 }
-        if upcomingMeetingMinutes != nil { return 82 }
-        if state.nowPlaying.isPlaying { return 84 }
-        if !state.shelfItems.isEmpty { return 58 }
-        if standbyMode != .minimal { return 96 }
-        return 0
-    }
-
-    private var targetSize: CGSize {
-        switch state.mode {
-        case .closed:
-            // Ears extend outside the body width so compact content is never squeezed.
-            return CGSize(width: state.geometry.notchWidth + wingExtra + topRadius * 2, height: state.geometry.notchHeight)
-        case .batteryPeek:
-            return CGSize(width: state.geometry.notchWidth + 160, height: state.geometry.notchHeight)
-        case .hudPeek:
-            if hudStyle == .compactWing {
-                return CGSize(width: state.geometry.notchWidth + 174, height: state.geometry.notchHeight)
-            }
-            return CGSize(width: max(300, state.geometry.notchWidth + 132), height: state.geometry.notchHeight + 36)
-        case .notificationPeek:
-            return CGSize(width: max(320, state.geometry.notchWidth + 186), height: state.geometry.notchHeight + 48)
-        case .open:
-            let baseW: CGFloat
-            let baseH: CGFloat
-            if state.showControlsOverlay {
-                baseW = max(customExpandedW, 560)
-                baseH = max(customExpandedH, 196)
-            } else if state.activeTab == .nook {
-                baseW = NotchPreferences.nookContentWidth(maxScreenWidth: state.geometry.screenFrame.width)
-                baseH = max(customExpandedH, 190)
-            } else if state.activeTab == .home {
-                baseW = min(max(customExpandedW, 400), 440)
-                baseH = 186
-            } else if state.activeTab == .clipboard || (state.activeTab == .shelf && state.trayListMode) {
-                baseW = min(max(customExpandedW, 400), 440)
-                baseH = 320
-            } else if state.activeTab == .typewriter {
-                baseW = max(customExpandedW, 580)
-                baseH = 264
-            } else if state.activeTab == .countdowns || state.activeTab == .more {
-                baseW = max(customExpandedW, 620)
-                baseH = 232
-            } else {
-                baseW = max(customExpandedW, 680)
-                baseH = max(customExpandedH, 212)
-            }
-            return CGSize(width: baseW, height: state.showMirror ? max(baseH, 224) : baseH)
-        }
+    private var contentTransition: AnyTransition {
+        MotionTokens.shouldReduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94, anchor: .top))
     }
 
     var body: some View {
+        let layout = state.layout
         ZStack(alignment: .top) {
             Color.clear
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    if state.mode == .closed, let mins = upcomingMeetingMinutes {
-                        satelliteBubble(symbol: "calendar", tint: Color(red: 0.98, green: 0.42, blue: 0.38), progress: max(0.1, Double(10 - mins) / 10.0))
-                    }
-
-                    ZStack(alignment: .top) {
-                        let shape = NotchShape(topCornerRadius: topRadius, bottomCornerRadius: bottomRadius)
-                        NotchSurfaceBackground(
-                            shape: shape,
-                            mode: state.mode,
-                            style: surfaceStyle,
-                            theme: theme,
-                            opacity: bgOpacity,
-                            ambientAccent: (state.activeTab == .home || state.activeTab == .nook) && state.nowPlaying.hasTrack
-                                ? state.artworkAccent
-                                : theme.defaultAccent,
-                            isDropHighlighted: state.isFileDragHovering || state.isDropTargeted || state.isAirDropTargeted
-                        )
-
-                        Group {
-                            switch state.mode {
-                            case .closed:
-                                closedContent
-                            case .batteryPeek:
-                                batteryPeekContent
-                            case .hudPeek:
-                                hudPeekContent
-                            case .notificationPeek:
-                                notificationPeekContent
-                            case .open:
-                                openContent
-                                    .transition(.opacity.combined(with: .scale(scale: 0.86, anchor: .top)))
-                            }
-                        }
-                        .clipShape(shape)
-                    }
-                    .frame(width: targetSize.width, height: targetSize.height)
-
-                    if state.mode == .closed && state.focusRunning {
-                        let total = max(1, state.focusTotal)
-                        satelliteBubble(symbol: "timer", tint: Color(red: 0.96, green: 0.64, blue: 0.22), progress: 1.0 - Double(state.focusRemaining) / Double(total))
+            ZStack(alignment: .top) {
+                VStack(spacing: NotchLayout.dockGap) {
+                    shell(layout)
+                    if state.mode == .open {
+                        dock
+                            .transition(MotionTokens.shouldReduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                     }
                 }
-
-                // Detached floating pill dock (Images 3, 4, 5)
-                if state.mode == .open {
-                    NotchDockBar(
-                        state: state,
-                        surfaceStyle: surfaceStyle,
-                        onSelectTab: { tab in
-                            withAnimation(openSpring) {
-                                state.showControlsOverlay = false
-                                state.activeTab = tab
-                                if tab == .calendar { calendar.refresh(dayOffset: state.selectedDayOffset) }
-                                if tab == .ai { ai.refresh() }
-                            }
-                            NotchSharePicker.performHaptic()
-                        },
-                        onToggleControls: {
-                            withAnimation(openSpring) {
-                                state.volumeLevel = SystemAudioControl.getVolume()
-                                state.isMuted = SystemAudioControl.isMuted()
-                                state.brightnessLevel = SystemBrightnessControl.getBrightness()
-                                state.showControlsOverlay.toggle()
-                            }
-                            NotchSharePicker.performHaptic()
-                        }
-                    )
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
+                .id(fadeIdentity)
+                .transition(.opacity)
             }
             .onHover { hovering in
                 state.isHovered = hovering
@@ -233,35 +99,122 @@ struct NotchView: View {
             .onDrop(of: [.fileURL], isTargeted: $state.isDropTargeted) { providers in
                 loadDroppedURLs(providers) { urls in
                     for u in urls where !state.shelfItems.contains(u) { state.shelfItems.insert(u, at: 0) }
-                    state.activeTab = .shelf
-                    state.showControlsOverlay = false
+                    withAnimation(MotionTokens.switchModule) {
+                        state.activeTab = .shelf
+                        state.showControlsOverlay = false
+                    }
                     state.isFileDragHovering = false
                     NotchSharePicker.performHaptic()
                 }
                 return true
             }
-            .animation(state.mode == .open ? MotionTokens.open : MotionTokens.close, value: state.mode)
-            .animation(MotionTokens.switchModule, value: state.activeTab)
-            .animation(MotionTokens.switchModule, value: state.showControlsOverlay)
-            .animation(MotionTokens.compactActivity, value: state.nowPlaying.isPlaying)
-            .animation(MotionTokens.compactActivity, value: state.focusRunning)
+            // Mode and tab changes are animated where they happen, with one spring from MotionTokens.
+            // Activities arrive from several monitors, so their one spring lives here.
+            .animation(MotionTokens.compactActivity, value: state.closedWing)
             .onChange(of: state.mode) { _, next in
                 if next != .open { state.showControlsOverlay = false }
             }
-            .onChange(of: state.activeTab) { _, _ in
-                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
-            }
-            .onChange(of: state.trayListMode) { _, _ in
-                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
-            }
-            .onChange(of: state.showMirror) { _, _ in
-                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
-            }
-            .onChange(of: state.showControlsOverlay) { _, _ in
-                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
-            }
+            .onChange(of: layout) { _, _ in AppDelegate.shared?.notch.updateMousePassthrough() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// The shell and its mask animate. The content inside is laid out once, at its final size, and only fades and scales.
+    private func shell(_ layout: NotchLayout) -> some View {
+        let shape = NotchShape(topCornerRadius: topRadius, bottomCornerRadius: bottomRadius)
+        let size = layout.size
+        return ZStack(alignment: .top) {
+            NotchSurfaceBackground(
+                shape: shape,
+                mode: state.mode,
+                style: surfaceStyle,
+                theme: theme,
+                opacity: bgOpacity,
+                ambientAccent: (state.activeTab == .home || state.activeTab == .nook) && state.nowPlaying.hasTrack
+                    ? state.artworkAccent
+                    : theme.defaultAccent,
+                isDropHighlighted: state.isFileDragHovering || state.isDropTargeted || state.isAirDropTargeted
+            )
+
+            ZStack(alignment: .top) {
+                switch state.mode {
+                case .closed:
+                    closedContent.frame(width: size.width, height: size.height)
+                case .batteryPeek:
+                    batteryPeekContent.frame(width: size.width, height: size.height)
+                case .hudPeek:
+                    hudPeekContent.frame(width: size.width, height: size.height)
+                case .notificationPeek:
+                    notificationPeekContent.frame(width: size.width, height: size.height)
+                case .open:
+                    EmptyView()
+                }
+                ForEach(state.mountedPages, id: \.self) { page in
+                    let shown = state.mode == .open && page == state.page
+                    let pageSize = state.size(of: page)
+                    openContent(page)
+                        .frame(width: pageSize.width, height: pageSize.height)
+                        // Not 0: SwiftUI skips drawing fully transparent views, and drawing early is the point.
+                        .opacity(shown ? 1 : 0.01)
+                        .scaleEffect(shown || MotionTokens.shouldReduceMotion ? 1 : 0.94, anchor: .top)
+                        .allowsHitTesting(shown)
+                        .accessibilityHidden(!shown)
+                        .transition(.asymmetric(insertion: .identity, removal: contentTransition))
+                }
+            }
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .clipShape(shape)
+        }
+        .frame(width: size.width, height: size.height)
+        .overlay(alignment: .trailing) {
+            if state.mode == .closed {
+                VStack(spacing: 3) { privacyDots }.padding(.trailing, layout.ear + 5)
+            }
+        }
+        // Beside the shell, not in a row with it, so the shell stays centred on the camera housing.
+        .overlay(alignment: .leading) {
+            if state.mode == .closed, let mins = state.upcomingMeetingMinutes {
+                satelliteBubble(symbol: "calendar", tint: Color(red: 0.98, green: 0.42, blue: 0.38), progress: max(0.1, Double(10 - mins) / 10.0))
+                    .offset(x: -layout.bubbleSize - NotchLayout.bubbleGap)
+            }
+        }
+        .overlay(alignment: .trailing) {
+            if state.mode == .closed && state.focusRunning {
+                let total = max(1, state.focusTotal)
+                satelliteBubble(symbol: "timer", tint: Color(red: 0.96, green: 0.64, blue: 0.22), progress: 1.0 - Double(state.focusRemaining) / Double(total))
+                    .offset(x: layout.bubbleSize + NotchLayout.bubbleGap)
+            }
+        }
+    }
+
+    /// The colours macOS uses: green for the camera, orange for the microphone.
+    @ViewBuilder
+    private var privacyDots: some View {
+        if state.cameraInUse {
+            Circle().fill(Color.green).frame(width: 5, height: 5).help("Camera in use").accessibilityLabel("Camera in use")
+        }
+        if state.micInUse {
+            Circle().fill(Color.orange).frame(width: 5, height: 5).help("Microphone in use").accessibilityLabel("Microphone in use")
+        }
+    }
+
+    private var dock: some View {
+        NotchDockBar(
+            state: state,
+            surfaceStyle: surfaceStyle,
+            onSelectTab: { tab in
+                AppDelegate.shared?.notch.select(tab)
+                NotchSharePicker.performHaptic()
+            },
+            onToggleControls: {
+                state.volumeLevel = SystemAudioControl.getVolume()
+                state.isMuted = SystemAudioControl.isMuted()
+                state.brightnessLevel = SystemBrightnessControl.getBrightness()
+                AppDelegate.shared?.notch.showControls(!state.showControlsOverlay)
+                NotchSharePicker.performHaptic()
+            }
+        )
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { state.dockSize = $0 }
     }
 
     // MARK: - Satellite Live Activity Bubble (Image 14)
@@ -325,13 +278,13 @@ struct NotchView: View {
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(.green)
                     .padding(.trailing, 16)
-            } else if let mins = upcomingMeetingMinutes {
+            } else if let mins = state.upcomingMeetingMinutes {
                 Image(systemName: "video.fill")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.green)
                     .padding(.leading, 14)
                 Spacer(minLength: max(40, state.geometry.notchWidth - 22))
-                Text(mins == 0 ? "NOW" : "\(mins)m")
+                Text(mins == 0 ? "Now" : "\(mins)m")
                     .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.green)
                     .padding(.trailing, 14)
@@ -400,7 +353,7 @@ struct NotchView: View {
                 .foregroundStyle(state.battery.isCharging ? .green : .white.opacity(0.85))
                 .padding(.leading, 14)
             Spacer(minLength: max(40, state.geometry.notchWidth - 22))
-            Text("\(state.battery.percent)%")
+            Text(state.battery.hasBattery ? "\(state.battery.percent)%" : "—")
                 .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white)
                 .padding(.trailing, 14)
@@ -410,7 +363,7 @@ struct NotchView: View {
                 .foregroundStyle(.cyan)
                 .padding(.leading, 14)
             Spacer(minLength: max(40, state.geometry.notchWidth - 22))
-            Text("\(Int(state.telemetry.cpuPercent))%")
+            Text(state.telemetry.cpu.map { "\(Int($0))%" } ?? "—")
                 .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white)
                 .padding(.trailing, 14)
@@ -436,8 +389,8 @@ struct NotchView: View {
                 Image(systemName: state.battery.isPluggedIn ? "bolt.fill" : "battery.50")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(state.battery.isPluggedIn ? .green : .orange)
-                Text(state.battery.isPluggedIn ? "CHARGING" : "BATTERY")
-                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                Text(state.battery.statusText)
+                    .font(.system(size: NotchStyle.caption, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
             }
             .padding(.leading, 18)
@@ -471,9 +424,9 @@ struct NotchView: View {
                             .font(.system(size: 16))
                             .frame(width: 26, height: 26)
                             .background(peek.tint.opacity(0.18), in: Circle())
-                            .phaseAnimator([false, true]) { view, up in
+                            .phaseAnimator(MotionTokens.shouldReduceMotion ? [false] : [false, true]) { view, up in
                                 view.offset(y: up ? -2.5 : 1.5).scaleEffect(up ? 1.12 : 0.96)
-                            } animation: { _ in .spring(response: 0.45, dampingFraction: 0.55) }
+                            } animation: { _ in MotionTokens.switchModule }
                     } else {
                         Image(systemName: peek.symbol)
                             .font(.system(size: 12, weight: .semibold))
@@ -604,22 +557,23 @@ struct NotchView: View {
 
     // MARK: - Expanded Surface Content
 
-    private var openContent: some View {
+    private func openContent(_ page: NotchPage) -> some View {
         VStack(spacing: 0) {
             // Subtle top utility strip (kept ultra-minimal because navigation moved to the floating bottom dock!)
             HStack(spacing: 6) {
-                if state.activeTab != .home && !state.showControlsOverlay {
+                if case .tab(let tab) = page, tab != .home {
                     HStack(spacing: 6) {
-                        Image(systemName: state.activeTab.symbol)
+                        Image(systemName: tab.symbol)
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.55))
-                        Text(state.activeTab.rawValue)
-                            .font(.system(size: 10.5, weight: .semibold))
+                        Text(tab.title)
+                            .font(.system(size: NotchStyle.body, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.68))
                     }
                 }
                 Spacer()
                 HStack(spacing: 5) {
+                    privacyDots
                     // Circle-to-Ask (HeyPebble-style screen lasso)
                     Button {
                         NotchCircleAskController.shared.start()
@@ -627,12 +581,13 @@ struct NotchView: View {
                     } label: {
                         Image(systemName: "circle.dashed")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.cyan.opacity(0.88))
+                            .foregroundStyle(.white.opacity(0.62))
                             .frame(width: 22, height: 22)
-                            .background(Color.cyan.opacity(0.10), in: Circle())
+                            .background(Color.white.opacity(0.06), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("Circle to Ask")
+                    .help("Circle to ask")
+                    .accessibilityLabel("Circle to ask")
 
                     // Quick Solid / Liquid Glass toggle
                     Button {
@@ -643,15 +598,16 @@ struct NotchView: View {
                     } label: {
                         Image(systemName: surfaceStyle == .liquidGlass ? "drop.fill" : "drop")
                             .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(surfaceStyle == .liquidGlass ? .cyan : .white.opacity(0.55))
+                            .foregroundStyle(surfaceStyle == .liquidGlass ? NotchStyle.accent : .white.opacity(0.62))
                             .frame(width: 22, height: 22)
                             .background(Color.white.opacity(0.06), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help(surfaceStyle == .liquidGlass ? "Switch to Solid" : "Switch to Liquid Glass")
+                    .help(surfaceStyle == .liquidGlass ? "Switch to solid" : "Switch to glass")
+                    .accessibilityLabel(surfaceStyle == .liquidGlass ? "Switch to solid" : "Switch to glass")
 
                     Button {
-                        withAnimation(openSpring) { state.showMirror.toggle() }
+                        withAnimation(MotionTokens.switchModule) { state.showMirror.toggle() }
                     } label: {
                         Image(systemName: state.showMirror ? "video.fill" : "video")
                             .font(.system(size: 9.5, weight: .semibold))
@@ -660,10 +616,11 @@ struct NotchView: View {
                             .background(state.showMirror ? Color.green.opacity(0.16) : Color.white.opacity(0.06), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("Toggle Mirror")
+                    .help("Mirror")
+                    .accessibilityLabel("Mirror")
 
                     Button {
-                        state.activeTab = .nook
+                        AppDelegate.shared?.notch.select(.nook)
                         NotchWidgetGalleryController.shared.open(state: state)
                     } label: {
                         Image(systemName: "square.grid.2x2")
@@ -673,7 +630,8 @@ struct NotchView: View {
                             .background(Color.white.opacity(0.06), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("Widget Gallery")
+                    .help("Widget gallery")
+                    .accessibilityLabel("Widget gallery")
 
                     Button {
                         onCollapse()
@@ -687,6 +645,7 @@ struct NotchView: View {
                     }
                     .buttonStyle(.plain)
                     .help("Notch settings")
+                    .accessibilityLabel("Notch settings")
                 }
             }
             .padding(.horizontal, max(28, topRadius + 14))
@@ -696,11 +655,11 @@ struct NotchView: View {
             // Main content area + optional Mirror preview
             HStack(spacing: 14) {
                 Group {
-                    if state.showControlsOverlay {
+                    switch page {
+                    case .controls:
                         quickControlsOverlayView
-                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                    } else {
-                        switch state.activeTab {
+                    case .tab(let tab):
+                        switch tab {
                         case .nook:
                             NotchHomeDashboardView(
                                 state: state,
@@ -761,12 +720,12 @@ struct NotchView: View {
     private var quickControlsOverlayView: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("SOUND & DISPLAY")
-                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.45))
+                Text("Sound and display")
+                    .font(.system(size: NotchStyle.title, weight: .semibold))
+                    .foregroundStyle(NotchStyle.primary)
                 Spacer()
                 Button {
-                    withAnimation(openSpring) { state.showControlsOverlay = false }
+                    AppDelegate.shared?.notch.showControls(false)
                 } label: {
                     Text("Done")
                         .font(.system(size: 10.5, weight: .medium))
@@ -791,19 +750,11 @@ struct NotchView: View {
     private var clipboardTabView: some View {
         Group {
             if model.history.items.isEmpty {
-                VStack(spacing: 6) {
-                    Image(systemName: "doc.on.clipboard")
-                        .font(.system(size: 22))
-                        .foregroundStyle(.white.opacity(0.35))
-                    Text("Clipboard is empty")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.55))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                NotchMessage(symbol: "doc.on.clipboard", title: "Clipboard is empty", detail: "Things you copy appear here.")
             } else {
                 VStack(spacing: 6) {
                     HStack {
-                        Text("\(model.history.items.count) items")
+                        Text(model.history.items.count == 1 ? "1 item" : "\(model.history.items.count) items")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.45))
                         Spacer()
@@ -815,7 +766,7 @@ struct NotchView: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "trash")
                                     .font(.system(size: 9.5, weight: .semibold))
-                                Text("Clear All")
+                                Text("Clear all")
                                     .font(.system(size: 10, weight: .semibold))
                             }
                             .foregroundStyle(.red.opacity(0.88))
@@ -906,6 +857,14 @@ struct NotchView: View {
     // MARK: - Quick Tools Hub (Images 3, 7, 11, 12)
 
     private var quickToolsTabView: some View {
+        #if JEROX_HARNESS
+        toolsPages.onAppear { toolsSubpage = ["Mixer": .mixer, "Storage": .storage][NotchHarness.page] ?? .grid }
+        #else
+        toolsPages
+        #endif
+    }
+
+    private var toolsPages: some View {
         Group {
             switch toolsSubpage {
             case .grid:
@@ -915,13 +874,13 @@ struct NotchView: View {
                         onExpandTab(tab)
                     },
                     onOpenMixer: {
-                        withAnimation(openSpring) { toolsSubpage = .mixer }
+                        withAnimation(MotionTokens.switchModule) { toolsSubpage = .mixer }
                     },
                     onOpenStorage: {
-                        withAnimation(openSpring) { toolsSubpage = .storage }
+                        withAnimation(MotionTokens.switchModule) { toolsSubpage = .storage }
                     },
                     onToggleMirror: {
-                        withAnimation(openSpring) { state.showMirror.toggle() }
+                        withAnimation(MotionTokens.switchModule) { state.showMirror.toggle() }
                     },
                     onOpenPalette: {
                         onCollapse()
@@ -930,11 +889,11 @@ struct NotchView: View {
                 )
             case .mixer:
                 NotchMixerView(state: state) {
-                    withAnimation(openSpring) { toolsSubpage = .grid }
+                    withAnimation(MotionTokens.switchModule) { toolsSubpage = .grid }
                 }
             case .storage:
                 NotchStorageView {
-                    withAnimation(openSpring) { toolsSubpage = .grid }
+                    withAnimation(MotionTokens.switchModule) { toolsSubpage = .grid }
                 }
             }
         }
@@ -1012,36 +971,6 @@ struct NotchView: View {
             .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 0.6))
         }
-    }
-
-    private func telemetryCard(_ title: String, value: String, frac: Double, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 8.5, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.45))
-            Text(value).font(.system(size: 13.5, weight: .bold, design: .rounded).monospacedDigit())
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
-                    Capsule().fill(tint).frame(width: max(4, geo.size.width * min(1, max(0, frac))))
-                }
-            }.frame(height: 4)
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
-    }
-
-    private func notchToolTile(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 5) {
-                Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(color)
-                Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-            }
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 0.6))
-        }
-        .buttonStyle(.plain)
     }
 
     private func formatClock(_ sec: Double) -> String {

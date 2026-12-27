@@ -21,8 +21,8 @@ struct TextStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Text & Writing Studio",
-                    subtitle: "Case converter, line cleaner, diff checker, extractors, regex replace, Markdown & AI rewrite.",
+                    title: "Text",
+                    subtitle: "Change, clean, compare and rewrite text.",
                     symbol: ToolCategory.text.symbol,
                     color: ToolCategory.text.color
                 )
@@ -134,7 +134,7 @@ struct TextStudioView: View {
                 MonoEditor(text: $input, placeholder: "Paste logs, emails, or web text…", minHeight: 140)
                 let hits = extractMatches(from: input, kind: extractKind).joined(separator: "\n")
                 HStack {
-                    Text("\(hits.isEmpty ? 0 : hits.components(separatedBy: "\n").count) unique match(es)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(hits.isEmpty ? 0 : hits.components(separatedBy: "\n").count) found").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     CopyActionButton(text: hits)
                 }

@@ -43,7 +43,7 @@ final class AISessionMonitor {
 
             DispatchQueue.main.async { [weak self] in
                 guard let self, let state = self.state else { return }
-                state.aiSessions = sessions
+                if state.aiSessions != sessions { state.aiSessions = sessions }
                 if state.selectedAISessionID == nil || !sessions.contains(where: { $0.id == state.selectedAISessionID }) {
                     state.selectedAISessionID = sessions.first?.id
                 }

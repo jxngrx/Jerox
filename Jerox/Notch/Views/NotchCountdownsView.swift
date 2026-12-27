@@ -128,7 +128,7 @@ struct NotchCountdownsView: View {
                     }
                 } label: {
                     Image(systemName: selectedSymbol)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(Color(
                             red: Double((selectedHex >> 16) & 0xFF) / 255.0,
                             green: Double((selectedHex >> 8) & 0xFF) / 255.0,
@@ -140,9 +140,9 @@ struct NotchCountdownsView: View {
                 .menuStyle(.borderlessButton)
                 .frame(width: 28)
 
-                TextField("Go for a walk…", text: $title)
+                TextField("Name, for example Tea", text: $title)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: NotchStyle.body))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5.5)
@@ -163,7 +163,7 @@ struct NotchCountdownsView: View {
 
                 if mode == 0 {
                     Stepper("\(durationMinutes)m", value: $durationMinutes, in: 1...720, step: 5)
-                        .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                        .font(.system(size: NotchStyle.body, weight: .semibold).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.85))
                         .fixedSize()
                 } else {
@@ -184,17 +184,13 @@ struct NotchCountdownsView: View {
                     title = ""
                     NotchSharePicker.performHaptic()
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .buttonStyle(NotchPrimaryButtonStyle())
             }
 
             // Live ticking list
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 if store.items.isEmpty {
-                    Text("No countdowns yet — add a duration or date above.")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.white.opacity(0.45))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    NotchMessage(symbol: "hourglass", title: "No countdowns yet", detail: "Name one above, pick a duration or a date, then Add.")
                 } else {
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(spacing: 6) {
@@ -202,25 +198,25 @@ struct NotchCountdownsView: View {
                                 let rem = item.remaining(at: ctx.date)
                                 HStack(spacing: 10) {
                                     Image(systemName: item.symbol)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.system(size: NotchStyle.body, weight: .semibold))
                                         .foregroundStyle(item.color)
                                         .frame(width: 28, height: 28)
                                         .background(item.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(item.title)
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.system(size: NotchStyle.body, weight: .semibold))
                                             .foregroundStyle(.white.opacity(0.92))
                                             .lineLimit(1)
-                                        Text(item.isPaused ? "Paused" : (rem <= 0 ? "Done!" : (item.targetDate?.formatted(date: .abbreviated, time: .shortened) ?? "")))
-                                            .font(.system(size: 9.5))
+                                        Text(item.isPaused ? "Paused" : (rem <= 0 ? "Done" : (item.targetDate?.formatted(date: .abbreviated, time: .shortened) ?? "")))
+                                            .font(.system(size: NotchStyle.caption))
                                             .foregroundStyle(rem <= 0 ? .green : .white.opacity(0.45))
                                     }
 
                                     Spacer()
 
                                     Text(formatRemaining(rem))
-                                        .font(.system(size: 13.5, weight: .bold, design: .rounded).monospacedDigit())
+                                        .font(.system(size: NotchStyle.title, weight: .bold, design: .rounded).monospacedDigit())
                                         .foregroundStyle(item.isPaused ? .white.opacity(0.45) : item.color)
 
                                     Button {
@@ -228,7 +224,7 @@ struct NotchCountdownsView: View {
                                         NotchSharePicker.performHaptic()
                                     } label: {
                                         Image(systemName: item.isPaused ? "play.fill" : "pause.fill")
-                                            .font(.system(size: 10))
+                                            .font(.system(size: NotchStyle.caption))
                                             .foregroundStyle(.white.opacity(0.75))
                                             .frame(width: 24, height: 24)
                                             .background(Color.white.opacity(0.08), in: Circle())
@@ -240,7 +236,7 @@ struct NotchCountdownsView: View {
                                         NotchSharePicker.performHaptic()
                                     } label: {
                                         Image(systemName: "trash")
-                                            .font(.system(size: 10))
+                                            .font(.system(size: NotchStyle.caption))
                                             .foregroundStyle(.white.opacity(0.42))
                                     }
                                     .buttonStyle(.plain)

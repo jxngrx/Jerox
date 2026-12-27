@@ -46,13 +46,12 @@ final class NotchFullscreenPlayerController {
     }
 }
 
-private struct NotchFullscreenPlayerView: View {
+struct NotchFullscreenPlayerView: View {
     @Bindable var state: NotchState
     var media: NotchMediaMonitor
     var onClose: () -> Void
 
     @State private var appeared = false
-    @State private var isFavorited = false
     @State private var showOutputPicker = false
     @State private var outputDevices: [NotchAudioOutputDevice] = []
 
@@ -109,7 +108,7 @@ private struct NotchFullscreenPlayerView: View {
 
                         // Centered lower control stack (exact reference proportions)
                         VStack(spacing: 18) {
-                            // Title / Artist + Star & More circles
+                            // Title / Artist + open the playing app
                             HStack(alignment: .center) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(state.nowPlaying.hasTrack ? state.nowPlaying.title : "Nothing Playing")
@@ -123,18 +122,6 @@ private struct NotchFullscreenPlayerView: View {
                                 }
                                 Spacer()
                                 HStack(spacing: 10) {
-                                    Button {
-                                        isFavorited.toggle()
-                                        NotchSharePicker.performHaptic()
-                                    } label: {
-                                        Image(systemName: isFavorited ? "star.fill" : "star")
-                                            .font(.system(size: 14, weight: .semibold))
-                                            .foregroundStyle(isFavorited ? .yellow : .white)
-                                            .frame(width: 34, height: 34)
-                                            .background(Color.white.opacity(0.18), in: Circle())
-                                    }
-                                    .buttonStyle(.plain)
-
                                     Button {
                                         openPlayingApp()
                                     } label: {
@@ -152,7 +139,7 @@ private struct NotchFullscreenPlayerView: View {
                             // Scrub bar + inline timestamps below
                             VStack(spacing: 7) {
                                 let duration = max(1, state.nowPlaying.duration)
-                                let progress = state.nowPlaying.duration > 0 ? min(1, max(0, state.nowPlaying.position / duration)) : 0
+                                let progress = state.nowPlaying.duration > 0 ? min(1, max(0, state.playbackPosition / duration)) : 0
 
                                 GeometryReader { geo in
                                     ZStack(alignment: .leading) {
@@ -171,23 +158,16 @@ private struct NotchFullscreenPlayerView: View {
                                 .frame(height: 6)
 
                                 HStack {
-                                    Text(formatClock(state.nowPlaying.position))
+                                    Text(formatClock(state.playbackPosition))
                                     Spacer()
-                                    Text("-\(formatClock(max(0, state.nowPlaying.duration - state.nowPlaying.position)))")
+                                    Text("-\(formatClock(max(0, state.nowPlaying.duration - state.playbackPosition)))")
                                 }
                                 .font(.system(size: 11.5, weight: .medium, design: .rounded).monospacedDigit())
                                 .foregroundStyle(.white.opacity(0.75))
                             }
 
-                            // Centered transport row: Shuffle, Prev, Play/Pause, Next, Repeat
+                            // Centered transport row: Prev, Play/Pause, Next
                             HStack(spacing: 0) {
-                                Button { media.poll() } label: {
-                                    Image(systemName: "shuffle")
-                                        .font(.system(size: 17, weight: .semibold))
-                                        .foregroundStyle(.white.opacity(0.78))
-                                }
-                                .buttonStyle(.plain)
-
                                 Spacer()
 
                                 HStack(spacing: 42) {
@@ -214,13 +194,6 @@ private struct NotchFullscreenPlayerView: View {
                                 }
 
                                 Spacer()
-
-                                Button { media.poll() } label: {
-                                    Image(systemName: "repeat")
-                                        .font(.system(size: 17, weight: .semibold))
-                                        .foregroundStyle(.white.opacity(0.78))
-                                }
-                                .buttonStyle(.plain)
                             }
                             .padding(.vertical, 6)
 
@@ -306,18 +279,6 @@ private struct NotchFullscreenPlayerView: View {
                             Spacer()
 
                             HStack(spacing: 18) {
-                                Button { media.poll() } label: {
-                                    Image(systemName: "quote.bubble")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(.white.opacity(0.82))
-                                }
-                                .buttonStyle(.plain)
-                                Button { media.poll() } label: {
-                                    Image(systemName: "list.bullet")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(.white.opacity(0.82))
-                                }
-                                .buttonStyle(.plain)
                                 Button(action: onClose) {
                                     Image(systemName: "arrow.down.right.and.arrow.up.left")
                                         .font(.system(size: 13.5, weight: .semibold))
@@ -342,7 +303,7 @@ private struct NotchFullscreenPlayerView: View {
             .opacity(appeared ? 1 : 0)
             .scaleEffect(appeared ? 1 : 0.96)
             .onAppear {
-                withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) { appeared = true }
+                withAnimation(MotionTokens.switchModule) { appeared = true }
             }
         }
     }

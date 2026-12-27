@@ -23,13 +23,13 @@ extension AppDelegate {
         toggleNotchItem.state = notchOn ? .on : .off
         notchSub.addItem(toggleNotchItem)
         notchSub.addItem(.separator())
-        notchSub.addItem(menuItem(title: "Open Nook Dashboard", symbol: "lamp.desk.fill", action: #selector(openNotchTabAction(_:)), represented: NotchTab.nook.rawValue))
+        notchSub.addItem(menuItem(title: "Open Jerox Dashboard", symbol: "lamp.desk.fill", action: #selector(openNotchTabAction(_:)), represented: NotchTab.nook.rawValue))
         notchSub.addItem(menuItem(title: "Open Now Playing & Visualizer", symbol: "music.note", action: #selector(openNotchTabAction(_:)), represented: NotchTab.home.rawValue))
         notchSub.addItem(menuItem(title: "Open AI Sessions & Replies", symbol: "bubble.left.and.text.bubble.right.fill", action: #selector(openNotchTabAction(_:)), represented: NotchTab.ai.rawValue))
         notchSub.addItem(menuItem(title: "Open Files Tray & Quick Convert", symbol: "tray.fill", action: #selector(openNotchTabAction(_:)), represented: NotchTab.shelf.rawValue))
         notchSub.addItem(menuItem(title: "Open Calendar & Meetings", symbol: "calendar", action: #selector(openNotchTabAction(_:)), represented: NotchTab.calendar.rawValue))
         notchSub.addItem(menuItem(title: "Open Quick Tools Hub", symbol: "sparkles", action: #selector(openNotchTabAction(_:)), represented: NotchTab.tools.rawValue))
-        notchSub.addItem(menuItem(title: "Open Pulse (CPU/RAM/Focus)", symbol: "cpu", action: #selector(openNotchTabAction(_:)), represented: NotchTab.system.rawValue))
+        notchSub.addItem(menuItem(title: "Open System (CPU, memory, disk)", symbol: "cpu", action: #selector(openNotchTabAction(_:)), represented: NotchTab.system.rawValue))
         notchSub.addItem(menuItem(title: "Toggle Camera Mirror", symbol: "video.fill", action: #selector(toggleNotchMirrorAction(_:))))
         notchSub.addItem(menuItem(title: "Open Big Mirror Window…", symbol: "arrow.up.left.and.arrow.down.right", action: #selector(openBigMirrorAction(_:))))
         notchSub.addItem(.separator())
@@ -263,8 +263,12 @@ extension AppDelegate {
         menu.addItem(menuItem(title: "Settings…", symbol: "gearshape", action: #selector(showSettings(_:)), keyEquivalent: ","))
         menu.addItem(menuItem(title: "Quit Jerox", symbol: "power", action: #selector(quit(_:)), keyEquivalent: "q"))
 
+        #if JEROX_HARNESS
+        HarnessWindows.menu = menu   // opening it would show it on the user's screen
+        #else
         guard let button = statusItem.button else { return }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height), in: button)
+        #endif
     }
 
     // MARK: - Menu Builders

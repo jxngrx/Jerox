@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Right-edge vertical AI dock matching the reference image:
 /// concave bezel-hugging black rail with stacked glowing agent rings (Codex purple, Claude coral, Antigravity mint),
-/// tabular percentage underneath, separate circular gear button below, and a fluid spring drawer sliding left for direct chat.
+/// what the latest session is doing underneath, separate circular gear button below, and a fluid spring drawer sliding left for direct chat.
 final class NotchSideAIDockController {
     private var panel: NotchPanel?
     private weak var state: NotchState?
@@ -117,7 +117,7 @@ private struct SideBezelNotchShape: Shape {
     }
 }
 
-private struct NotchSideAIDockView: View {
+struct NotchSideAIDockView: View {
     @Bindable var state: NotchState
     var monitor: AISessionMonitor
     var onDrawerToggle: (Bool) -> Void
@@ -129,7 +129,7 @@ private struct NotchSideAIDockView: View {
     @State private var hoverWorkItem: DispatchWorkItem?
     @FocusState private var inputFocused: Bool
 
-    private let spring = Animation.spring(response: 0.36, dampingFraction: 0.80, blendDuration: 0.08)
+    private var spring: Animation { MotionTokens.switchModule }
 
     private let providers: [AISessionProvider] = [.codex, .claude, .antigravity]
 
@@ -153,15 +153,6 @@ private struct NotchSideAIDockView: View {
         state.aiSessions.first { $0.provider == provider }
     }
 
-    private func percent(for provider: AISessionProvider) -> Int {
-        guard let s = latestSession(for: provider) else { return 0 }
-        let totalTokens = s.inputTokens + s.outputTokens
-        if totalTokens > 0 {
-            return max(4, min(100, Int((Double(totalTokens) / 200_000.0 * 100.0).rounded())))
-        }
-        return max(8, min(100, s.totalSteps * 7))
-    }
-
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             Spacer(minLength: 0)
@@ -181,7 +172,7 @@ private struct NotchSideAIDockView: View {
                 VStack(spacing: 12) {
                     ForEach(providers) { provider in
                         let session = latestSession(for: provider)
-                        let pct = percent(for: provider)
+                        let status = session.map { $0.isActive ? "Active" : "Idle" } ?? "—"
                         let tint = ringColor(for: provider)
                         let isSelected = selectedProvider == provider
                         Button {
@@ -200,12 +191,7 @@ private struct NotchSideAIDockView: View {
                             VStack(spacing: 4) {
                                 ZStack {
                                     Circle()
-                                        .stroke(Color.white.opacity(0.14), lineWidth: 3.2)
-                                    Circle()
-                                        .trim(from: 0, to: max(0.03, CGFloat(pct) / 100.0))
-                                        .stroke(tint, style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
-                                        .rotationEffect(.degrees(-90))
-                                        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: pct)
+                                        .stroke(session?.isActive == true ? tint : Color.white.opacity(0.14), lineWidth: 3.2)
                                     if let icon = provider.appIcon {
                                         Image(nsImage: icon)
                                             .resizable()
@@ -222,8 +208,8 @@ private struct NotchSideAIDockView: View {
                                 .frame(width: 38, height: 38)
                                 .background(isSelected ? tint.opacity(0.14) : .clear, in: Circle())
 
-                                Text("\(pct)%")
-                                    .font(.system(size: 9.5, weight: .bold, design: .rounded).monospacedDigit())
+                                Text(status)
+                                    .font(.system(size: NotchStyle.caption, weight: .semibold))
                                     .foregroundStyle(.white.opacity(session != nil ? 0.92 : 0.42))
                             }
                         }
@@ -232,7 +218,7 @@ private struct NotchSideAIDockView: View {
                             guard over else { return }
                             scheduleOpen(provider)
                         }
-                        .help("\(provider.rawValue) · \(pct)%")
+                        .help("\(provider.rawValue): \(session == nil ? "no session found" : status.lowercased())")
                     }
                 }
                 .padding(.top, 22)
@@ -261,6 +247,9 @@ private struct NotchSideAIDockView: View {
             .zIndex(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        #if JEROX_HARNESS
+        .onAppear { if NotchHarness.page == "Drawer" { selectedProvider = .claude } }
+        #endif
         .onHover { hovering in
             isHovered = hovering
             if !hovering { scheduleClose() }

@@ -11,7 +11,7 @@ struct NotchMixerView: View {
             HStack(spacing: 8) {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: NotchStyle.body, weight: .bold))
                         .foregroundStyle(.white.opacity(0.65))
                         .frame(width: 24, height: 24)
                         .background(Color.white.opacity(0.08), in: Circle())
@@ -25,7 +25,7 @@ struct NotchMixerView: View {
                     NotchSharePicker.performHaptic()
                 } label: {
                     Image(systemName: state.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(state.isMuted ? .red : .white)
                         .frame(width: 26, height: 26)
                         .background(Color.white.opacity(0.10), in: Circle())
@@ -33,7 +33,7 @@ struct NotchMixerView: View {
                 .buttonStyle(.plain)
 
                 Text("Sound & Display")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: NotchStyle.body, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.86))
 
                 Spacer()
@@ -44,7 +44,7 @@ struct NotchMixerView: View {
                     state.brightnessLevel = SystemBrightnessControl.getBrightness()
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.65))
                         .frame(width: 26, height: 26)
                         .background(Color.white.opacity(0.08), in: Circle())
@@ -102,7 +102,7 @@ struct NotchMixerView: View {
                                         Image(nsImage: icon).resizable().frame(width: 14, height: 14)
                                     }
                                     Text(app.localizedName ?? "App")
-                                        .font(.system(size: 10.5, weight: .medium))
+                                        .font(.system(size: NotchStyle.body, weight: .medium))
                                         .foregroundStyle(.white.opacity(0.84))
                                 }
                                 .padding(.horizontal, 9)
