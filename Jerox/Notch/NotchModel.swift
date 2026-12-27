@@ -279,7 +279,7 @@ enum NotchPreferences {
     }
     static var nookShowYouTubeSubs: Bool {
         let obj = UserDefaults.standard.object(forKey: "nookShowYouTubeSubs")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowYouTubeSubs")
+        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowYouTubeSubs")
     }
     static var nookYouTubeChannel: String {
         UserDefaults.standard.string(forKey: "nookYouTubeChannel") ?? ""

@@ -106,7 +106,7 @@ private struct NotchWidgetGalleryView: View {
     @AppStorage("nookShowStayAwake") private var showStayAwake = false
     @AppStorage("nookShowClock") private var showClock = false
     @AppStorage("nookShowCalendar") private var showCalendar = false
-    @AppStorage("nookShowYouTubeSubs") private var showYouTubeSubs = true
+    @AppStorage("nookShowYouTubeSubs") private var showYouTubeSubs = false
     @AppStorage("nookYouTubeChannel") private var youtubeChannel = ""
     @AppStorage("nookYouTubeAPIKey") private var youtubeAPIKey = ""
     @AppStorage("nookStatsStyle") private var statsStyle = NookStatsStyle.graph.rawValue

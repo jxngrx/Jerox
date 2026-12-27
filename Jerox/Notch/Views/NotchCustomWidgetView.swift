@@ -25,6 +25,14 @@ enum CustomNotchWidgetStore {
     Widget idea: [DESCRIBE YOUR WIDGET HERE]
     """
 
+    private static let ideaPlaceholder = "[DESCRIBE YOUR WIDGET HERE]"
+
+    /// The prompt to hand to an AI, with the user's idea filled in when they typed one.
+    static func aiPrompt(idea: String) -> String {
+        let idea = idea.trimmingCharacters(in: .whitespacesAndNewlines)
+        return idea.isEmpty ? aiPromptTemplate : aiPromptTemplate.replacingOccurrences(of: ideaPlaceholder, with: idea)
+    }
+
     static func load() -> [CustomNotchWidget] {
         guard let data = UserDefaults.standard.data(forKey: key),
               let decoded = try? JSONDecoder().decode([CustomNotchWidget].self, from: data) else { return [] }
