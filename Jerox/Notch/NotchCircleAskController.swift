@@ -325,8 +325,8 @@ final class CircleAskSession {
     let voice = CircleAskVoice()
 
     /// Replaced by a stand-in when testing.
-    @ObservationIgnored var send: @MainActor (_ instruction: String, _ text: String) async throws -> String = {
-        try await requestAI(instruction: $0, text: $1)
+    @ObservationIgnored var send: @MainActor (_ question: String, _ circled: String) async throws -> String = {
+        try await requestAI(instruction: $0, text: $1, proxyType: .askImage)
     }
     @ObservationIgnored private var request: Task<Void, Never>?
 
@@ -356,10 +356,7 @@ final class CircleAskSession {
             let result: Result<String, Error>
             do {
                 try Task.checkCancellation()
-                result = .success(try await send(
-                    "Answer clearly and concisely based only on the circled screen text. Start directly with the answer.",
-                    "Question: \(q)\n\nCircled text:\n\(circled.isEmpty ? "(no text detected in circled region)" : circled)"
-                ))
+                result = .success(try await send(q, circled.isEmpty ? "(no text detected in circled region)" : circled))
             } catch {
                 result = .failure(error)
             }
@@ -724,7 +721,7 @@ extension NotchCircleAskController {
         guard let session = harnessSession else { check(false, "card opened"); return save(lines, out, label) }
         var sent: [String] = []
         var reply: @MainActor () async throws -> String = { "Example answer: 42." }
-        session.send = { _, text in sent.append(text); return try await reply() }
+        session.send = { question, circled in sent.append(question + circled); return try await reply() }
         for _ in 0..<40 where session.context == .reading { await NotchHarness.pause(0.1) }
         check(session.context == .ready, "text in the circle is recognised")
         snapCard(out, "circle-1-ready")

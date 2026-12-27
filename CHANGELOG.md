@@ -9,6 +9,7 @@ All notable changes to Jerox are listed here. The format follows [Keep a Changel
 
 - Settings → Features: tools are now small downloads (images, PDFs, screen & QR, media, text, developer, color, resources, finance, and the engines for offline speech and rewriting). A feature works as soon as it is downloaded, without a restart. If you already use an offline model, its engine is fetched at the first launch.
 - The full-screen player shows the original cover from Apple's music catalogue instead of the small one apps provide.
+- Settings → Models → Jerox AI Proxy (off by default): rewrite and circle to ask without your own key, through a Cloudflare Worker you deploy from `worker/`.
 - Settings → Notch → Tabs: choose which tabs the open notch shows.
 
 ### Changed

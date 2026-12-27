@@ -525,6 +525,7 @@ struct HistoryCheckMain {
     static func main() {
         ClipboardHistory.selfCheck()
         HuggingFaceCheck.run()
+        JeroxProxyCheck.run()
         NotchLayout.selfCheck()
         calculatorSelfCheck()
         MarketQuote.selfCheck()

@@ -1,0 +1,32 @@
+name = "jerox-ai-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+
+[vars]
+# OpenAI-compatible chat completions endpoint (OpenRouter, OpenAI, Groq, Fireworks, HF Router).
+UPSTREAM_URL = "https://openrouter.ai/api/v1/chat/completions"
+# Set your preferred upstream model ID before deploying.
+UPSTREAM_MODEL = "openai/gpt-4o-mini"
+
+# Daily UTC limits (override as needed).
+USER_DAILY_LIMIT = "25"
+IP_DAILY_LIMIT = "60"
+GLOBAL_DAILY_LIMIT = "5000"
+
+# Upstream request timeout in milliseconds.
+UPSTREAM_TIMEOUT_MS = "30000"
+
+# Production secret (DO NOT put in this file):
+#   npx wrangler secret put UPSTREAM_API_KEY
+
+# Durable Object binding for atomic daily quota counters.
+[[durable_objects.bindings]]
+name = "QUOTA_DO"
+class_name = "DailyQuotaDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyQuotaDO"]
+
+[observability]
+enabled = false
