@@ -95,7 +95,7 @@ final class NotchMediaMonitor {
             guard let self, let state = self.state,
                   let snapshot = self.latestSnapshot,
                   snapshot.isPlaying, snapshot.duration > 0 else { return }
-            state.nowPlaying.position = snapshot.estimatedPosition(at: Date())
+            state.playbackPosition = snapshot.estimatedPosition(at: Date())
         }
         RunLoop.main.add(tt, forMode: .common)
         tickTimer = tt
@@ -131,7 +131,7 @@ final class NotchMediaMonitor {
 
     func seek(to seconds: Double) {
         let clamped = max(0, seconds)
-        state?.nowPlaying.position = clamped
+        state?.playbackPosition = clamped
         provider.seek(to: clamped)
     }
 
@@ -188,7 +188,6 @@ final class NotchMediaMonitor {
                 artist: snapshot.artist ?? "",
                 album: snapshot.album ?? "",
                 isPlaying: snapshot.isPlaying,
-                position: snapshot.estimatedPosition(at: Date()),
                 duration: snapshot.duration,
                 canSeek: snapshot.canSeek
             )
@@ -202,7 +201,8 @@ final class NotchMediaMonitor {
             let newSig = info.hasTrack ? "\(info.bundleIdentifier)|\(info.title)|\(info.artist)" : ""
             self.lastTrackSignature = newSig
             self.latestSnapshot = snapshot.hasTrack ? snapshot : nil
-            state.nowPlaying = info
+            if state.nowPlaying != info { state.nowPlaying = info }
+            state.playbackPosition = snapshot.hasTrack ? snapshot.estimatedPosition(at: Date()) : 0
             state.artwork = resolvedImage
             state.artworkAccent = resolvedAccent
             if !prevSig.isEmpty && !newSig.isEmpty && newSig != prevSig && info.isPlaying && NotchPreferences.trackPeekEnabled {

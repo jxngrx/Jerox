@@ -17,6 +17,15 @@ enum NotchTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Shown name. The raw value is what settings and shortcuts store, so it stays.
+    var title: String {
+        switch self {
+        case .more: "Utilities"
+        case .system: "System"
+        default: rawValue
+        }
+    }
+
     var symbol: String {
         switch self {
         case .nook: "lamp.desk.fill"
@@ -194,6 +203,9 @@ enum NotchPreferences {
     }
     static var surfaceStyle: NotchSurfaceStyle {
         NotchSurfaceStyle(rawValue: UserDefaults.standard.string(forKey: "notchSurfaceStyle") ?? "") ?? .solid
+    }
+    static var standbyMode: NotchStandbyMode {
+        NotchStandbyMode(rawValue: UserDefaults.standard.string(forKey: "notchStandbyMode") ?? "") ?? .minimal
     }
     static var hudStyle: NotchHUDStyle {
         NotchHUDStyle(rawValue: UserDefaults.standard.string(forKey: "notchHUDStyle") ?? "") ?? .minimalPill
@@ -528,7 +540,6 @@ struct NowPlayingInfo: Equatable {
     var artist: String = ""
     var album: String = ""
     var isPlaying: Bool = false
-    var position: Double = 0
     var duration: Double = 0
     var canSeek: Bool = false
     var hasTrack: Bool { !title.isEmpty }
@@ -539,7 +550,12 @@ struct BatteryStatus: Equatable {
     var isCharging: Bool = false
     var isPluggedIn: Bool = false
     var timeRemainingMinutes: Int?
-    var hasBattery: Bool = true
+    /// False until a battery was actually read, so a made-up 100 % is never shown.
+    var hasBattery: Bool = false
+
+    var statusText: String {
+        isCharging ? "Charging" : isPluggedIn ? "Plugged in, not charging" : "On battery"
+    }
 }
 
 struct SystemTelemetry: Equatable {
@@ -548,11 +564,18 @@ struct SystemTelemetry: Equatable {
     var memoryTotalGB: Double = 16
     var uptimeHours: Double = 0
     var diskUsedGB: Double = 0
-    var diskTotalGB: Double = 1
+    var diskTotalGB: Double = 0
     var diskFreeGB: Double = 0
-    var netName: String = "Wi-Fi"
-    var netConnected: Bool = true
+    /// Empty until the connection was checked.
+    var netName: String = ""
+    var netConnected: Bool = false
     var netSpeedKBs: Double = 0
+
+    // Percentages, or nil before the first reading.
+    var cpu: Double? { memoryUsedGB > 0 ? cpuPercent : nil }
+    var memory: Double? { memoryUsedGB > 0 ? min(100, memoryUsedGB / max(1, memoryTotalGB) * 100) : nil }
+    var disk: Double? { diskTotalGB > 0 ? min(100, diskUsedGB / diskTotalGB * 100) : nil }
+    var netSymbol: String { netName.isEmpty ? "network" : !netConnected ? "wifi.slash" : netName == "Wi-Fi" ? "wifi" : "network" }
 }
 
 struct NotchHUDInfo: Equatable {
@@ -585,6 +608,14 @@ final class NotchState {
     var isHovered = false
     var shelfItems: [URL] = []
     var nowPlaying = NowPlayingInfo()
+    /// Changes every second while music plays, so it is kept out of `nowPlaying`, which the whole notch reads.
+    var playbackPosition: Double = 0
+    var cameraInUse = false
+    var micInUse = false
+    /// Page about to be shown; see `NotchWindowController.prepare`.
+    var preparedPage: NotchPage?
+    /// Measured size of the dock pill, for the click area.
+    @ObservationIgnored var dockSize: CGSize = .zero
     var artwork: NSImage?
     var artworkAccent: Color = Color(red: 0.72, green: 0.78, blue: 0.88)
     var mediaHint: String = ""

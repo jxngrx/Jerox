@@ -27,8 +27,8 @@ struct ColorStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Color & Design Studio",
-                    subtitle: "OKLCH/HEX/HSL converter, WCAG contrast, 50–950 palettes, gradients, units & fonts.",
+                    title: "Color",
+                    subtitle: "Convert colors, check contrast and build palettes.",
                     symbol: ToolCategory.color.symbol,
                     color: ToolCategory.color.color,
                     trailing: AnyView(
@@ -89,8 +89,8 @@ struct ColorStudioView: View {
                             ColorPicker("Background", selection: $bgColor)
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Preview Headline AA/AAA").font(.title2.bold())
-                            Text("Body copy readability check for macOS & web UI contrast.").font(.body)
+                            Text("Sample headline").font(.title2.bold())
+                            Text("Sample body text in these two colors.").font(.body)
                         }
                         .foregroundStyle(fgColor)
                         .frame(maxWidth: .infinity, alignment: .leading)

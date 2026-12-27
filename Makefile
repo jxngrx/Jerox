@@ -7,7 +7,9 @@ LOGIC := Jerox/Clipboard/Clip.swift Jerox/Clipboard/ClipboardHistory.swift \
          Jerox/Clipboard/PasteTransforms.swift Jerox/Clipboard/ClipClassifier.swift \
          Jerox/Rephrase/RephrasePrompts.swift Jerox/Rephrase/AIProviders.swift \
          Jerox/Rephrase/HuggingFace.swift Jerox/Rephrase/APIKey.swift \
-         Jerox/Dictation/DictationText.swift Jerox/ScreenText/ScreenTextLayout.swift
+         Jerox/Dictation/DictationText.swift Jerox/ScreenText/ScreenTextLayout.swift \
+         Jerox/Notch/NotchLayout.swift \
+         Jerox/Notch/NotchCalculator.swift Jerox/Notch/ShellRunner.swift Jerox/Notch/MarketData.swift
 
 .PHONY: build run test ci dmg clean
 

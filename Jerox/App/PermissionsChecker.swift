@@ -258,27 +258,27 @@ struct EmbeddedPermissionsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(checker.allRequiredGranted ? "All core permissions are granted." : "Some permissions still need access.")
+                Text(checker.allRequiredGranted ? "Jerox has the access it needs." : "Some features still need your permission.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(checker.allRequiredGranted ? .green : .orange)
                 Spacer()
                 if !checker.allRequiredGranted {
-                    Button("Request All Missing") { checker.requestAllMissing() }
+                    Button("Allow all…") { checker.requestAllMissing() }
                         .buttonStyle(PrimaryGlassButtonStyle(color: JeroxInk.emerald))
                 }
             }
             .glassCard(radius: 12)
 
             VStack(spacing: 8) {
-                row("Accessibility", "Paste-back, rephrase & media keys", "hand.raised.fill", JeroxInk.accent, checker.axGranted) { checker.requestAX() }
-                row("Microphone", "Dictation & Whisper speech recording", "mic.fill", JeroxInk.violet, checker.micGranted) { checker.requestMic() }
-                row("Speech Recognition", "Live Apple Speech dictation", "waveform", .indigo, checker.speechGranted) { checker.requestSpeech() }
-                row("Screen Recording", "Read screen text (OCR) & screenshots", "rectangle.dashed.badge.record", JeroxInk.cyan, checker.screenGranted) { checker.requestScreen() }
-                row("Camera", "Notch Mirror & Pop-Out Mirror", "video.fill", JeroxInk.emerald, checker.cameraGranted) { checker.requestCamera() }
-                row("Calendar", "Notch schedule & meeting join links", "calendar", JeroxInk.amber, checker.calendarGranted) { checker.requestCalendar() }
+                row("Accessibility", "Paste, rephrase and media keys", "hand.raised.fill", JeroxInk.accent, checker.axGranted) { checker.requestAX() }
+                row("Microphone", "Dictation", "mic.fill", JeroxInk.violet, checker.micGranted) { checker.requestMic() }
+                row("Speech recognition", "Live text while you dictate", "waveform", .indigo, checker.speechGranted) { checker.requestSpeech() }
+                row("Screen recording", "Read text on screen and take screenshots", "rectangle.dashed.badge.record", JeroxInk.cyan, checker.screenGranted) { checker.requestScreen() }
+                row("Camera", "Mirror", "video.fill", JeroxInk.emerald, checker.cameraGranted) { checker.requestCamera() }
+                row("Calendar", "Events and meeting links in the notch", "calendar", JeroxInk.amber, checker.calendarGranted) { checker.requestCalendar() }
             }
 
-            Toggle("Don't auto-prompt permissions on launch", isOn: $suppressOnLaunch)
+            Toggle("Do not show this when Jerox starts", isOn: $suppressOnLaunch)
                 .font(.system(size: 12.5))
                 .padding(.top, 4)
         }

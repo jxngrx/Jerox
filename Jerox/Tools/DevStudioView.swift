@@ -35,8 +35,8 @@ struct DevStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Developer & Crypto Studio",
-                    subtitle: "JSON, codegen, codecs, JWT, hashes, AES-GCM, regex, epoch, cron, chmod, CIDR & cURL.",
+                    title: "Dev",
+                    subtitle: "JSON, encoding, hashes, regex, dates and more.",
                     symbol: ToolCategory.developer.symbol,
                     color: ToolCategory.developer.color
                 )
@@ -196,7 +196,7 @@ struct DevStudioView: View {
                         Range(m.range, in: regexSample).map { "[\(idx + 1)] \(regexSample[$0])" }
                     }
                 }()
-                Text("\(matches.count) match(es)").font(.caption).foregroundStyle(.secondary)
+                Text("\(matches.count) \(matches.count == 1 ? "match" : "matches")").font(.caption).foregroundStyle(.secondary)
                 MonoEditor(text: .constant(matches.joined(separator: "\n")), editable: false, minHeight: 120)
             }.glassCard()
 

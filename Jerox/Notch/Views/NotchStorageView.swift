@@ -17,23 +17,24 @@ struct NotchStorageView: View {
             HStack(alignment: .firstTextBaseline) {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: NotchStyle.body, weight: .bold))
                         .foregroundStyle(.white.opacity(0.65))
                         .frame(width: 22, height: 22)
                         .background(Color.white.opacity(0.08), in: Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Back")
 
-                Text(String(format: "%.1f GB", usedGB))
+                Text(String(format: "%.1f GB used", usedGB))
                     .font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
                 Spacer()
                 Text(String(format: "of %.0f GB", totalGB))
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: NotchStyle.body, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                 Button { loadStats() } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.65))
                         .frame(width: 24, height: 24)
                         .background(Color.white.opacity(0.08), in: Circle())
@@ -43,8 +44,8 @@ struct NotchStorageView: View {
 
             // Dot-matrix storage bar
             VStack(alignment: .leading, spacing: 6) {
-                Text(String(format: "%.1f GB available", freeGB))
-                    .font(.system(size: 10.5, weight: .medium))
+                Text(String(format: "%.1f GB free", freeGB))
+                    .font(.system(size: NotchStyle.body, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
 
                 let cols = 42
@@ -67,15 +68,15 @@ struct NotchStorageView: View {
 
             // 3 quick action cards
             HStack(spacing: 8) {
-                actionCard("Caches", "Open ~/Library/Caches", "sparkles", .cyan) {
+                actionCard("Caches", "Open the folder", "folder") {
                     NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Caches"))
                 }
-                actionCard("Large Files", "Open Downloads", "doc.text.magnifyingglass", .blue) {
+                actionCard("Downloads", "Open the folder", "arrow.down.circle") {
                     if let dl = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
                         NSWorkspace.shared.open(dl)
                     }
                 }
-                actionCard("File Studio", "Duplicates & archives", "folder.badge.gearshape", .orange) {
+                actionCard("Files", "Find duplicates in Studio", "doc.on.doc") {
                     AppDelegate.shared?.studioState.category = .files
                     AppDelegate.shared?.openStudio()
                 }
@@ -86,22 +87,17 @@ struct NotchStorageView: View {
     }
 
     private func dotColor(index: Int, filled: Int) -> Color {
-        guard index < filled else { return Color.white.opacity(0.10) }
-        let ratio = Double(index) / Double(max(1, filled))
-        if ratio < 0.25 { return Color(red: 0.20, green: 0.62, blue: 0.98) }
-        if ratio < 0.58 { return Color(red: 0.98, green: 0.36, blue: 0.44) }
-        if ratio < 0.82 { return Color(red: 0.72, green: 0.38, blue: 0.98) }
-        return Color(red: 0.96, green: 0.72, blue: 0.22)
+        index < filled ? NotchStyle.accent : Color.white.opacity(0.10)
     }
 
-    private func actionCard(_ title: String, _ sub: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
+    private func actionCard(_ title: String, _ sub: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
-                    Image(systemName: symbol).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(color)
-                    Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                    Image(systemName: symbol).font(.system(size: NotchStyle.body, weight: .semibold)).foregroundStyle(NotchStyle.secondary)
+                    Text(title).font(.system(size: NotchStyle.body, weight: .semibold)).foregroundStyle(.white)
                 }
-                Text(sub).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.48)).lineLimit(1)
+                Text(sub).font(.system(size: NotchStyle.caption)).foregroundStyle(.white.opacity(0.48)).lineLimit(1)
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)

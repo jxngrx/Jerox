@@ -10,10 +10,14 @@ let appDelegate = AppDelegate()
 @main
 enum JeroxMain {
     static func main() {
+        #if JEROX_HARNESS
+        MainActor.assumeIsolated { NotchHarness.run() }
+        #else
         let app = NSApplication.shared
         app.delegate = appDelegate
         app.setActivationPolicy(.accessory)
         app.run()
+        #endif
     }
 }
 

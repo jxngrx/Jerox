@@ -518,6 +518,14 @@ struct HistoryCheckMain {
     static func main() {
         ClipboardHistory.selfCheck()
         HuggingFaceCheck.run()
+        NotchLayout.selfCheck()
+        calculatorSelfCheck()
+        MarketQuote.selfCheck()
+        ShellRunner.selfCheck()
+        // A circle 400 pt from the top left of a second screen above and left of the main one.
+        let second = CGRect(x: -94, y: 1107, width: 1920, height: 1080)
+        req(globalRect(fromTopLeft: CGRect(x: 380, y: 320, width: 240, height: 160), on: second)
+            == CGRect(x: 286, y: 1707, width: 240, height: 160), "circle on the second screen")
     }
 }
 #endif

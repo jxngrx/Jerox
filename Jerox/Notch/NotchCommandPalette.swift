@@ -50,7 +50,7 @@ private struct PaletteEntry: Identifiable {
     let action: () -> Void
 }
 
-private struct NotchCommandPaletteView: View {
+struct NotchCommandPaletteView: View {
     var onClose: () -> Void
     @State private var query = ""
     @FocusState private var searchFocused: Bool
@@ -59,30 +59,30 @@ private struct NotchCommandPaletteView: View {
         var list: [PaletteEntry] = []
 
         // Quick Actions
-        list.append(PaletteEntry(id: "qa-water", title: "Drink Water Nudge", subtitle: "Quick Action", symbol: "drop.fill") {
+        list.append(PaletteEntry(id: "qa-water", title: "Show water reminder", subtitle: "Wellness", symbol: "drop.fill") {
             AppDelegate.shared?.notch.previewWaterReminder()
         })
-        list.append(PaletteEntry(id: "qa-mute", title: "Toggle Mute", subtitle: "Sound", symbol: "speaker.slash.fill") {
+        list.append(PaletteEntry(id: "qa-mute", title: "Mute or unmute", subtitle: "Sound", symbol: "speaker.slash.fill") {
             _ = SystemAudioControl.toggleMute()
         })
-        list.append(PaletteEntry(id: "qa-awake", title: "Toggle Keep Awake", subtitle: "System", symbol: "cup.and.saucer.fill") {
+        list.append(PaletteEntry(id: "qa-awake", title: "Keep Mac awake on or off", subtitle: "System", symbol: "cup.and.saucer.fill") {
             KeepAwakeService.shared.toggle()
         })
-        list.append(PaletteEntry(id: "qa-menubar", title: "Toggle Menu Bar Hider", subtitle: "System", symbol: "chevron.left.to.line") {
+        list.append(PaletteEntry(id: "qa-menubar", title: "Hide or show menu bar icons", subtitle: "System", symbol: "chevron.left.to.line") {
             NotchMenuBarHider.shared.setEnabled(true)
             NotchMenuBarHider.shared.toggle()
         })
-        list.append(PaletteEntry(id: "qa-gallery", title: "Open Widget Gallery", subtitle: "Customize Nook", symbol: "square.grid.2x2") {
+        list.append(PaletteEntry(id: "qa-gallery", title: "Choose widgets", subtitle: "Jerox tab", symbol: "square.grid.2x2") {
             if let st = AppDelegate.shared?.notch.state {
                 NotchWidgetGalleryController.shared.open(state: st)
             }
         })
-        list.append(PaletteEntry(id: "qa-ambient", title: "Ambient Lock Screen View", subtitle: "Fullscreen Clock & Media", symbol: "moon.stars.fill") {
+        list.append(PaletteEntry(id: "qa-ambient", title: "Ambient screen", subtitle: "Full-screen clock and media", symbol: "moon.stars.fill") {
             if let notch = AppDelegate.shared?.notch {
                 NotchAmbientScreenController.shared.toggle(state: notch.state, media: notch.media)
             }
         })
-        list.append(PaletteEntry(id: "qa-fullscreen-media", title: "Fullscreen Media Player", subtitle: "Album-Art Takeover", symbol: "arrow.up.left.and.arrow.down.right") {
+        list.append(PaletteEntry(id: "qa-fullscreen-media", title: "Full-screen player", subtitle: "Media", symbol: "arrow.up.left.and.arrow.down.right") {
             if let notch = AppDelegate.shared?.notch {
                 NotchFullscreenPlayerController.shared.toggle(state: notch.state, media: notch.media)
             }
@@ -97,7 +97,7 @@ private struct NotchCommandPaletteView: View {
 
         // Notch Tabs
         for tab in NotchTab.allCases {
-            list.append(PaletteEntry(id: "tab-\(tab.rawValue)", title: "Notch: \(tab.rawValue)", subtitle: "Switch tab", symbol: tab.symbol) {
+            list.append(PaletteEntry(id: "tab-\(tab.rawValue)", title: "Notch: \(tab.title)", subtitle: "Switch tab", symbol: tab.symbol) {
                 AppDelegate.shared?.notch.open(tab: tab)
             })
         }
@@ -219,7 +219,12 @@ private struct NotchCommandPaletteView: View {
         .background(Color(red: 0.07, green: 0.075, blue: 0.095).opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
         .preferredColorScheme(.dark)
-        .onAppear { searchFocused = true }
+        .onAppear {
+            searchFocused = true
+            #if JEROX_HARNESS
+            query = NotchHarness.page
+            #endif
+        }
         .onExitCommand { onClose() }
     }
 }

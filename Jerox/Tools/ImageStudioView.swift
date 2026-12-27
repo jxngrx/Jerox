@@ -48,8 +48,8 @@ struct ImageStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Image Studio",
-                    subtitle: "100% offline processing powered by ImageIO, CoreImage & Vision.",
+                    title: "Images",
+                    subtitle: "Convert, resize, crop and clean up. Nothing leaves this Mac.",
                     symbol: ToolCategory.image.symbol,
                     color: ToolCategory.image.color,
                     trailing: AnyView(
@@ -102,7 +102,7 @@ struct ImageStudioView: View {
                 } else if sources.isEmpty {
                     StudioDropZone(
                         title: "Drop images here",
-                        subtitle: "PNG, JPEG, HEIC, TIFF, BMP, GIF, WebP — single or batch.",
+                        subtitle: "PNG, JPEG, HEIC, TIFF, BMP, GIF or WebP, one or many",
                         symbol: "photo.badge.plus.fill",
                         accent: ToolCategory.image.color,
                         allowedTypes: [.image]
@@ -280,7 +280,7 @@ struct ImageStudioView: View {
     private var inspectorControls: some View {
         switch selectedTool {
         case .imageConvert, .imageCompress:
-            Text("Format & Compression").font(.headline)
+            Text("Format and quality").font(.headline)
             Picker("Format", selection: $outputFormat) {
                 ForEach(ImageOutputFormat.allCases) { f in Text(f.rawValue).tag(f) }
             }
@@ -296,7 +296,7 @@ struct ImageStudioView: View {
                     .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
             }
         case .imageResize:
-            Text("Resize & Rotate").font(.headline)
+            Text("Resize and rotate").font(.headline)
             HStack {
                 TextField("Width", text: $targetWidth).textFieldStyle(.roundedBorder)
                 Text("×").foregroundStyle(.secondary)
@@ -322,8 +322,8 @@ struct ImageStudioView: View {
             Button("Apply Resize") { applyResize() }
                 .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageCrop:
-            Text("Crop & Aspect Ratio").font(.headline)
-            Text("Drag directly on the image to select a custom area, or pick a preset below.")
+            Text("Crop").font(.headline)
+            Text("Drag on the image, or pick a shape below.")
                 .font(.caption).foregroundStyle(.secondary)
             if let norm = customCropNorm, let base = previewCG {
                 let pxW = Int(norm.width * CGFloat(base.width))
@@ -363,8 +363,8 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageRemoveBG:
-            Text("Background Removal").font(.headline)
-            Text("Uses Apple Vision's on-device foreground subject mask. Outputs PNG with transparency.")
+            Text("Remove background").font(.headline)
+            Text("Keeps the main subject and saves a PNG with a clear background.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Remove Background") {
                 guard let base = previewCG else { return }
@@ -383,7 +383,7 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageRedact:
-            Text("Auto-Blur & Redact").font(.headline)
+            Text("Blur faces or text").font(.headline)
             Toggle("Detect & pixelate faces", isOn: $redactFaces)
             Toggle("Detect & pixelate text", isOn: $redactText)
             Button("Redact Sensitive Areas") {
@@ -400,11 +400,11 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageMetadata:
-            Text("EXIF & Metadata").font(.headline)
+            Text("Photo details").font(.headline)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     if metadataRows.isEmpty {
-                        Text("No embedded metadata.").font(.caption).foregroundStyle(.secondary)
+                        Text("This image has no extra details saved in it.").font(.caption).foregroundStyle(.secondary)
                     }
                     ForEach(Array(metadataRows.enumerated()), id: \.offset) { _, row in
                         VStack(alignment: .leading, spacing: 1) {
@@ -421,7 +421,7 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageWatermark:
-            Text("Watermark Overlay").font(.headline)
+            Text("Watermark").font(.headline)
             TextField("Watermark text", text: $watermarkText).textFieldStyle(.roundedBorder)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Opacity: \(Int(watermarkOpacity * 100))%").font(.caption)
@@ -435,11 +435,11 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageStitch:
-            Text("Combine & Stitch").font(.headline)
+            Text("Combine images").font(.headline)
             Picker("Layout", selection: $stitchMode) {
                 ForEach(ImageStitchMode.allCases) { m in Text(m.rawValue).tag(m) }
             }
-            Text("\(sources.count) image(s) loaded").font(.caption).foregroundStyle(.secondary)
+            Text("\(sources.count) \(sources.count == 1 ? "image" : "images")").font(.caption).foregroundStyle(.secondary)
             Button("Stitch Images") {
                 let imgs = sources.compactMap(ImageEngine.loadCGImage)
                 resultCG = ImageEngine.stitch(imgs, mode: stitchMode)
@@ -447,8 +447,8 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageIconGen:
-            Text("App Icon & Favicon Pack").font(.headline)
-            Text("Generates AppIcon.icns, AppIcon.iconset (16–1024px) & web favicons.").font(.caption).foregroundStyle(.secondary)
+            Text("App icon").font(.headline)
+            Text("Makes an .icns file, an icon set and website icons.").font(.caption).foregroundStyle(.secondary)
             Button("Export Icon Pack…") {
                 guard let base = activeImage, let folder = chooseFolderPanel(prompt: "Export Icon Pack") else { return }
                 switch ImageEngine.exportIconPack(from: base, to: folder) {
@@ -458,7 +458,7 @@ struct ImageStudioView: View {
             }
             .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.image.color))
         case .imageFilters:
-            Text("Enhance & Filters").font(.headline)
+            Text("Adjust").font(.headline)
             Picker("Preset", selection: $filterPreset) {
                 ForEach(ImageFilterPreset.allCases) { p in Text(p.rawValue).tag(p) }
             }

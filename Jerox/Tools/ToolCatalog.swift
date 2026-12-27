@@ -85,15 +85,15 @@ enum ToolCategory: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .home: "All your offline Mac tools, ready where you work."
-        case .image: "Convert, resize, crop, compress, remove background, redact, stitch, icons."
-        case .pdf: "Images to PDF, merge, split, rotate, compress, OCR, sign, watermark, lock."
-        case .screenQR: "Screen OCR, screenshots, pin windows, eyedropper, QR & barcode studio."
-        case .media: "Transcribe with Whisper, video to GIF, trim, extract audio, compress, TTS."
-        case .text: "Case, clean, sort, diff, extractors, find/replace, markdown, AI rewrite."
-        case .developer: "JSON, codegen, encoders, JWT, hashes, AES, UUID, regex, epoch, cron, CIDR."
-        case .color: "Converters, WCAG contrast, palettes, gradients, typography, font browser."
-        case .files: "Archives, bulk rename, duplicates, checksums, tree, disk, keep awake, shelf."
-        case .resources: "Offline cheat sheets, HTTP codes, MIME types, ASCII, snippets & templates."
+        case .image: "Convert, resize, crop, remove backgrounds."
+        case .pdf: "Merge, split, sign, lock and convert."
+        case .screenQR: "Read screen text, screenshots, QR codes."
+        case .media: "Transcribe, trim, convert, make GIFs."
+        case .text: "Change, clean, compare and rewrite."
+        case .developer: "JSON, encoding, hashes, regex, dates."
+        case .color: "Convert colors, contrast, palettes, fonts."
+        case .files: "Archive, rename, duplicates, disk space."
+        case .resources: "Reference sheets and saved snippets."
         }
     }
 }

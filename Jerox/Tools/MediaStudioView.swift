@@ -30,8 +30,8 @@ struct MediaStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Audio & Video Studio",
-                    subtitle: "Offline Whisper file transcription, Video → GIF, trim, extract audio, compress & TTS.",
+                    title: "Media",
+                    subtitle: "Transcribe, trim, convert and compress. Nothing leaves this Mac.",
                     symbol: ToolCategory.media.symbol,
                     color: ToolCategory.media.color
                 )
@@ -70,7 +70,7 @@ struct MediaStudioView: View {
                 }
 
                 if busy {
-                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Processing media…").font(.caption).foregroundStyle(.secondary) }
+                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Working…").font(.caption).foregroundStyle(.secondary) }
                 }
                 if !statusMessage.isEmpty {
                     HStack {
@@ -122,11 +122,11 @@ struct MediaStudioView: View {
                 rangeSliders
                 HStack(spacing: 16) {
                     VStack(alignment: .leading) {
-                        Text("FPS: \(Int(fps))").font(.caption)
+                        Text("Frames per second: \(Int(fps))").font(.caption)
                         Slider(value: $fps, in: 5...24)
                     }
                     VStack(alignment: .leading) {
-                        Text("Max Width: \(Int(gifWidth))px").font(.caption)
+                        Text("Width: \(Int(gifWidth))px").font(.caption)
                         Slider(value: $gifWidth, in: 240...960)
                     }
                 }
@@ -152,7 +152,7 @@ struct MediaStudioView: View {
 
         case .videoToAudio, .audioConvert:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Extracts or converts audio track cleanly to M4A (AAC).").font(.caption).foregroundStyle(.secondary)
+                Text("Saves the sound as an M4A file.").font(.caption).foregroundStyle(.secondary)
                 Button("Export M4A Audio…") {
                     guard let url = mediaURL else { return }
                     let p = NSSavePanel(); p.allowedContentTypes = [.mpeg4Audio]; p.nameFieldStringValue = "\(url.deletingPathExtension().lastPathComponent).m4a"
@@ -244,7 +244,7 @@ struct MediaStudioView: View {
 
         case .mediaMute:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Strips all audio tracks from the video without re-encoding audio.").font(.caption).foregroundStyle(.secondary)
+                Text("Saves a copy of the video without sound.").font(.caption).foregroundStyle(.secondary)
                 Button("Export Muted MP4…") {
                     guard let url = mediaURL else { return }
                     let p = NSSavePanel(); p.allowedContentTypes = [.mpeg4Movie]; p.nameFieldStringValue = "\(url.deletingPathExtension().lastPathComponent)-muted.mp4"

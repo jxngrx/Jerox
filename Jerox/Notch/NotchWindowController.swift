@@ -10,6 +10,7 @@ final class NotchWindowController {
     let state = NotchState()
     let media = NotchMediaMonitor()
     let battery = NotchBatteryMonitor()
+    private let privacy = PrivacyMonitor()
     let volume = NotchVolumeMonitor()
     let brightness = NotchBrightnessMonitor()
     let mediaKeys = NotchMediaKeyInterceptor()
@@ -23,7 +24,6 @@ final class NotchWindowController {
     private var panel: NotchPanel?
     private var hoverTimer: DispatchWorkItem?
     private var peekTimer: DispatchWorkItem?
-    private var shrinkTimer: DispatchWorkItem?
     private var focusTimer: Timer?
     private var waterTimer: Timer?
     private var eyeBreakTimer: Timer?
@@ -94,6 +94,7 @@ final class NotchWindowController {
             self?.showPeek(.batteryPeek, duration: 2.8)
         }
         battery.start(state: state)
+        privacy.start(state: state)
         volume.onVolumeChanged = { [weak self] info in
             guard let self else { return }
             self.state.hud = info
@@ -151,7 +152,6 @@ final class NotchWindowController {
         enabled = false
         hoverTimer?.cancel()
         peekTimer?.cancel()
-        shrinkTimer?.cancel()
         focusTimer?.invalidate()
         focusTimer = nil
         waterTimer?.invalidate()
@@ -168,6 +168,10 @@ final class NotchWindowController {
         if let dragMonitor { NSEvent.removeMonitor(dragMonitor) }
         if let mouseUpMonitor { NSEvent.removeMonitor(mouseUpMonitor) }
         if let swipeMonitor { NSEvent.removeMonitor(swipeMonitor) }
+        if let hitTestGlobalMonitor { NSEvent.removeMonitor(hitTestGlobalMonitor) }
+        if let hitTestLocalMonitor { NSEvent.removeMonitor(hitTestLocalMonitor) }
+        hitTestGlobalMonitor = nil
+        hitTestLocalMonitor = nil
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         if let unlockObserver { DistributedNotificationCenter.default().removeObserver(unlockObserver) }
         dragMonitor = nil
@@ -181,9 +185,8 @@ final class NotchWindowController {
     }
 
     func refreshGeometryAndTheme() {
-        state.geometry = NotchGeometry.current(for: primaryNotchScreen())
+        repositionPanel()
         state.themeVersion += 1
-        applyPanelFrame(expanded: state.mode != .closed)
         sideAIDock.syncVisibility()
         scheduleWaterReminder()
     }
@@ -247,23 +250,53 @@ final class NotchWindowController {
         }
         peekTimer?.cancel()
         hoverTimer?.cancel()
-        shrinkTimer?.cancel()
-        if let tab {
-            state.showControlsOverlay = false
-            state.activeTab = tab
-        }
+        if let tab { select(tab) }
         if mirror { state.showMirror = true }
-        applyPanelFrame(mode: .open)
         state.volumeLevel = SystemAudioControl.getVolume()
         state.isMuted = SystemAudioControl.isMuted()
         state.brightnessLevel = SystemBrightnessControl.getBrightness()
-        if state.activeTab == .calendar { calendar.refresh(dayOffset: state.selectedDayOffset) }
-        if state.activeTab == .ai { ai.refresh() }
+        if tab == nil { refreshData(for: state.activeTab) }
         panel?.ignoresMouseEvents = false
+        if state.mode != .open { prepare(state.page) }
         withAnimation(MotionTokens.open) {
             state.mode = .open
+            state.preparedPage = nil
         }
         panel?.orderFrontRegardless()
+    }
+
+    /// Every tab change goes through here: one state change, one spring.
+    func select(_ tab: NotchTab) {
+        if state.mode == .open && state.page != .tab(tab) { prepare(.tab(tab)) }
+        withAnimation(state.mode == .open ? MotionTokens.switchModule : nil) {
+            state.showControlsOverlay = false
+            state.activeTab = tab
+            state.preparedPage = nil
+        }
+        refreshData(for: tab)
+    }
+
+    func showControls(_ show: Bool) {
+        prepare(show ? .controls : .tab(state.activeTab))
+        withAnimation(MotionTokens.switchModule) {
+            state.showControlsOverlay = show
+            state.preparedPage = nil
+        }
+    }
+
+    /// Builds a page, invisible and at its final size, before anything moves. Building takes 20 to 40 ms;
+    /// done inside the spring that is a visible jump, done here it is a short wait before a smooth motion.
+    private func prepare(_ page: NotchPage) {
+        guard let view = panel?.contentView else { return }
+        state.preparedPage = page
+        view.needsLayout = true
+        view.layoutSubtreeIfNeeded()
+        CATransaction.flush()
+    }
+
+    private func refreshData(for tab: NotchTab) {
+        if tab == .calendar { calendar.refresh(dayOffset: state.selectedDayOffset) }
+        if tab == .ai { ai.refresh() }
     }
 
     func makeKeyForInput() {
@@ -273,11 +306,11 @@ final class NotchWindowController {
 
     func collapse() {
         hoverTimer?.cancel()
-        shrinkTimer?.cancel()
         state.isFileDragHovering = false
         state.showMirror = false
         withAnimation(MotionTokens.close) {
             state.mode = .closed
+            state.preparedPage = nil
         }
         updateMousePassthrough()
     }
@@ -333,6 +366,7 @@ final class NotchWindowController {
     }
 
     private func ensurePanel() {
+        installMousePassthrough()
         guard panel == nil, let model else { return }
         let root = NotchView(
             state: state,
@@ -369,10 +403,10 @@ final class NotchWindowController {
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         p.contentView = host
         panel = p
-        installMousePassthrough()
     }
 
     private func installMousePassthrough() {
+        guard hitTestGlobalMonitor == nil else { return }
         let handler: (NSEvent) -> Void = { [weak self] _ in
             self?.updateMousePassthrough()
         }
@@ -383,31 +417,31 @@ final class NotchWindowController {
         }
     }
 
-    private func updateMousePassthrough() {
+    /// Clicks reach the notch only where it draws something; everywhere else the window ignores the mouse.
+    func updateMousePassthrough() {
         guard let panel else { return }
         if state.isFileDragHovering || state.isDropTargeted || state.isAirDropTargeted {
             panel.ignoresMouseEvents = false
             return
         }
-        let loc = NSEvent.mouseLocation
-        let hit = currentVisibleRect().insetBy(dx: -8, dy: -8).contains(loc)
-        if panel.ignoresMouseEvents == hit {
-            panel.ignoresMouseEvents = !hit
+        let screen = state.geometry.screenFrame
+        let mouse = NSEvent.mouseLocation
+        let hit = state.layout.contains(CGPoint(
+            x: mouse.x - screen.midX - CGFloat(NotchPreferences.offsetX),
+            y: screen.maxY - CGFloat(NotchPreferences.offsetY) - mouse.y
+        ))
+        if panel.ignoresMouseEvents == hit { panel.ignoresMouseEvents = !hit }
+        // A window that ignores the mouse gets no "left" event, so say so here.
+        if !hit && state.isHovered {
+            state.isHovered = false
+            handleHover(false)
         }
     }
 
-    private func currentVisibleRect() -> NSRect {
-        let screen = primaryNotchScreen()
-        let frame = screen.frame
-        let size = panelSize(for: state.mode, screenWidth: frame.width)
-        let w = min(frame.width, size.width)
-        let h = size.height
-        let x = frame.midX - w / 2 + CGFloat(NotchPreferences.offsetX)
-        let y = frame.maxY - h - CGFloat(NotchPreferences.offsetY)
-        return NSRect(x: x, y: y, width: w, height: h)
-    }
-
     private func primaryNotchScreen() -> NSScreen {
+        #if JEROX_HARNESS
+        if let screen = MainActor.assumeIsolated({ NotchHarness.screen }) { return screen }
+        #endif
         if NotchPreferences.followCursorScreen {
             let loc = NSEvent.mouseLocation
             if let screen = NSScreen.screens.first(where: { $0.frame.contains(loc) }) {
@@ -419,23 +453,9 @@ final class NotchWindowController {
             ?? NSScreen.screens[0]
     }
 
-    func syncPanelFrame() {
-        // Panel frame stays fixed at max size to eliminate synchronous setFrame hitches.
-        // Only click-through hit region updates dynamically.
-        updateMousePassthrough()
-    }
-
     private func repositionPanel() {
         state.geometry = NotchGeometry.current(for: primaryNotchScreen())
         applyFixedPanelFrame()
-    }
-
-    private func applyPanelFrame(expanded: Bool) {
-        updateMousePassthrough()
-    }
-
-    private func applyPanelFrame(mode: NotchMode) {
-        updateMousePassthrough()
     }
 
     private func applyFixedPanelFrame() {
@@ -451,63 +471,11 @@ final class NotchWindowController {
         updateMousePassthrough()
     }
 
-    private func panelSize(for mode: NotchMode, screenWidth: CGFloat) -> CGSize {
-        let g = state.geometry
-        switch mode {
-        case .closed:
-            let standby = NotchStandbyMode(rawValue: UserDefaults.standard.string(forKey: "notchStandbyMode") ?? "") ?? .minimal
-            let hasWing = standby != .minimal || state.focusRunning || state.nowPlaying.isPlaying || !state.shelfItems.isEmpty || state.aiSessions.contains(where: \.isActive)
-            let extraW: CGFloat = hasWing ? 100 : 0
-            let satW: CGFloat = state.focusRunning ? 40 : 0
-            return CGSize(width: g.notchWidth + extraW + satW, height: g.notchHeight)
-        case .batteryPeek:
-            return CGSize(width: g.notchWidth + 160, height: g.notchHeight)
-        case .hudPeek:
-            if NotchPreferences.hudStyle == .compactWing {
-                return CGSize(width: g.notchWidth + 174, height: g.notchHeight)
-            }
-            return CGSize(width: max(300, g.notchWidth + 132), height: g.notchHeight + 36)
-        case .notificationPeek:
-            return CGSize(width: max(320, g.notchWidth + 186), height: g.notchHeight + 48)
-        case .open:
-            let customW = CGFloat(NotchPreferences.expandedWidth)
-            let customH = CGFloat(NotchPreferences.expandedHeight)
-            let baseW: CGFloat
-            let baseH: CGFloat
-            if state.showControlsOverlay {
-                baseW = max(customW, 560)
-                baseH = max(customH, 196)
-            } else if state.activeTab == .nook {
-                baseW = NotchPreferences.nookContentWidth(maxScreenWidth: screenWidth)
-                baseH = max(customH, 234)
-            } else if state.activeTab == .home {
-                baseW = min(max(customW, 400), 440)
-                baseH = 186
-            } else if state.activeTab == .clipboard || (state.activeTab == .shelf && state.trayListMode) {
-                baseW = min(max(customW, 400), 440)
-                baseH = 320
-            } else if state.activeTab == .typewriter {
-                baseW = max(customW, 580)
-                baseH = 264
-            } else if state.activeTab == .countdowns || state.activeTab == .more || state.activeTab == .finance {
-                baseW = max(customW, 640)
-                baseH = 232
-            } else {
-                baseW = max(customW, 680)
-                baseH = max(customH, 212)
-            }
-            let contentH = state.showMirror ? max(baseH, 224) : baseH
-            // Ensure the panel is always wide enough for the floating NotchDockBar underneath
-            // so narrow tabs (Music, Clipboard) never clip left/right dock icons.
-            let minDockW: CGFloat = 580
-            return CGSize(width: max(minDockW, baseW), height: contentH + 46)
-        }
-    }
-
     private func handleHover(_ hovering: Bool) {
         hoverTimer?.cancel()
         if hovering {
             if state.mode != .open {
+                prepare(state.page)
                 let item = DispatchWorkItem { [weak self] in
                     guard let self, self.state.isHovered else { return }
                     self.open()
@@ -516,6 +484,7 @@ final class NotchWindowController {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: item)
             }
         } else {
+            state.preparedPage = nil
             if state.isDropTargeted || state.isAirDropTargeted || state.isFileDragHovering || state.showMirror || state.isWidgetGalleryOpen { return }
             let item = DispatchWorkItem { [weak self] in
                 guard let self, !self.state.isHovered, !self.state.isDropTargeted, !self.state.isAirDropTargeted, !self.state.isWidgetGalleryOpen else { return }
@@ -535,7 +504,6 @@ final class NotchWindowController {
             return
         }
         peekTimer?.cancel()
-        shrinkTimer?.cancel()
         withAnimation(MotionTokens.compactActivity) {
             state.mode = mode
         }
@@ -619,12 +587,7 @@ final class NotchWindowController {
         let tabs = NotchTab.allCases
         guard let idx = tabs.firstIndex(of: state.activeTab) else { return }
         let next = (idx + delta + tabs.count) % tabs.count
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
-            state.showControlsOverlay = false
-            state.activeTab = tabs[next]
-            if tabs[next] == .calendar { calendar.refresh(dayOffset: state.selectedDayOffset) }
-            if tabs[next] == .ai { ai.refresh() }
-        }
+        select(tabs[next])
         NotchSharePicker.performHaptic()
     }
 
@@ -710,3 +673,21 @@ final class NotchWindowController {
         }
     }
 }
+
+#if JEROX_HARNESS
+extension NotchWindowController {
+    var harnessPanel: NSPanel? { panel }
+
+    /// Shows the panel without starting any monitor, timer or shortcut.
+    func startPanelOnly(model: AppModel) {
+        self.model = model
+        enabled = true
+        ensurePanel()
+        repositionPanel()
+        panel?.orderFrontRegardless()
+    }
+
+    /// Same as a two-finger swipe to that tab.
+    func harnessSelect(_ tab: NotchTab) { select(tab) }
+}
+#endif

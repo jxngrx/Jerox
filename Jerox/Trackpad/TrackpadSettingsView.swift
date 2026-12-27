@@ -17,9 +17,9 @@ struct TrackpadSettingsView: View {
             VStack(spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Trackpad Control Panel")
-                            .font(.system(size: 13.5, weight: .semibold))
-                        Text("Hold the trigger key and touch any glowing edge or top slot.")
+                        Text("Trackpad controls")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("Hold the key below, then touch an edge or a spot along the top.")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -33,8 +33,8 @@ struct TrackpadSettingsView: View {
                 Divider().opacity(0.25)
 
                 HStack {
-                    Text("Trigger key")
-                        .font(.system(size: 12.5))
+                    Text("Key to hold")
+                        .font(.system(size: 13))
                     Spacer()
                     Picker("", selection: $service.config.triggerKey) {
                         ForEach(TrackpadTriggerKey.allCases) { key in
@@ -46,8 +46,8 @@ struct TrackpadSettingsView: View {
                 }
 
                 HStack {
-                    Text("Edge zone width")
-                        .font(.system(size: 12.5))
+                    Text("Edge width")
+                        .font(.system(size: 13))
                     Spacer()
                     Slider(value: $service.config.edgeThickness, in: 0.10...0.26)
                         .frame(width: 140)
@@ -58,8 +58,8 @@ struct TrackpadSettingsView: View {
                 }
 
                 HStack {
-                    Text("Show live Notch HUD feedback")
-                        .font(.system(size: 12.5))
+                    Text("Show changes in the notch")
+                        .font(.system(size: 13))
                     Spacer()
                     Toggle("", isOn: $service.config.showLiveFeedback)
                         .labelsHidden()
@@ -68,8 +68,7 @@ struct TrackpadSettingsView: View {
                 }
             }
             .padding(14)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.7))
+            .glassCard(radius: 12, padded: false)
 
             // Interactive Visual Trackpad Diagram
             trackpadDiagram
@@ -85,14 +84,14 @@ struct TrackpadSettingsView: View {
                         .frame(width: 7, height: 7)
                     Text(
                         !service.isFrameworkAvailable
-                        ? "MultitouchSupport unavailable on this Mac"
-                        : (service.isTriggerHeld ? "Trigger active (\(service.config.triggerKey.rawValue))" : "Hold \(service.config.triggerKey.rawValue) to test live")
+                        ? "Trackpad controls do not work on this Mac"
+                        : (service.isTriggerHeld ? "Key held" : "Hold \(service.config.triggerKey.rawValue) to try it")
                     )
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Reset to Defaults") {
+                Button("Reset") {
                     service.resetToDefaults()
                     NotchSharePicker.performHaptic()
                 }
@@ -139,7 +138,7 @@ struct TrackpadSettingsView: View {
                                     Image(systemName: zone.action.symbol)
                                         .font(.system(size: 12, weight: .semibold))
                                     Text(zone.label)
-                                        .font(.system(size: 9, weight: .medium))
+                                        .font(.system(size: 10, weight: .medium))
                                         .lineLimit(1)
                                 }
                                 .foregroundStyle(zone.isEnabled ? .white.opacity(0.92) : .white.opacity(0.32))
@@ -327,7 +326,6 @@ struct TrackpadSettingsView: View {
                 .controlSize(.small)
         }
         .padding(12)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.7))
+        .glassCard(radius: 12, padded: false)
     }
 }

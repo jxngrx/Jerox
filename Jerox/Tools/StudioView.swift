@@ -67,8 +67,8 @@ struct StudioView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Jerox Studio")
                         .font(.system(size: 14, weight: .bold))
-                    Text("\(ToolCatalog.all.count) Offline Tools")
-                        .font(.system(size: 10.5))
+                    Text("\(ToolCatalog.all.count) tools")
+                        .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -86,7 +86,7 @@ struct StudioView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").font(.system(size: 11.5)).foregroundStyle(.secondary)
-                    Text("Find any tool…").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("Find a tool").font(.system(size: 12)).foregroundStyle(.secondary)
                     Spacer()
                     KeyCap(text: "⌘K")
                 }
@@ -202,11 +202,10 @@ struct StudioView: View {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Every tool, one native Mac studio.")
-                            .font(.system(size: 28, weight: .bold))
-                            .tracking(-0.7)
-                        Text("Images, PDFs, Media, OCR, Text, Dev, Crypto, Color & Files — fast, local, private.")
-                            .font(.system(size: 13.5))
+                        Text("What do you want to work on?")
+                            .font(.system(size: 22, weight: .semibold))
+                        Text("Drop a file to open the right tool, or pick a group.")
+                            .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -214,21 +213,20 @@ struct StudioView: View {
                         KeepAwakeService.shared.toggle()
                     } label: {
                         Label(
-                            KeepAwakeService.shared.isActive ? "Awake ON" : "Keep Awake",
+                            KeepAwakeService.shared.isActive ? "Mac stays awake" : "Keep Mac awake",
                             systemImage: "cup.and.saucer.fill"
                         )
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .font(.system(size: 12, weight: .medium))
                     }
-                    .buttonStyle(.plain)
-                    .glassPill(tint: KeepAwakeService.shared.isActive ? .green : nil)
+                    .buttonStyle(.bordered)
+                    .tint(KeepAwakeService.shared.isActive ? .green : nil)
                 }
 
                 // Universal Smart Drop Zone
                 StudioDropZone(
-                    title: "Universal Smart Drop Zone",
-                    subtitle: "Drop any image, PDF, video, audio, code, or folder — Jerox routes it straight to the right studio.",
-                    symbol: "sparkles.rectangle.stack.fill",
+                    title: "Drop files here",
+                    subtitle: "Images, PDFs, video, audio, text or folders",
+                    symbol: "arrow.down.doc.fill",
                     accent: JeroxInk.accent
                 ) { urls in
                     let target = ToolCatalog.suggestedCategory(for: urls)
@@ -241,16 +239,16 @@ struct StudioView: View {
 
                 // Quick live actions
                 HStack(spacing: 10) {
-                    quickActionCard("Clipboard", subtitle: "⌃⌥⌘V", symbol: "doc.on.clipboard.fill", color: .blue) {
+                    quickActionCard("Clipboard", subtitle: hotkey("show", ShortcutDefaults.showCode, ShortcutDefaults.showMods), symbol: "doc.on.clipboard.fill", color: .blue) {
                         AppDelegate.shared?.toggle(anchor: .cursor)
                     }
-                    quickActionCard("Read Screen", subtitle: "⌃⌥⌘T", symbol: "text.viewfinder", color: .cyan) {
+                    quickActionCard("Read screen", subtitle: hotkey("read", ShortcutDefaults.readCode, ShortcutDefaults.readMods), symbol: "text.viewfinder", color: .cyan) {
                         AppDelegate.shared?.readScreen()
                     }
-                    quickActionCard("Dictate", subtitle: "⌃⌥⌘D", symbol: "waveform", color: .purple) {
+                    quickActionCard("Dictate", subtitle: hotkey("dictate", ShortcutDefaults.dictateCode, ShortcutDefaults.dictateMods), symbol: "waveform", color: .purple) {
                         AppDelegate.shared?.toggleDictation()
                     }
-                    quickActionCard("Eyedropper", subtitle: "Pick pixel", symbol: "eyedropper.halffull", color: .orange) {
+                    quickActionCard("Pick a color", subtitle: "Anywhere on screen", symbol: "eyedropper.halffull", color: .orange) {
                         ScreenQREngine.pickScreenColor { c in
                             guard let c else { return }
                             let s = c.usingColorSpace(.sRGB) ?? c
@@ -262,10 +260,9 @@ struct StudioView: View {
                 }
 
                 // Bento grid of all studios
-                Text("ALL STUDIOS")
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(.secondary)
+                Text("All tools")
+                    .font(.system(size: 13, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 225), spacing: 14)], spacing: 14) {
                     ForEach(ToolCategory.allCases.filter { $0 != .home }) { cat in
@@ -280,20 +277,18 @@ struct StudioView: View {
                                     CategoryBadge(symbol: cat.symbol, color: cat.color, size: 34)
                                     Spacer()
                                     Text("\(ToolCatalog.tools(in: cat).count) tools")
-                                        .font(.system(size: 10.5, weight: .semibold))
-                                        .foregroundStyle(cat.color)
-                                        .padding(.horizontal, 8).padding(.vertical, 3)
-                                        .background(cat.color.opacity(0.12), in: Capsule())
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(.secondary)
                                 }
-                                Text(cat.title)
+                                Text(cat.shortTitle)
                                     .font(.system(size: 15, weight: .semibold))
                                 Text(cat.subtitle)
-                                    .font(.system(size: 11.5))
+                                    .font(.system(size: 12))
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
-                            .frame(maxWidth: .infinity, minHeight: 122, alignment: .topLeading)
+                            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
                             .glassCard(radius: 18)
                         }
                         .buttonStyle(.plain)
@@ -304,13 +299,22 @@ struct StudioView: View {
         }
     }
 
+    /// The shortcut the user has set, not the factory one.
+    private func hotkey(_ name: String, _ code: Int, _ mods: Int) -> String {
+        let saved = UserDefaults.standard
+        return shortcutParts(
+            code: saved.object(forKey: "hotkey.\(name).code") as? Int ?? code,
+            mods: saved.object(forKey: "hotkey.\(name).mods") as? Int ?? mods
+        ).joined()
+    }
+
     private func quickActionCard(_ title: String, subtitle: String, symbol: String, color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 CategoryBadge(symbol: symbol, color: color, size: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 12.5, weight: .semibold))
-                    Text(subtitle).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    Text(subtitle).font(.system(size: 11)).lineLimit(1).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
@@ -329,13 +333,18 @@ struct StudioView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search \(ToolCatalog.all.count) tools (e.g. pdf, gif, jwt, crop, qr)…", text: $paletteQuery)
+                    TextField("Search tools, for example pdf or crop", text: $paletteQuery)
                         .textFieldStyle(.plain)
                         .font(.system(size: 15))
                     KeyCap(text: "Esc")
                 }
                 .padding(16)
                 Divider()
+                if matches.isEmpty {
+                    Text("No tool matches “\(paletteQuery)”.")
+                        .font(.system(size: 13)).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity).padding(.vertical, 28)
+                }
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         ForEach(matches) { tool in
@@ -379,7 +388,7 @@ struct DropShelfView: View {
         VStack(spacing: 10) {
             HStack {
                 Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(JeroxInk.accent)
-                Text("Drop Shelf").font(.system(size: 13, weight: .semibold))
+                Text("Shelf").font(.system(size: 13, weight: .semibold))
                 Spacer()
                 if !state.shelfItems.isEmpty {
                     Button("Clear") { state.shelfItems.removeAll() }.buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
@@ -389,7 +398,7 @@ struct DropShelfView: View {
                 }.buttonStyle(.plain)
             }
             if state.shelfItems.isEmpty {
-                Text("Drag files here to hold across apps & Spaces.")
+                Text("Drop files here to keep them close while you switch apps.")
                     .font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

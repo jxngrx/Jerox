@@ -250,6 +250,10 @@ struct PortEntry: Identifiable {
 }
 
 func listListeningPorts() -> [PortEntry] {
+    #if JEROX_HARNESS
+    return [PortEntry(id: "1", command: "example-server", pid: "101", address: "127.0.0.1", port: "3000"),
+            PortEntry(id: "2", command: "example-database", pid: "102", address: "127.0.0.1", port: "5432")]
+    #else
     let proc = Process()
     proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
     proc.arguments = ["-iTCP", "-sTCP:LISTEN", "-n", "-P"]
@@ -272,4 +276,5 @@ func listListeningPorts() -> [PortEntry] {
         entries.append(PortEntry(id: key, command: cols[0], pid: cols[1], address: name, port: port))
     }
     return entries.sorted { (Int($0.port) ?? 0) < (Int($1.port) ?? 0) }
+    #endif
 }

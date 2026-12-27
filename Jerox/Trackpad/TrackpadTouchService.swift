@@ -290,7 +290,7 @@ final class TrackpadTouchService {
             guard let notch = AppDelegate.shared?.notch else { return }
             let dur = notch.state.nowPlaying.duration
             if dur > 1 {
-                let base = trackedSeekSeconds ?? notch.state.nowPlaying.position
+                let base = trackedSeekSeconds ?? notch.state.playbackPosition
                 let next = max(0, min(dur, base + delta * min(dur, 90.0)))
                 trackedSeekSeconds = next
                 notch.media.seek(to: next)

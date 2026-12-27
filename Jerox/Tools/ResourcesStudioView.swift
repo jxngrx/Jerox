@@ -13,8 +13,8 @@ struct ResourcesStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Resources & Cheat Sheets",
-                    subtitle: "Offline developer references & reusable snippet templates with {{date}} / {{uuid}} / {{clipboard}}.",
+                    title: "Resources",
+                    subtitle: "Reference sheets and your saved snippets.",
                     symbol: ToolCategory.resources.symbol,
                     color: ToolCategory.resources.color
                 )
@@ -78,7 +78,7 @@ struct ResourcesStudioView: View {
     private var snippetsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("New Snippet / Template").font(.headline)
+                Text("New snippet").font(.headline)
                 HStack {
                     TextField("Title", text: $newTitle).textFieldStyle(.roundedBorder)
                     TextField("Tags (comma separated)", text: $newTags).textFieldStyle(.roundedBorder)

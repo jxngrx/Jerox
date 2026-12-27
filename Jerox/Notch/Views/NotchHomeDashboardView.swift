@@ -67,8 +67,8 @@ struct NotchHomeDashboardView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                     }
                     if !anyVisible {
-                        Text("Enable widgets in Widget Gallery")
-                            .font(.system(size: 11.5))
+                        Text("No widgets on. Choose some in the widget gallery.")
+                            .font(.system(size: NotchStyle.body))
                             .foregroundStyle(.white.opacity(0.45))
                     }
                 }
@@ -84,7 +84,7 @@ struct NotchHomeDashboardView: View {
     private var pinnedAppsStrip: some View {
         HStack(spacing: 6) {
             Image(systemName: "square.grid.2x2.fill")
-                .font(.system(size: 9.5, weight: .semibold))
+                .font(.system(size: NotchStyle.caption, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.42))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -131,13 +131,13 @@ struct NotchHomeDashboardView: View {
                 }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 9.5, weight: .bold))
+                    .font(.system(size: NotchStyle.caption, weight: .bold))
                     .foregroundStyle(.white.opacity(0.72))
                     .frame(width: 22, height: 22)
                     .background(Color.white.opacity(0.09), in: Circle())
             }
             .buttonStyle(.plain)
-            .help("Pin App")
+            .help("Pin an app")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -148,8 +148,9 @@ struct NotchHomeDashboardView: View {
 
     private var systemMonitorGroup: some View {
         let style = NotchPreferences.nookStatsStyle
-        let ramPct = (state.telemetry.memoryUsedGB / max(1, state.telemetry.memoryTotalGB)) * 100.0
-        let diskPct = (state.telemetry.diskUsedGB / max(1, state.telemetry.diskTotalGB)) * 100.0
+        func text(_ v: Double?) -> String { v.map { "\(Int($0.rounded()))%" } ?? "—" }
+        let ram = state.telemetry.memory, disk = state.telemetry.disk
+        let ramPct = ram ?? 0, diskPct = disk ?? 0
         let batPct = Double(state.battery.percent)
         let red = Color(red: 0.98, green: 0.34, blue: 0.28)
         let green = Color(red: 0.28, green: 0.86, blue: 0.44)
@@ -157,7 +158,7 @@ struct NotchHomeDashboardView: View {
         return HStack(spacing: 8) {
             if NotchPreferences.nookStatsShowCPU {
                 if style == .ring {
-                    miniRingWidget(value: state.telemetry.cpuPercent, label: "CPU", icon: "cpu", tint: green)
+                    miniRingWidget(value: state.telemetry.cpu ?? 0, valueText: text(state.telemetry.cpu), label: "CPU", icon: "cpu", tint: green)
                         .frame(width: 70)
                 } else {
                     cpuSparklineCard.frame(width: 70)
@@ -166,9 +167,9 @@ struct NotchHomeDashboardView: View {
             if NotchPreferences.nookStatsShowBattery {
                 if style == .ring {
                     miniRingWidget(
-                        value: state.battery.hasBattery ? batPct : 100,
-                        valueText: state.battery.hasBattery ? "\(state.battery.percent)%" : "AC",
-                        label: "BAT",
+                        value: state.battery.hasBattery ? batPct : 0,
+                        valueText: state.battery.hasBattery ? "\(state.battery.percent)%" : "—",
+                        label: "Battery",
                         icon: state.battery.isPluggedIn ? "battery.100.bolt" : "battery.75",
                         tint: amber
                     )
@@ -179,30 +180,30 @@ struct NotchHomeDashboardView: View {
             }
             if NotchPreferences.nookStatsShowStorage {
                 if style == .ring {
-                    miniRingWidget(value: diskPct, label: "DISK", icon: "internaldrive", tint: .orange)
+                    miniRingWidget(value: diskPct, valueText: text(disk), label: "Disk", icon: "internaldrive", tint: .orange)
                         .frame(width: 70)
                 } else {
                     levelBarCard(
                         icon: "internaldrive",
-                        percentText: "\(Int(diskPct.rounded()))%",
+                        percentText: text(disk),
                         fraction: diskPct / 100.0,
                         color: .orange,
-                        subtext: String(format: "%.0fG free", max(0, state.telemetry.diskFreeGB))
+                        subtext: disk == nil ? nil : String(format: "%.0f GB free", state.telemetry.diskFreeGB)
                     )
                     .frame(width: 70)
                 }
             }
             if NotchPreferences.nookStatsShowRAM {
                 if style == .ring {
-                    miniRingWidget(value: ramPct, label: "RAM", icon: "memorychip", tint: red)
+                    miniRingWidget(value: ramPct, valueText: text(ram), label: "Memory", icon: "memorychip", tint: red)
                         .frame(width: 70)
                 } else {
                     levelBarCard(
                         icon: "memorychip",
-                        percentText: "\(Int(ramPct.rounded()))%",
+                        percentText: text(ram),
                         fraction: ramPct / 100.0,
                         color: red,
-                        subtext: String(format: "%.0fG", max(0, state.telemetry.memoryUsedGB))
+                        subtext: ram == nil ? nil : String(format: "%.0f GB", state.telemetry.memoryUsedGB)
                     )
                     .frame(width: 70)
                 }
@@ -218,11 +219,11 @@ struct NotchHomeDashboardView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: icon)
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: NotchStyle.caption, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Spacer()
                 Text(percentText)
-                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: NotchStyle.body, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(color)
             }
             Spacer(minLength: 0)
@@ -238,7 +239,7 @@ struct NotchHomeDashboardView: View {
                         }
                     if let subtext {
                         Text(subtext)
-                            .font(.system(size: 8, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.system(size: NotchStyle.caption, weight: .semibold, design: .rounded).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.75))
                             .padding(.bottom, 3)
                     }
@@ -262,13 +263,13 @@ struct NotchHomeDashboardView: View {
                     .stroke(tint, style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text(valueText ?? "\(Int(value.rounded()))%")
-                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: NotchStyle.caption, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
             }
             .frame(width: 42, height: 42)
             HStack(spacing: 2.5) {
-                Image(systemName: icon).font(.system(size: 7.5)).foregroundStyle(tint)
-                Text(label).font(.system(size: 8.5, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+                Image(systemName: icon).font(.system(size: NotchStyle.caption)).foregroundStyle(tint)
+                Text(label).font(.system(size: NotchStyle.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
             }
         }
         .padding(6)
@@ -281,14 +282,14 @@ struct NotchHomeDashboardView: View {
         let spd = state.telemetry.netSpeedKBs
         let text = spd >= 1024 ? String(format: "%.1fM/s", spd / 1024.0) : String(format: "%.0fK/s", max(0, spd))
         return VStack(spacing: 4) {
-            Image(systemName: state.telemetry.netConnected ? (state.telemetry.netName == "Wi-Fi" ? "wifi" : "network") : "wifi.slash")
+            Image(systemName: state.telemetry.netSymbol)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(state.telemetry.netConnected ? .green : .orange)
-            Text(state.telemetry.netName)
-                .font(.system(size: 10.5, weight: .bold))
+            Text(state.telemetry.netName.isEmpty ? "—" : state.telemetry.netName)
+                .font(.system(size: NotchStyle.body, weight: .bold))
                 .foregroundStyle(.white)
             Text(text)
-                .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
+                .font(.system(size: NotchStyle.caption, weight: .medium, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.55))
         }
         .padding(8)
@@ -302,23 +303,23 @@ struct NotchHomeDashboardView: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(Date().formatted(.dateTime.weekday(.abbreviated)).uppercased())
-                    .font(.system(size: 8.5, weight: .bold))
+                    .font(.system(size: NotchStyle.caption, weight: .bold))
                     .foregroundStyle(Color(red: 0.98, green: 0.42, blue: 0.38))
                 Text(Date().formatted(.dateTime.day()))
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(.system(size: NotchStyle.caption, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
             }
             if let next {
                 Text(next.title)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: NotchStyle.body, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(2)
                 Text(next.isAllDay ? "All day" : next.startDate.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: 9))
+                    .font(.system(size: NotchStyle.caption))
                     .foregroundStyle(.white.opacity(0.5))
             } else {
                 Text("Clear day")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: NotchStyle.body))
                     .foregroundStyle(.white.opacity(0.45))
             }
             Spacer(minLength: 0)
@@ -342,7 +343,7 @@ struct NotchHomeDashboardView: View {
             VStack(spacing: 5) {
                 Text("💧").font(.system(size: 18))
                 Text("\(waterCups)/8")
-                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: NotchStyle.body, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(cyan)
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -350,7 +351,7 @@ struct NotchHomeDashboardView: View {
                         Capsule().fill(cyan).frame(width: max(4, g.size.width * frac))
                     }
                 }.frame(height: 4)
-                Text("+1 cup").font(.system(size: 8.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                Text("+1 cup").font(.system(size: NotchStyle.caption, weight: .medium)).foregroundStyle(.white.opacity(0.5))
             }
             .padding(9)
             .frame(maxWidth: .infinity, maxHeight: 84)
@@ -371,10 +372,10 @@ struct NotchHomeDashboardView: View {
             VStack(spacing: 5) {
                 Text(plantWatered ? "🌿" : "🪴").font(.system(size: 18))
                 Text(plantWatered ? "Done" : "Dry")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .font(.system(size: NotchStyle.body, weight: .bold, design: .rounded))
                     .foregroundStyle(plantWatered ? green : .orange)
                 Text(plantWatered ? "Watered" : "Water me")
-                    .font(.system(size: 8.5, weight: .medium))
+                    .font(.system(size: NotchStyle.caption, weight: .medium))
                     .foregroundStyle(.white.opacity(0.52))
             }
             .padding(9)
@@ -396,9 +397,9 @@ struct NotchHomeDashboardView: View {
             VStack(spacing: 5) {
                 Text(active ? "☕️" : "🌙").font(.system(size: 18))
                 Text(active ? "Awake" : "Sleep")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .font(.system(size: NotchStyle.body, weight: .bold, design: .rounded))
                     .foregroundStyle(active ? amber : .white.opacity(0.7))
-                Text("Mac").font(.system(size: 8.5, weight: .medium)).foregroundStyle(.white.opacity(0.48))
+                Text("Mac").font(.system(size: NotchStyle.caption, weight: .medium)).foregroundStyle(.white.opacity(0.48))
             }
             .padding(9)
             .frame(maxWidth: .infinity, maxHeight: 84)
@@ -413,13 +414,13 @@ struct NotchHomeDashboardView: View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             VStack(spacing: 3) {
                 Text(ctx.date.formatted(.dateTime.weekday(.abbreviated)).uppercased())
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: NotchStyle.caption, weight: .bold))
                     .foregroundStyle(Color(red: 0.98, green: 0.42, blue: 0.38))
                 Text(ctx.date.formatted(.dateTime.hour().minute()))
                     .font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
                 Text(ctx.date.formatted(.dateTime.day().month(.abbreviated)))
-                    .font(.system(size: 9.5, weight: .medium))
+                    .font(.system(size: NotchStyle.caption, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
             }
             .padding(8)
@@ -432,10 +433,10 @@ struct NotchHomeDashboardView: View {
     private var quickNoteCard: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("NOTE")
-                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                .font(.system(size: NotchStyle.caption, weight: .bold, design: .monospaced))
                 .foregroundStyle(.yellow.opacity(0.8))
             TextEditor(text: $quickNote)
-                .font(.system(size: 10.5))
+                .font(.system(size: NotchStyle.body))
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)
                 .foregroundStyle(.white.opacity(0.9))
@@ -492,36 +493,36 @@ struct NotchHomeDashboardView: View {
             .help("Click to switch to playing app")
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(state.nowPlaying.hasTrack ? state.nowPlaying.title : "Ready")
-                    .font(.system(size: 12, weight: .semibold))
+                Text(state.nowPlaying.hasTrack ? state.nowPlaying.title : "Nothing playing")
+                    .font(.system(size: NotchStyle.body, weight: .semibold))
                     .lineLimit(1)
-                Text(state.nowPlaying.hasTrack ? (state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist) : "No audio")
-                    .font(.system(size: 10.5))
+                Text(state.nowPlaying.hasTrack ? (state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist) : "Music shows here")
+                    .font(.system(size: NotchStyle.body))
                     .foregroundStyle(.white.opacity(0.58))
                     .lineLimit(1)
                 if state.nowPlaying.hasTrack {
                     Text(state.nowPlaying.source)
-                        .font(.system(size: 9))
+                        .font(.system(size: NotchStyle.caption))
                         .foregroundStyle(.white.opacity(0.38))
                         .lineLimit(1)
                 }
 
                 HStack(spacing: 12) {
                     Button { media.previousTrack() } label: {
-                        Image(systemName: "backward.fill").font(.system(size: 10.5))
+                        Image(systemName: "backward.fill").font(.system(size: NotchStyle.body))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.white.opacity(0.82))
 
                     Button { media.playPause() } label: {
                         Image(systemName: state.nowPlaying.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 12.5, weight: .bold))
+                            .font(.system(size: NotchStyle.title, weight: .bold))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.white)
 
                     Button { media.nextTrack() } label: {
-                        Image(systemName: "forward.fill").font(.system(size: 10.5))
+                        Image(systemName: "forward.fill").font(.system(size: NotchStyle.body))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.white.opacity(0.82))
@@ -536,15 +537,15 @@ struct NotchHomeDashboardView: View {
     // MARK: - 2. Sparkline Cards
 
     private var cpuSparklineCard: some View {
-        let pct = Int(state.telemetry.cpuPercent.rounded())
+        let pct = state.telemetry.cpu.map { "\(Int($0.rounded()))%" } ?? "—"
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: "cpu")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: NotchStyle.caption, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Spacer()
-                Text("\(pct)%")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded).monospacedDigit())
+                Text(pct)
+                    .font(.system(size: NotchStyle.body, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(mint)
             }
             Spacer(minLength: 0)
@@ -558,15 +559,15 @@ struct NotchHomeDashboardView: View {
     }
 
     private var batteryLevelCard: some View {
-        let frac = min(1, max(0, Double(state.battery.percent) / 100.0))
+        let frac = state.battery.hasBattery ? min(1, max(0, Double(state.battery.percent) / 100.0)) : 0
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: state.battery.isPluggedIn ? "battery.100.bolt" : "battery.75")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: NotchStyle.caption, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Spacer()
-                Text(state.battery.hasBattery ? "\(state.battery.percent)%" : "AC")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded).monospacedDigit())
+                Text(state.battery.hasBattery ? "\(state.battery.percent)%" : "—")
+                    .font(.system(size: NotchStyle.body, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(amber)
             }
             Spacer(minLength: 0)
@@ -606,8 +607,8 @@ struct NotchHomeDashboardView: View {
                 let mins = NotchPreferences.focusMinutesToday
                 let streak = NotchPreferences.focusStreakDays
                 if mins > 0 || streak > 0 {
-                    Text("🔥\(streak)d·\(mins)m")
-                        .font(.system(size: 8.5, weight: .bold, design: .rounded).monospacedDigit())
+                    Text("\(mins)m today")
+                        .font(.system(size: NotchStyle.caption, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(amber.opacity(0.9))
                         .padding(.leading, 2)
                 }
@@ -656,8 +657,8 @@ struct NotchHomeDashboardView: View {
                         onToggleFocus(state.focusSelectedMinutes)
                     }
                 } label: {
-                    Text(state.focusRunning ? "Stop" : "Start Timer")
-                        .font(.system(size: 10.5, weight: .semibold))
+                    Text(state.focusRunning ? "Stop" : "Start")
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(state.focusRunning ? .white : amber)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
@@ -672,7 +673,7 @@ struct NotchHomeDashboardView: View {
                     state.focusSoundMuted.toggle()
                 } label: {
                     Image(systemName: state.focusSoundMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.system(size: 9.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.caption, weight: .semibold))
                         .foregroundStyle(amber.opacity(state.focusSoundMuted ? 0.45 : 0.9))
                         .frame(width: 24, height: 24)
                         .background(amber.opacity(0.14), in: Circle())
@@ -682,7 +683,7 @@ struct NotchHomeDashboardView: View {
                 Spacer(minLength: 2)
 
                 Text(formatClock(Double(state.focusRunning ? state.focusRemaining : state.focusSelectedMinutes * 60)))
-                    .font(.system(size: 13.5, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: NotchStyle.title, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(amber)
             }
         }
@@ -690,11 +691,11 @@ struct NotchHomeDashboardView: View {
 
     private func dialModePill(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button {
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) { action() }
+            withAnimation(MotionTokens.switchModule) { action() }
             NotchSharePicker.performHaptic()
         } label: {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: NotchStyle.caption, weight: .semibold))
                 .foregroundStyle(selected ? amber : .white.opacity(0.55))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
@@ -709,11 +710,11 @@ struct NotchHomeDashboardView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("To-dos")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: NotchStyle.caption, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Spacer()
                 Text("\(state.todos.filter { !$0.isDone }.count)")
-                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: NotchStyle.caption, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.55))
             }
 
@@ -725,13 +726,13 @@ struct NotchHomeDashboardView: View {
                                 toggleTodo(item.id)
                             } label: {
                                 Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 11.5))
+                                    .font(.system(size: NotchStyle.body))
                                     .foregroundStyle(item.isDone ? amber : amber.opacity(0.8))
                             }
                             .buttonStyle(.plain)
 
                             Text(item.title)
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: NotchStyle.body, weight: .medium))
                                 .foregroundStyle(.white.opacity(item.isDone ? 0.35 : 0.88))
                                 .strikethrough(item.isDone)
                                 .lineLimit(1)
@@ -742,7 +743,7 @@ struct NotchHomeDashboardView: View {
                                 deleteTodo(item.id)
                             } label: {
                                 Image(systemName: "xmark")
-                                    .font(.system(size: 8.5, weight: .bold))
+                                    .font(.system(size: NotchStyle.caption, weight: .bold))
                                     .foregroundStyle(.white.opacity(0.32))
                             }
                             .buttonStyle(.plain)
@@ -756,12 +757,12 @@ struct NotchHomeDashboardView: View {
                 HStack(spacing: 4) {
                     TextField("New task…", text: $newTaskTitle)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: NotchStyle.body))
                         .focused($taskFieldFocused)
                         .onSubmit(commitTask)
                     Button("Add", action: commitTask)
                         .buttonStyle(.plain)
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.system(size: NotchStyle.caption, weight: .bold))
                         .foregroundStyle(amber)
                 }
                 .padding(.horizontal, 8)
@@ -774,7 +775,7 @@ struct NotchHomeDashboardView: View {
                     taskFieldFocused = true
                 } label: {
                     Label("Add a task", systemImage: "plus")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: NotchStyle.caption, weight: .semibold))
                         .foregroundStyle(amber)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4.5)

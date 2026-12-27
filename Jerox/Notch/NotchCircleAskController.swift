@@ -14,7 +14,7 @@ private final class CircleAskKeyPanel: NSPanel {
 /// - Hold Control + Option (⌃⌥) anywhere to draw a glowing freehand circle on screen.
 /// - Release ⌃⌥ to finalize the circled crop (privacy spotlight), capture ONLY that crop,
 ///   run Vision OCR, and immediately open a clean tabless Notch notification card.
-/// - Auto-listens with on-device Speech Recognition (2-second silence timer auto-sends).
+/// - Listens by itself only when microphone and speech access were already granted (2 s of silence sends).
 /// - Also lets you type or edit the question directly in the pill and click Ask.
 /// - Expands vertically for longer answers and reads the answer aloud via AVSpeechSynthesizer.
 @MainActor
@@ -29,6 +29,12 @@ final class NotchCircleAskController {
     private var shortcutActive = false
     private var latestLassoRect: CGRect?
     private var activeScreen: NSScreen?
+
+    #if JEROX_HARNESS
+    private var harnessCards = 0
+    private var harnessCrop: CGRect?
+    private var harnessSession: CircleAskSession?
+    #endif
 
     private init() {}
 
@@ -68,6 +74,7 @@ final class NotchCircleAskController {
         latestLassoRect = nil
         activeScreen = screen
         answerPanel?.orderOut(nil)
+        answerPanel?.contentView = nil   // ends its microphone and voice
         answerPanel = nil
         AppDelegate.shared?.notch.collapse()
 
@@ -120,26 +127,36 @@ final class NotchCircleAskController {
     }
 
     private func finishLasso(viewRect: CGRect, on screen: NSScreen) {
+        // Letting go of the mouse and then the keys reports the same circle twice; the first one closes the overlay.
+        guard overlayPanel != nil else { return }
         guard viewRect.width >= 16, viewRect.height >= 16 else {
             cancel()
             return
         }
-        let cropRect = NSRect(
-            x: viewRect.minX,
-            y: screen.frame.height - viewRect.maxY,
-            width: viewRect.width,
-            height: viewRect.height
-        )
+        let cropRect = globalRect(fromTopLeft: viewRect, on: screen.frame)
         if let m = escMonitor { NSEvent.removeMonitor(m); escMonitor = nil }
         overlayPanel?.orderOut(nil)
         overlayPanel = nil
         latestLassoRect = nil
 
-        Task { @MainActor in
+        // The card opens at once, ready for typing. The picture and its text follow.
+        let session = CircleAskSession()
+        session.reading = Task { @MainActor in
+            #if JEROX_HARNESS
+            let image = harnessImage(screen, crop: cropRect)
+            #else
             let image = await AppDelegate.shared?.screenImage(screen, crop: cropRect)
-            let ocrText = image.map { Self.recognizeText(in: $0) } ?? ""
-            self.showAnswerPill(thumbnail: image, ocrText: ocrText, on: screen)
+            #endif
+            guard let image else {
+                session.context = .noPicture
+                return ""
+            }
+            session.thumbnail = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+            let text = await Task.detached(priority: .userInitiated) { Self.recognizeText(in: image) }.value
+            session.context = text.isEmpty ? .noText : .ready
+            return text
         }
+        showCard(session, on: screen)
     }
 
     private nonisolated static func recognizeText(in cgImage: CGImage) -> String {
@@ -153,7 +170,11 @@ final class NotchCircleAskController {
             .joined(separator: "\n")
     }
 
-    private func showAnswerPill(thumbnail: CGImage?, ocrText: String, on screen: NSScreen) {
+    private func showCard(_ session: CircleAskSession, on screen: NSScreen) {
+        #if JEROX_HARNESS
+        harnessCards += 1
+        harnessSession = session
+        #endif
         answerPanel?.orderOut(nil)
         let w: CGFloat = 490
         let h: CGFloat = 240
@@ -172,17 +193,14 @@ final class NotchCircleAskController {
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = false
-        p.ignoresMouseEvents = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        let root = CircleAskPillView(
-            thumbnail: thumbnail.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) },
-            ocrText: ocrText,
-            onDismiss: { [weak self] in
-                self?.answerPanel?.orderOut(nil)
-                self?.answerPanel = nil
-            }
-        )
+        let root = CircleAskCard(session: session) { [weak self] in
+            session.close()
+            guard let self, self.answerPanel === p else { return }
+            p.orderOut(nil)
+            self.answerPanel = nil
+        }
         p.contentView = NSHostingView(rootView: root)
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
@@ -253,6 +271,10 @@ private struct CircleLassoOverlayView: View {
         .gesture(
             DragGesture(minimumDistance: 2)
                 .onChanged { value in
+                    if spotlight != nil {   // a second circle replaces the first
+                        spotlight = nil
+                        points = []
+                    }
                     if points.isEmpty { points.append(value.startLocation) }
                     points.append(value.location)
                     if points.count >= 3 {
@@ -263,7 +285,7 @@ private struct CircleLassoOverlayView: View {
                     guard points.count >= 3 else { onCancel(); return }
                     let rect = boundingRect(for: points)
                     onRectChanged(rect)
-                    withAnimation(.spring(response: 0.22, dampingFraction: 0.82)) {
+                    withAnimation(MotionTokens.switchModule) {
                         spotlight = rect
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
@@ -284,217 +306,284 @@ private struct CircleLassoOverlayView: View {
     }
 }
 
-// MARK: - Voice + Text Tabless Notch Notification Answer Pill
+// MARK: - The question card
 
+/// One circled area and the conversation about it. Typing always wins over the microphone, and waiting can always be cancelled.
 @MainActor
-private final class CircleAskVoice: NSObject, ObservableObject {
-    @Published var isListening = false
-    @Published var transcript = ""
+@Observable
+final class CircleAskSession {
+    enum Context { case reading, ready, noText, noPicture }
 
-    private var audioEngine: AVAudioEngine?
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
-    private var silenceTimer: Timer?
-    var onSilenceAutoSend: ((String) -> Void)?
+    var context = Context.reading
+    var thumbnail: NSImage?
+    @ObservationIgnored var reading: Task<String, Never>?
+
+    private(set) var question = ""
+    private(set) var answer = ""
+    private(set) var problem = ""
+    private(set) var isWaiting = false
+    let voice = CircleAskVoice()
+
+    /// Replaced by a stand-in when testing.
+    @ObservationIgnored var send: @MainActor (_ instruction: String, _ text: String) async throws -> String = {
+        try await requestAI(instruction: $0, text: $1)
+    }
+    @ObservationIgnored private var request: Task<Void, Never>?
+
+    var canAsk: Bool { !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWaiting }
+
+    init() {
+        voice.onText = { [weak self] in self?.question = $0 }
+        voice.onSilence = { [weak self] in self?.ask() }
+    }
+
+    func typed(_ text: String) {
+        guard text != question else { return }
+        voice.stopListening()
+        question = text
+    }
+
+    func ask() {
+        guard canAsk else { return }
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        voice.stopListening()
+        voice.stopSpeaking()
+        isWaiting = true
+        problem = ""
+        answer = ""
+        request = Task {
+            let circled = await reading?.value ?? ""
+            let result: Result<String, Error>
+            do {
+                try Task.checkCancellation()
+                result = .success(try await send(
+                    "Answer clearly and concisely based only on the circled screen text. Start directly with the answer.",
+                    "Question: \(q)\n\nCircled text:\n\(circled.isEmpty ? "(no text detected in circled region)" : circled)"
+                ))
+            } catch {
+                result = .failure(error)
+            }
+            // After Cancel the card may already be waiting for a newer question.
+            guard !Task.isCancelled else { return }
+            isWaiting = false
+            switch result {
+            case .success(let reply):
+                answer = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+                voice.speak(answer)
+            case .failure(let error):
+                problem = error.localizedDescription
+            }
+        }
+    }
+
+    /// Stops waiting and keeps the question.
+    func cancel() {
+        request?.cancel()
+        request = nil
+        isWaiting = false
+    }
+
+    func close() {
+        cancel()
+        reading?.cancel()
+        voice.stopListening()
+        voice.stopSpeaking()
+    }
+}
+
+/// Speech in and out for the card.
+@MainActor
+@Observable
+final class CircleAskVoice: NSObject, AVSpeechSynthesizerDelegate {
+    private(set) var isListening = false
+    private(set) var isSpeaking = false
+    private(set) var problem = ""
+
+    @ObservationIgnored var onText: ((String) -> Void)?
+    @ObservationIgnored var onSilence: (() -> Void)?
+    @ObservationIgnored private var engine: AVAudioEngine?
+    @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
+    @ObservationIgnored private var task: SFSpeechRecognitionTask?
+    @ObservationIgnored private var silenceTimer: Timer?
+    /// Late callbacks from an earlier session must not end or feed the current one.
+    @ObservationIgnored private var session = 0
+    @ObservationIgnored private lazy var synthesizer: AVSpeechSynthesizer = {
+        let s = AVSpeechSynthesizer()
+        s.delegate = self
+        return s
+    }()
+
+    /// No permission dialog pops up over a card that was only just opened.
+    func startListeningIfAllowed() {
+        #if !JEROX_HARNESS
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
+              AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return }
+        startListening()
+        #endif
+    }
 
     func startListening() {
-        stop()
-        let recognizer = SFSpeechRecognizer(locale: Locale.current)
-        guard let recognizer, recognizer.isAvailable else { return }
-
-        SFSpeechRecognizer.requestAuthorization { [weak self] status in
-            guard status == .authorized else { return }
-            Task { @MainActor in
-                self?.beginAudio(recognizer: recognizer)
-            }
-        }
-    }
-
-    private func beginAudio(recognizer: SFSpeechRecognizer) {
-        let engine = AVAudioEngine()
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        req.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
-
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            req.append(buffer)
-        }
-        engine.prepare()
-        guard (try? engine.start()) != nil else { return }
-
-        audioEngine = engine
-        request = req
-        isListening = true
-
-        task = recognizer.recognitionTask(with: req) { [weak self] result, error in
-            guard let self else { return }
-            Task { @MainActor in
-                if let result {
-                    let text = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !text.isEmpty {
-                        self.transcript = text
-                        self.resetSilenceTimer()
+        stopListening()
+        stopSpeaking()
+        problem = ""
+        #if !JEROX_HARNESS
+        let current = session
+        SFSpeechRecognizer.requestAuthorization { status in
+            AVCaptureDevice.requestAccess(for: .audio) { micAllowed in
+                Task { @MainActor [weak self] in
+                    guard let self, self.session == current else { return }
+                    if status == .authorized && micAllowed {
+                        self.beginAudio()
+                    } else {
+                        self.problem = "Allow Microphone and Speech Recognition in System Settings to speak. Typing works without them."
                     }
                 }
-                if error != nil {
-                    self.stop()
+            }
+        }
+        #endif
+    }
+
+    private func beginAudio() {
+        guard let recognizer = SFSpeechRecognizer(locale: Locale.current), recognizer.isAvailable else {
+            problem = "Speech recognition is not available right now. You can still type."
+            return
+        }
+        let engine = AVAudioEngine()
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
+            request.append(buffer)
+        }
+        engine.prepare()
+        guard (try? engine.start()) != nil else {
+            input.removeTap(onBus: 0)
+            problem = "The microphone did not start. You can still type."
+            return
+        }
+
+        self.engine = engine
+        self.request = request
+        isListening = true
+        let current = session
+        task = recognizer.recognitionTask(with: request) { result, error in
+            let text = result?.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let failed = error != nil
+            Task { @MainActor [weak self] in
+                guard let self, self.session == current, self.isListening else { return }
+                if !text.isEmpty {
+                    self.onText?(text)
+                    self.restartSilenceTimer()
                 }
+                if failed { self.stopListening() }
             }
         }
     }
 
-    private func resetSilenceTimer() {
+    private func restartSilenceTimer() {
         silenceTimer?.invalidate()
-        silenceTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: false) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.isListening else { return }
-                let final = self.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-                self.stop()
-                if !final.isEmpty {
-                    self.onSilenceAutoSend?(final)
-                }
+        let current = session
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: false) { _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.session == current, self.isListening else { return }
+                self.stopListening()
+                self.onSilence?()
             }
         }
     }
 
-    func stop() {
+    func stopListening() {
+        session += 1
         silenceTimer?.invalidate()
         silenceTimer = nil
-        audioEngine?.stop()
-        audioEngine?.inputNode.removeTap(onBus: 0)
+        engine?.stop()
+        engine?.inputNode.removeTap(onBus: 0)
         request?.endAudio()
         task?.cancel()
-        audioEngine = nil
+        engine = nil
         request = nil
         task = nil
         isListening = false
     }
+
+    func speak(_ text: String) {
+        #if !JEROX_HARNESS
+        stopSpeaking()
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
+        isSpeaking = true
+        synthesizer.speak(utterance)
+        #endif
+    }
+
+    func stopSpeaking() {
+        guard isSpeaking else { return }
+        isSpeaking = false
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.isSpeaking = false }
+    }
 }
 
-private struct CircleAskPillView: View {
-    let thumbnail: NSImage?
-    let ocrText: String
+struct CircleAskCard: View {
+    let session: CircleAskSession
     let onDismiss: () -> Void
 
-    @StateObject private var voice = CircleAskVoice()
-    @State private var synthesizer = AVSpeechSynthesizer()
-    @State private var question = ""
-    @State private var answer = ""
-    @State private var status = ""
-    @State private var busy = false
-    @State private var isSpeaking = false
     @FocusState private var fieldFocused: Bool
+    private var voice: CircleAskVoice { session.voice }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                if let thumbnail {
-                    Image(nsImage: thumbnail)
-                        .resizable().scaledToFill()
-                        .frame(width: 44, height: 34)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.20), lineWidth: 0.8))
-                } else {
-                    Image(systemName: "circle.dashed")
-                        .font(.system(size: 16))
-                        .foregroundStyle(.cyan)
-                        .frame(width: 34, height: 34)
-                        .background(Color.cyan.opacity(0.15), in: Circle())
-                }
+                picture
 
-                TextField("Speak or type your question…", text: $question)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.white)
+                TextField("Type a question about this", text: Binding(get: { session.question }, set: { session.typed($0) }))
+                    .notchField()
                     .focused($fieldFocused)
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(Color.white.opacity(0.10), in: Capsule())
-                    .onChange(of: question) { _, _ in
-                        // If the user starts typing, cancel auto-mic listening so it never overwrites typed text.
-                        if fieldFocused && voice.isListening { voice.stop() }
-                    }
-                    .onSubmit { ask() }
+                    .onSubmit { session.ask() }
 
                 Button {
-                    if voice.isListening { voice.stop() } else { voice.startListening() }
+                    if voice.isListening { voice.stopListening() } else { voice.startListening() }
                 } label: {
                     Image(systemName: voice.isListening ? "waveform" : "mic.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(voice.isListening ? .black : .white.opacity(0.85))
-                        .frame(width: 28, height: 28)
-                        .background(voice.isListening ? Color(red: 1.0, green: 0.28, blue: 0.52) : Color.white.opacity(0.12), in: Circle())
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
+                        .foregroundStyle(.white.opacity(voice.isListening ? 1 : 0.85))
+                        .frame(width: 26, height: 26)
+                        .background(voice.isListening ? NotchStyle.button : Color.white.opacity(0.08), in: Circle())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help(voice.isListening ? "Listening (2s pause sends)" : "Speak question")
+                .help(voice.isListening ? "Stop listening" : "Speak your question")
+                .accessibilityLabel(voice.isListening ? "Stop listening" : "Speak your question")
 
-                Button(busy ? "…" : "Ask") { ask() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Color.cyan, in: Capsule())
-                    .disabled(busy)
+                if session.isWaiting {
+                    Button("Cancel") { session.cancel() }
+                        .buttonStyle(NotchQuietButtonStyle())
+                } else {
+                    Button("Ask") { session.ask() }
+                        .buttonStyle(NotchPrimaryButtonStyle())
+                        .disabled(!session.canAsk)
+                        .help(session.canAsk ? "Ask" : "Type a question first")
+                }
 
-                Button {
-                    synthesizer.stopSpeaking(at: .immediate)
-                    voice.stop()
-                    onDismiss()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white.opacity(0.45))
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: NotchStyle.caption, weight: .semibold))
+                        .foregroundStyle(NotchStyle.secondary)
+                        .frame(width: 22, height: 26)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help("Close")
+                .accessibilityLabel("Close")
             }
 
-            if !answer.isEmpty || !status.isEmpty || voice.isListening {
-                VStack(alignment: .leading, spacing: 6) {
-                    if !answer.isEmpty {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            Text(answer)
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .textSelection(.enabled)
-                        }
-                        .frame(maxHeight: 110)
-
-                        HStack(spacing: 10) {
-                            Button {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(answer, forType: .string)
-                            } label: {
-                                Label("Copy", systemImage: "doc.on.doc").font(.system(size: 10, weight: .semibold))
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.cyan)
-
-                            Button {
-                                if isSpeaking {
-                                    synthesizer.stopSpeaking(at: .immediate)
-                                    isSpeaking = false
-                                } else {
-                                    speak(answer)
-                                }
-                            } label: {
-                                Label(isSpeaking ? "Stop Voice" : "Speak", systemImage: isSpeaking ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                                    .font(.system(size: 10, weight: .semibold))
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.white.opacity(0.75))
-                            Spacer()
-                        }
-                    } else {
-                        Text(voice.isListening ? "Listening… pause 2s to send automatically" : status)
-                            .font(.system(size: 11))
-                            .foregroundStyle(voice.isListening ? Color(red: 1.0, green: 0.42, blue: 0.62) : .white.opacity(0.60))
-                    }
-                }
-                .padding(.horizontal, 4)
-            }
+            if session.answer.isEmpty { statusLine } else { answerView }
         }
         .padding(14)
         .background(
@@ -502,58 +591,251 @@ private struct CircleAskPillView: View {
                 .fill(Color(red: 0.05, green: 0.06, blue: 0.09).opacity(0.97))
                 .overlay(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(voice.isListening ? Color(red: 1.0, green: 0.28, blue: 0.52).opacity(0.75) : Color.cyan.opacity(0.32), lineWidth: 1.2)
+                        .strokeBorder(voice.isListening ? NotchStyle.accent : Color.white.opacity(0.14), lineWidth: 1)
                 )
         )
         .frame(maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+        .onExitCommand { session.isWaiting ? session.cancel() : onDismiss() }
+        .defaultFocus($fieldFocused, true)
         .onAppear {
-            voice.onSilenceAutoSend = { text in
-                question = text
-                ask()
-            }
-            voice.startListening()
+            fieldFocused = true
+            voice.startListeningIfAllowed()
         }
-        .onChange(of: voice.transcript) { _, newVal in
-            if voice.isListening && !newVal.isEmpty {
-                question = newVal
+        .onDisappear { session.close() }
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        Group {
+            if let thumbnail = session.thumbnail {
+                Image(nsImage: thumbnail).resizable().scaledToFill()
+            } else {
+                Image(systemName: "circle.dashed")
+                    .font(.system(size: 15))
+                    .foregroundStyle(NotchStyle.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.white.opacity(0.08))
             }
         }
-        .onDisappear {
-            voice.stop()
-            synthesizer.stopSpeaking(at: .immediate)
+        .frame(width: 42, height: 34)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8))
+        .accessibilityLabel("Circled area")
+    }
+
+    private var statusLine: some View {
+        HStack(spacing: 8) {
+            if session.isWaiting { ProgressView().controlSize(.mini) }
+            Text(status)
+                .font(.system(size: NotchStyle.body))
+                .foregroundStyle(session.problem.isEmpty ? NotchStyle.secondary : Color.orange)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if !session.problem.isEmpty {
+                Button("Try again") { session.ask() }
+                    .buttonStyle(NotchQuietButtonStyle())
+                    .disabled(!session.canAsk)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private var status: String {
+        if session.isWaiting { return "Waiting for an answer…" }
+        if !session.problem.isEmpty { return session.problem }
+        if voice.isListening { return "Listening. A 2 second pause sends the question." }
+        if !voice.problem.isEmpty { return voice.problem }
+        switch session.context {
+        case .reading: return "Reading the circled area…"
+        case .ready: return "Text found. Type a question first, then Ask."
+        case .noText: return "No text found in the circle. Jerox can only answer about text."
+        case .noPicture: return "The screen could not be captured. Allow Screen Recording for Jerox in System Settings."
         }
     }
 
-    private func ask() {
-        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, !busy else { return }
-        voice.stop()
-        busy = true
-        status = "Thinking…"
-        answer = ""
-        Task { @MainActor in
-            do {
-                let context = ocrText.isEmpty ? "(no text detected in circled region)" : ocrText
-                let reply = try await requestAI(
-                    instruction: "Answer clearly and concisely based only on the circled screen text. Start directly with the answer.",
-                    text: "Question: \(q)\n\nCircled text:\n\(context)"
-                )
-                let clean = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-                answer = clean
-                status = ""
-                speak(clean)
-            } catch {
-                status = error.localizedDescription
+    private var answerView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.vertical, showsIndicators: false) {
+                Text(session.answer)
+                    .font(.system(size: NotchStyle.title))
+                    .foregroundStyle(NotchStyle.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
             }
-            busy = false
-        }
-    }
+            .frame(maxHeight: 110)
 
-    private func speak(_ text: String) {
-        synthesizer.stopSpeaking(at: .immediate)
-        let u = AVSpeechUtterance(string: text)
-        u.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
-        isSpeaking = true
-        synthesizer.speak(u)
+            HStack(spacing: 8) {
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(session.answer, forType: .string)
+                }
+                Button(voice.isSpeaking ? "Stop reading" : "Read aloud") {
+                    if voice.isSpeaking { voice.stopSpeaking() } else { voice.speak(session.answer) }
+                }
+            }
+            .buttonStyle(NotchQuietButtonStyle())
+        }
+        .padding(.horizontal, 4)
     }
 }
+
+#if JEROX_HARNESS
+extension NotchCircleAskController {
+    /// Stand-in for the screen capture (which needs a permission): keeps the crop that would be used,
+    /// and returns a picture with known text so the real text recognition runs.
+    fileprivate func harnessImage(_ screen: NSScreen, crop: NSRect) -> CGImage? {
+        harnessCrop = CGRect(
+            x: crop.minX - screen.frame.minX,
+            y: screen.frame.height - (crop.minY - screen.frame.minY) - crop.height,
+            width: crop.width, height: crop.height
+        )
+        let size = NSSize(width: 480, height: 320)
+        return NSImage(size: size, flipped: false) { rect in
+            NSColor.white.setFill(); rect.fill()
+            "Example total 42".draw(at: NSPoint(x: 40, y: 140), withAttributes: [.font: NSFont.systemFont(ofSize: 44), .foregroundColor: NSColor.black])
+            return true
+        }.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    }
+
+    func harnessCheck(out: URL, label: String) async {
+        var lines: [String] = []
+        func check(_ ok: Bool, _ what: String) { lines.append((ok ? "ok    " : "FAIL  ") + what) }
+
+        // A circle is drawn with real mouse events, then the keys are let go quickly or slowly, on each screen.
+        for (name, gap) in [("quick release", 0.03), ("slow release", 0.4)] {
+            for screen in NSScreen.screens {
+                await circle(on: screen, gap: gap)
+                let place = "\(name), screen at \(Int(screen.frame.minX)),\(Int(screen.frame.minY))"
+                check(harnessCards == 1, "\(place): one card (\(harnessCards))")
+                check(harnessCrop == CGRect(x: 380, y: 320, width: 240, height: 160), "\(place): captures the circled area \(harnessCrop.map { "\($0)" } ?? "none")")
+                check(answerPanel?.isKeyWindow == true && answerPanel?.firstResponder is NSTextView, "\(place): the field has the focus")
+                type("hi")
+                await NotchHarness.pause(0.2)
+                check(harnessSession?.question == "hi", "\(place): typing works at once (\"\(harnessSession?.question ?? "")\")")
+                endCard()
+            }
+        }
+
+        // The conversation, on the first screen, with a stand-in for the AI. Buttons are pressed with real clicks.
+        await circle(on: NSScreen.screens[0], gap: 0.4)
+        guard let session = harnessSession else { check(false, "card opened"); return save(lines, out, label) }
+        var sent: [String] = []
+        var reply: @MainActor () async throws -> String = { "Example answer: 42." }
+        session.send = { _, text in sent.append(text); return try await reply() }
+        for _ in 0..<40 where session.context == .reading { await NotchHarness.pause(0.1) }
+        check(session.context == .ready, "text in the circle is recognised")
+        snapCard(out, "circle-1-ready")
+        await click("Ask"); check(sent.isEmpty && !session.isWaiting, "Ask is off while the question is empty")
+        type("What is the total?"); await NotchHarness.pause(0.3)
+        await click("Ask"); await NotchHarness.pause(0.3)
+        check(sent.count == 1 && sent[0].contains("What is the total?") && sent[0].contains("42"), "Ask sends the question with the circled text")
+        check(session.answer == "Example answer: 42.", "the answer is shown")
+        snapCard(out, "circle-2-answer")
+
+        reply = { try await Task.sleep(for: .seconds(30)); return "late" }
+        type("\r"); await NotchHarness.pause(0.3)
+        check(session.isWaiting, "Return asks as well")
+        snapCard(out, "circle-3-waiting")
+        type("?"); await NotchHarness.pause(0.2)
+        let edited = session.question   // Return selects the text, as in any Mac field, so the next key replaces it
+        check(edited == "?", "the field stays editable while waiting (\"\(edited)\")")
+        await click("Cancel"); await NotchHarness.pause(0.2)
+        check(!session.isWaiting && session.question == edited && session.problem.isEmpty, "Cancel stops waiting and keeps the question")
+
+        reply = { throw AIError(message: "Example error: the service did not answer.") }
+        await click("Ask"); await NotchHarness.pause(0.3)
+        check(session.problem.hasPrefix("Example error") && session.canAsk, "an error is shown and Ask stays available")
+        snapCard(out, "circle-4-error")
+        reply = { "Second answer." }
+        await click("Try again"); await NotchHarness.pause(0.3)
+        check(session.answer == "Second answer." && session.problem.isEmpty, "Try again works")
+
+        session.voice.onText?("spoken words"); await NotchHarness.pause(0.2)
+        check(session.question == "spoken words", "speech fills the field")
+        type("!"); await NotchHarness.pause(0.2)
+        check(session.question.contains("!") && !session.voice.isListening, "typing takes over from speech (\"\(session.question)\")")
+        await click("Close"); await NotchHarness.pause(0.2)
+        check(answerPanel == nil, "Close closes the card")
+        save(lines, out, label)
+    }
+
+    private func save(_ lines: [String], _ out: URL, _ label: String) {
+        let text = lines.joined(separator: "\n") + "\n"
+        print(text)
+        try? text.write(to: out.appendingPathComponent("\(label).txt"), atomically: true, encoding: .utf8)
+    }
+
+    private func circle(on screen: NSScreen, gap: Double) async {
+        harnessCards = 0; harnessCrop = nil; harnessSession = nil
+        handleFlags([.control, .option])
+        overlayPanel?.setFrame(screen.frame, display: true)
+        activeScreen = screen
+        await NotchHarness.pause(0.4)
+        let points = (0...24).map { i -> CGPoint in
+            let a = Double(i) / 24 * 2 * .pi
+            return CGPoint(x: 500 + 120 * cos(a), y: 400 + 80 * sin(a))   // from the top left
+        }
+        if let overlayPanel {
+            mouse(.leftMouseDown, points[0], overlayPanel)
+            for p in points { mouse(.leftMouseDragged, p, overlayPanel); await NotchHarness.pause(0.01) }
+            mouse(.leftMouseUp, points[24], overlayPanel)
+        }
+        await NotchHarness.pause(gap)
+        handleFlags([])
+        await NotchHarness.pause(1.0)
+    }
+
+    private func endCard() {
+        harnessSession?.close()
+        answerPanel?.orderOut(nil); answerPanel = nil; cancel()
+    }
+
+    private func mouse(_ type: NSEvent.EventType, _ p: CGPoint, _ panel: NSPanel) {
+        guard let e = NSEvent.mouseEvent(
+            with: type, location: NSPoint(x: p.x, y: panel.frame.height - p.y), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        panel.sendEvent(e)
+    }
+
+    private func type(_ text: String) {
+        guard let answerPanel else { return }
+        for c in text {
+            for kind in [NSEvent.EventType.keyDown, .keyUp] {
+                guard let e = NSEvent.keyEvent(
+                    with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: answerPanel.windowNumber, context: nil, characters: String(c),
+                    charactersIgnoringModifiers: String(c), isARepeat: false, keyCode: c == "\r" ? 36 : 0) else { continue }
+                answerPanel.sendEvent(e)
+            }
+        }
+    }
+
+    /// Real clicks at the buttons' places in the card, from its top left. SwiftUI offers no list of buttons
+    /// unless VoiceOver is on. "Try again" has no fixed place, so the status line is clicked from right to left.
+    private func click(_ name: String) async {
+        guard let answerPanel else { return }
+        let w = answerPanel.frame.width
+        let points: [CGPoint] = switch name {
+        case "Close": [CGPoint(x: w - 25, y: 31)]
+        case "Try again": stride(from: w - 24, to: 20, by: -14).map { CGPoint(x: $0, y: 66) }
+        default: [CGPoint(x: w - 69, y: 31)]
+        }
+        for p in points where self.answerPanel != nil {
+            mouse(.leftMouseDown, p, answerPanel)
+            await NotchHarness.pause(0.03)
+            mouse(.leftMouseUp, p, answerPanel)
+            await NotchHarness.pause(0.05)
+            if name == "Try again", harnessSession?.problem.isEmpty == true { return }
+        }
+    }
+
+    private func snapCard(_ out: URL, _ name: String) {
+        guard let view = answerPanel?.contentView else { return }
+        NotchHarness.write(view, to: out.appendingPathComponent("\(name).png"))
+    }
+}
+#endif

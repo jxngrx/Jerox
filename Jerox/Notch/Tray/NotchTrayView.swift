@@ -29,19 +29,12 @@ struct NotchTrayView: View {
     }
 
     private var emptyDropZone: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "tray.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(state.isDropTargeted || state.isFileDragHovering ? Color.cyan : .white.opacity(0.88))
-            Text("Files Tray")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.90))
-        }
+        NotchMessage(symbol: "tray", title: "Drop files here", detail: "Keep them at hand, convert them or share them.")
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(
-                    state.isDropTargeted || state.isFileDragHovering ? Color.cyan.opacity(0.85) : Color.white.opacity(0.14),
+                    state.isDropTargeted || state.isFileDragHovering ? NotchStyle.accent : Color.white.opacity(0.14),
                     style: StrokeStyle(lineWidth: 1.6, dash: [6, 6])
                 )
         )
@@ -54,19 +47,19 @@ struct NotchTrayView: View {
             // Top bar: view toggle + Share all + Clear
             HStack(spacing: 8) {
                 Button {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                    withAnimation(MotionTokens.switchModule) {
                         state.trayListMode.toggle()
                     }
                     NotchSharePicker.performHaptic()
                 } label: {
                     Image(systemName: state.trayListMode ? "square.grid.2x2" : "list.bullet")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.82))
                         .frame(width: 26, height: 26)
                         .background(Color.white.opacity(0.10), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .help(state.trayListMode ? "Switch to Grid view" : "Switch to List view")
+                .help(state.trayListMode ? "Show as grid" : "Show as list")
 
                 if let url = activeURL, !state.trayListMode {
                     let actions = NotchQuickAction.actions(for: url).filter { $0 != .share }
@@ -79,7 +72,7 @@ struct NotchTrayView: View {
                                     }
                                 } label: {
                                     Text(action.rawValue)
-                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .font(.system(size: NotchStyle.body, weight: .semibold))
                                         .foregroundStyle(.white.opacity(hoveredAction == action ? 1.0 : 0.84))
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 5)
@@ -98,10 +91,10 @@ struct NotchTrayView: View {
                     NotchSharePicker.show(for: state.shelfItems)
                 } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 26, height: 26)
-                        .background(Color(red: 0.44, green: 0.36, blue: 0.96), in: Circle())
+                        .background(NotchStyle.button, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .help("Share all files")
@@ -111,7 +104,7 @@ struct NotchTrayView: View {
                     selectedFile = nil
                 } label: {
                     Image(systemName: "trash")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.68))
                         .frame(width: 26, height: 26)
                         .background(Color.white.opacity(0.08), in: Circle())
@@ -134,25 +127,25 @@ struct NotchTrayView: View {
                                     .onDrag { NSItemProvider(object: url as NSURL) }
                                 VStack(alignment: .leading, spacing: 1.5) {
                                     Text(url.lastPathComponent)
-                                        .font(.system(size: 11.5, weight: .medium))
+                                        .font(.system(size: NotchStyle.body, weight: .medium))
                                         .foregroundStyle(.white.opacity(0.92))
                                         .lineLimit(1)
                                     Text(fileSubtitle(for: url))
-                                        .font(.system(size: 9.5))
+                                        .font(.system(size: NotchStyle.caption))
                                         .foregroundStyle(.white.opacity(0.42))
                                 }
                                 Spacer(minLength: 4)
                                 Button { NotchSharePicker.revealInFinder(url) } label: {
-                                    Image(systemName: "folder").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
+                                    Image(systemName: "folder").font(.system(size: NotchStyle.caption)).foregroundStyle(.white.opacity(0.6))
                                 }.buttonStyle(.plain)
                                 Button { NotchSharePicker.show(for: [url]) } label: {
-                                    Image(systemName: "square.and.arrow.up").font(.system(size: 10)).foregroundStyle(.white.opacity(0.7))
+                                    Image(systemName: "square.and.arrow.up").font(.system(size: NotchStyle.caption)).foregroundStyle(.white.opacity(0.7))
                                 }.buttonStyle(.plain)
                                 Button {
                                     state.shelfItems.removeAll { $0 == url }
                                     if selectedFile == url { selectedFile = nil }
                                 } label: {
-                                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.4))
+                                    Image(systemName: "xmark").font(.system(size: NotchStyle.caption, weight: .bold)).foregroundStyle(.white.opacity(0.4))
                                 }.buttonStyle(.plain)
                             }
                             .padding(.horizontal, 10)
@@ -178,23 +171,23 @@ struct NotchTrayView: View {
                                         .frame(width: 48, height: 48)
                                         .onDrag { NSItemProvider(object: url as NSURL) }
                                     Text(url.lastPathComponent)
-                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .font(.system(size: NotchStyle.body, weight: .semibold))
                                         .foregroundStyle(.white.opacity(0.92))
                                         .lineLimit(1)
                                     Text(fileSubtitle(for: url))
-                                        .font(.system(size: 9))
+                                        .font(.system(size: NotchStyle.caption))
                                         .foregroundStyle(.white.opacity(0.48))
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 10)
                                 .frame(maxWidth: .infinity)
                                 .background(
-                                    isSelected ? Color(red: 0.36, green: 0.40, blue: 0.96).opacity(0.32) : Color.white.opacity(0.06),
+                                    isSelected ? NotchStyle.accent.opacity(0.22) : Color.white.opacity(0.06),
                                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(isSelected ? Color(red: 0.46, green: 0.52, blue: 1.0).opacity(0.75) : Color.white.opacity(0.08), lineWidth: isSelected ? 1.2 : 0.6)
+                                        .strokeBorder(isSelected ? NotchStyle.accent.opacity(0.7) : Color.white.opacity(0.08), lineWidth: isSelected ? 1.2 : 0.6)
                                 )
                                 .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .onTapGesture {
@@ -207,7 +200,7 @@ struct NotchTrayView: View {
                                     if selectedFile == url { selectedFile = nil }
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 12))
+                                        .font(.system(size: NotchStyle.body))
                                         .foregroundStyle(.white.opacity(0.65), Color.black.opacity(0.75))
                                 }
                                 .buttonStyle(.plain)
@@ -229,16 +222,16 @@ struct NotchTrayView: View {
                 .frame(width: 52, height: 52)
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
-                    Text(fileName).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                    Text(fileName).font(.system(size: NotchStyle.title, weight: .semibold)).lineLimit(1)
                     Spacer()
                     Text("\(Int((progress * 100).rounded()))%")
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.system(size: NotchStyle.title, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.85))
                 }
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.14))
-                        Capsule().fill(Color(red: 0.16, green: 0.50, blue: 0.98))
+                        Capsule().fill(NotchStyle.accent)
                             .frame(width: max(8, max(1, geo.size.width) * min(1, max(0.02, progress))))
                     }
                 }.frame(height: 6)
@@ -246,8 +239,8 @@ struct NotchTrayView: View {
             Button {
                 Task { @MainActor in converter.cancel(state: state) }
             } label: {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 28, height: 28).background(Color(red: 0.92, green: 0.30, blue: 0.28), in: Circle())
+                Image(systemName: "xmark").font(.system(size: NotchStyle.body, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 28, height: 28).background(Color.white.opacity(0.12), in: Circle())
             }.buttonStyle(.plain)
         }
         .padding(.horizontal, 12)
@@ -260,21 +253,21 @@ struct NotchTrayView: View {
                 .resizable().scaledToFit().frame(width: 52, height: 52)
                 .onDrag { NSItemProvider(object: outputURL as NSURL) }
             VStack(alignment: .leading, spacing: 3) {
-                Text(outputURL.lastPathComponent).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                Text("Saved to Downloads · Drag or share").font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.48))
+                Text(outputURL.lastPathComponent).font(.system(size: NotchStyle.title, weight: .semibold)).lineLimit(1)
+                Text("Saved to Downloads. Drag it out or share it.").font(.system(size: NotchStyle.body)).foregroundStyle(.white.opacity(0.48))
             }
             Spacer()
             HStack(spacing: 8) {
                 Button { NotchSharePicker.show(for: [outputURL]) } label: {
-                    Image(systemName: "square.and.arrow.up").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 30, height: 30).background(Color(red: 0.45, green: 0.36, blue: 0.96), in: Circle())
+                    Image(systemName: "square.and.arrow.up").font(.system(size: NotchStyle.body, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 30, height: 30).background(NotchStyle.button, in: Circle())
                 }.buttonStyle(.plain)
                 Button { NotchSharePicker.revealInFinder(outputURL) } label: {
-                    Image(systemName: "folder.fill").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 30, height: 30).background(Color(red: 0.14, green: 0.52, blue: 0.98), in: Circle())
+                    Image(systemName: "folder.fill").font(.system(size: NotchStyle.body, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 30, height: 30).background(Color.white.opacity(0.12), in: Circle())
                 }.buttonStyle(.plain)
                 Button { state.conversionState = .idle } label: {
-                    Image(systemName: "checkmark").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+                    Image(systemName: "checkmark").font(.system(size: NotchStyle.body, weight: .bold)).foregroundStyle(.white.opacity(0.75))
                         .frame(width: 28, height: 28).background(Color.white.opacity(0.10), in: Circle())
                 }.buttonStyle(.plain)
             }
@@ -286,10 +279,10 @@ struct NotchTrayView: View {
     private func failedView(message: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            Text(message).font(.system(size: 12, weight: .medium)).lineLimit(2)
+            Text(message).font(.system(size: NotchStyle.body, weight: .medium)).lineLimit(2)
             Spacer()
             Button("OK") { state.conversionState = .idle }
-                .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
+                .buttonStyle(.plain).font(.system(size: NotchStyle.body, weight: .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4).background(Color.white.opacity(0.10), in: Capsule())
         }
         .padding(.horizontal, 12)

@@ -24,18 +24,18 @@ struct ScreenQRStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Screen & QR Studio",
-                    subtitle: "OCR, screenshots, floating pinned images, eyedropper & QR/barcode studio.",
+                    title: "Screen & QR",
+                    subtitle: "Read text on screen, take screenshots and make QR codes.",
                     symbol: ToolCategory.screenQR.symbol,
                     color: ToolCategory.screenQR.color
                 )
 
                 // Quick actions row
                 HStack(spacing: 10) {
-                    quickButton("Read Screen Text", symbol: "text.viewfinder", color: .blue) {
+                    quickButton("Read screen text", symbol: "text.viewfinder", color: .blue) {
                         AppDelegate.shared?.readScreen()
                     }
-                    quickButton("Pick Screen Color", symbol: "eyedropper.halffull", color: .orange) {
+                    quickButton("Pick a color", symbol: "eyedropper.halffull", color: .orange) {
                         ScreenQREngine.pickScreenColor { color in
                             guard let color else { return }
                             let srgb = color.usingColorSpace(.sRGB) ?? color
@@ -46,7 +46,7 @@ struct ScreenQRStudioView: View {
                             statusMessage = "Copied \(v.hex) to clipboard."
                         }
                     }
-                    quickButton("Pin Clipboard Image", symbol: "pin.fill", color: .pink) {
+                    quickButton("Pin copied image", symbol: "pin.fill", color: .pink) {
                         if let img = NSImage(pasteboard: .general) {
                             AppDelegate.shared?.pinImage(img, title: "Pinned Image")
                             statusMessage = "Pinned image floating on screen."
@@ -88,8 +88,8 @@ struct ScreenQRStudioView: View {
                     colorPickerCard
                 case .pinFloatingImage:
                     StudioDropZone(
-                        title: "Drop any image to pin always-on-top",
-                        subtitle: "Stays floating above all apps while you reference it.",
+                        title: "Drop an image to keep it on top",
+                        subtitle: "It stays above other windows until you close it.",
                         symbol: "pin.circle.fill",
                         accent: .pink,
                         allowedTypes: [.image]
@@ -201,8 +201,8 @@ struct ScreenQRStudioView: View {
     private var qrScannerCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             StudioDropZone(
-                title: "Drop an image containing a QR or barcode",
-                subtitle: "Detects QR, EAN, Code128, Aztec, PDF417 offline via Vision.",
+                title: "Drop an image with a QR code or barcode",
+                subtitle: "QR, EAN, Code 128, Aztec and PDF417",
                 symbol: "barcode.viewfinder",
                 accent: ToolCategory.screenQR.color,
                 allowedTypes: [.image]
@@ -224,8 +224,8 @@ struct ScreenQRStudioView: View {
     private var fileOCRCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             StudioDropZone(
-                title: "Drop an image to extract text (OCR)",
-                subtitle: "Powered by on-device Apple Vision.",
+                title: "Drop an image to read its text",
+                subtitle: "Runs on this Mac.",
                 symbol: "doc.text.image",
                 accent: ToolCategory.screenQR.color,
                 allowedTypes: [.image]
@@ -270,7 +270,7 @@ struct ScreenQRStudioView: View {
 
     private var colorPickerCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Click Pick Screen Color above to sample any pixel on your Mac.").foregroundStyle(.secondary)
+            Text("Use the color picker above to pick a color from the screen.").foregroundStyle(.secondary)
             if let v = pickedColorValues {
                 HStack(spacing: 12) {
                     RoundedRectangle(cornerRadius: 12).fill(Color(red: v.rgba.r, green: v.rgba.g, blue: v.rgba.b)).frame(width: 72, height: 72)

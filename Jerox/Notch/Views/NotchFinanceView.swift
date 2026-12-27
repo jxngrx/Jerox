@@ -1,15 +1,7 @@
 import Foundation
 import SwiftUI
 
-struct MarketQuote: Identifiable, Equatable {
-    let symbol: String
-    var price: Double
-    var changePercent: Double
-    var history: [Double]
-    var id: String { symbol }
-}
-
-/// Notch+ style Finance / Live Markets tab using Yahoo Finance public chart JSON (no API key).
+/// Watchlist from Yahoo Finance's public chart feed (no key). The pinned symbol comes first and largest.
 struct NotchFinanceView: View {
     var onFocusTextField: () -> Void
 
@@ -22,176 +14,188 @@ struct NotchFinanceView: View {
     @State private var quotes: [String: MarketQuote] = [:]
     @State private var newSymbol = ""
     @State private var loading = false
-    @State private var errorNote = ""
+    @State private var failed: Set<String> = []
+    @State private var offline = false
     @State private var lastUpdated: Date?
     @AppStorage(pinKey) private var pinnedTicker = "AAPL"
 
+    private var ordered: [String] {
+        symbols.filter { $0 == pinnedTicker } + symbols.filter { $0 != pinnedTicker }
+    }
+
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                TextField("Add symbol (e.g. TSLA, MSFT, SOL-USD)", text: $newSymbol)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                TextField("Add a symbol, for example TSLA", text: $newSymbol)
+                    .notchField()
                     .onTapGesture { onFocusTextField() }
                     .onSubmit { addSymbol() }
 
                 Button("Add") { addSymbol() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.cyan, in: Capsule())
+                    .buttonStyle(NotchPrimaryButtonStyle())
+                    .disabled(newSymbol.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
 
+            if symbols.isEmpty {
+                NotchMessage(symbol: "chart.line.uptrend.xyaxis", title: "No symbols yet", detail: "Add one above to follow its price.")
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(ordered, id: \.self) { card($0) }
+                    }
+                }
+                .frame(maxHeight: .infinity)
+            }
+
+            HStack(spacing: 6) {
+                Text(statusText)
+                    .font(.system(size: NotchStyle.caption).monospacedDigit())
+                    .foregroundStyle(offline || !failed.isEmpty ? Color.orange : NotchStyle.secondary)
+                Spacer()
                 Button { Task { await refreshAll() } } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .frame(width: 26, height: 26)
-                        .background(Color.white.opacity(0.08), in: Circle())
+                        .font(.system(size: NotchStyle.caption, weight: .semibold))
+                        .foregroundStyle(.white.opacity(loading ? 0.3 : 0.75))
+                        .frame(width: 22, height: 16)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(loading)
-
-                if !errorNote.isEmpty {
-                    Text(errorNote)
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(.orange)
-                        .lineLimit(1)
-                } else if let lastUpdated {
-                    Text("Updated \(lastUpdated, format: .dateTime.hour().minute())")
-                        .font(.system(size: 9.5, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.45))
-                        .lineLimit(1)
-                }
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(symbols, id: \.self) { sym in
-                        let q = quotes[sym]
-                        let isUp = (q?.changePercent ?? 0) >= 0
-                        let tint: Color = isUp ? .green : .red
-                        let isPinned = pinnedTicker == sym
-
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 4) {
-                                Text(sym)
-                                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(.white)
-                                Spacer(minLength: 4)
-                                Button {
-                                    pinnedTicker = sym
-                                    NotchSharePicker.performHaptic()
-                                } label: {
-                                    Image(systemName: isPinned ? "pin.fill" : "pin")
-                                        .font(.system(size: 9))
-                                        .foregroundStyle(isPinned ? .cyan : .white.opacity(0.35))
-                                }
-                                .buttonStyle(.plain)
-                                Button { removeSymbol(sym) } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.system(size: 8.5))
-                                        .foregroundStyle(.white.opacity(0.35))
-                                }
-                                .buttonStyle(.plain)
-                            }
-
-                            if let q {
-                                Text(formatPrice(q.price))
-                                    .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
-                                    .foregroundStyle(.white)
-                                Text(String(format: "%@%.2f%%", isUp ? "+" : "", q.changePercent))
-                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                    .foregroundStyle(tint)
-                                SparklineShape(values: q.history)
-                                    .stroke(tint, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-                                    .frame(height: 26)
-                            } else {
-                                Text(loading ? "Loading…" : "—")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.white.opacity(0.45))
-                                Spacer()
-                            }
-                        }
-                        .padding(10)
-                        .frame(width: 142, height: 112, alignment: .topLeading)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(isPinned ? Color.cyan.opacity(0.5) : Color.white.opacity(0.08), lineWidth: 1)
-                        )
-                    }
-                }
+                .help("Refresh prices")
+                .accessibilityLabel("Refresh prices")
             }
         }
         .task { await refreshAll() }
     }
 
+    /// The last successful time always stays, with any problem beside it.
+    private var statusText: String {
+        var parts: [String] = []
+        if let lastUpdated {
+            parts.append("Updated \(lastUpdated.formatted(date: .omitted, time: .shortened))")
+        } else if loading {
+            parts.append("Loading prices…")
+        }
+        if offline {
+            parts.append("Could not reach the price feed")
+        } else if !failed.isEmpty {
+            parts.append(failed.count == 1 ? "\(failed.first!) unavailable" : "\(failed.count) symbols unavailable")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func card(_ symbol: String) -> some View {
+        let pinned = pinnedTicker == symbol
+        let quote = quotes[symbol]
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Text(symbol)
+                    .font(.system(size: NotchStyle.body, weight: .semibold))
+                    .foregroundStyle(NotchStyle.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                iconButton(pinned ? "pin.fill" : "pin", pinned ? "\(symbol) is pinned" : "Pin \(symbol)", pinned ? NotchStyle.accent : .white.opacity(0.5)) {
+                    pinnedTicker = symbol
+                    NotchSharePicker.performHaptic()
+                }
+                iconButton("xmark", "Remove \(symbol)", .white.opacity(0.5)) { removeSymbol(symbol) }
+            }
+
+            if let quote {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(quote.priceText)
+                        .font(.system(size: pinned ? NotchStyle.figure : NotchStyle.title, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(NotchStyle.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    if let change = quote.changePercent {
+                        Text(String(format: "%+.2f%%", change))
+                            .font(.system(size: NotchStyle.caption, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(change >= 0 ? Color.green : Color.red)
+                    }
+                }
+                SparklineShape(values: quote.history)
+                    .stroke((quote.changePercent ?? 0) >= 0 ? Color.green : Color.red, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    .frame(maxHeight: 24)
+                    .accessibilityHidden(true)
+            } else {
+                Text("—")
+                    .font(.system(size: pinned ? NotchStyle.figure : NotchStyle.title, weight: .semibold))
+                    .foregroundStyle(NotchStyle.secondary)
+                Text(failed.contains(symbol) ? "No price available" : loading ? "Loading…" : "")
+                    .font(.system(size: NotchStyle.caption))
+                    .foregroundStyle(NotchStyle.secondary)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(9)
+        .frame(width: pinned ? 190 : 142)
+        .frame(maxHeight: 88, alignment: .topLeading)
+        .notchCard(selected: pinned)
+    }
+
+    private func iconButton(_ symbol: String, _ label: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: NotchStyle.caption))
+                .foregroundStyle(color)
+                .frame(width: 16, height: 16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
     private func addSymbol() {
         let sym = newSymbol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !sym.isEmpty, !symbols.contains(sym) else { newSymbol = ""; return }
+        newSymbol = ""
+        guard !sym.isEmpty, !symbols.contains(sym) else { return }
         symbols.append(sym)
         UserDefaults.standard.set(symbols, forKey: Self.storeKey)
-        newSymbol = ""
         Task { await fetchQuote(sym) }
     }
 
     private func removeSymbol(_ sym: String) {
         symbols.removeAll { $0 == sym }
-        quotes.removeValue(forKey: sym)
+        quotes[sym] = nil
+        failed.remove(sym)
         UserDefaults.standard.set(symbols, forKey: Self.storeKey)
     }
 
     private func refreshAll() async {
+        guard !loading else { return }
         loading = true
-        errorNote = ""
+        defer { loading = false }
+        offline = false
         for sym in symbols {
             await fetchQuote(sym)
+            if Task.isCancelled { return }
         }
-        loading = false
-        if errorNote.isEmpty { lastUpdated = Date() }
     }
 
     private func fetchQuote(_ sym: String) async {
         guard let encoded = sym.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
-              let url = URL(string: "https://query1.finance.yahoo.com/v8/finance/chart/\(encoded)?range=1d&interval=15m") else { return }
-        do {
-            var req = URLRequest(url: url)
-            req.timeoutInterval = 8
-            req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
-                errorNote = "Quote unavailable"
-                return
-            }
-            guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let chart = root["chart"] as? [String: Any],
-                  let results = chart["result"] as? [[String: Any]],
-                  let first = results.first,
-                  let meta = first["meta"] as? [String: Any] else { return }
-
-            let price = (meta["regularMarketPrice"] as? Double) ?? 0
-            let prev = (meta["chartPreviousClose"] as? Double) ?? price
-            let pct = prev > 0 ? ((price - prev) / prev) * 100 : 0
-
-            let indicators = first["indicators"] as? [String: Any]
-            let quoteArr = indicators?["quote"] as? [[String: Any]]
-            let closes = (quoteArr?.first?["close"] as? [Any])?.compactMap { $0 as? Double } ?? []
-            quotes[sym] = MarketQuote(symbol: sym, price: price, changePercent: pct, history: closes.isEmpty ? [prev, price] : closes)
-        } catch {
-            errorNote = "Offline"
+              let url = URL(string: "https://query1.finance.yahoo.com/v8/finance/chart/\(encoded)?range=1d&interval=15m") else {
+            failed.insert(sym)
+            return
         }
-    }
-
-    private func formatPrice(_ p: Double) -> String {
-        if p >= 1000 { return String(format: "$%.0f", p) }
-        if p >= 1 { return String(format: "$%.2f", p) }
-        return String(format: "$%.4f", p)
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            guard symbols.contains(sym) else { return }   // removed meanwhile
+            if (resp as? HTTPURLResponse)?.statusCode == 200, let quote = MarketQuote(chart: data) {
+                quotes[sym] = quote
+                failed.remove(sym)
+                lastUpdated = Date()
+            } else {
+                failed.insert(sym)   // an earlier price stays on the card, and the status line names the symbol
+            }
+        } catch {
+            if !Task.isCancelled { offline = true }
+        }
     }
 }
 
@@ -199,15 +203,12 @@ private struct SparklineShape: Shape {
     let values: [Double]
 
     func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard values.count >= 2, let minV = values.min(), let maxV = values.max() else { return path }
+        guard values.count >= 2, let minV = values.min(), let maxV = values.max() else { return Path() }
         let span = max(maxV - minV, 0.0001)
-        for (i, v) in values.enumerated() {
-            let x = rect.width * CGFloat(i) / CGFloat(values.count - 1)
-            let y = rect.height * (1 - CGFloat((v - minV) / span))
-            if i == 0 { path.move(to: CGPoint(x: x, y: y)) }
-            else { path.addLine(to: CGPoint(x: x, y: y)) }
+        return Path { path in
+            path.addLines(values.enumerated().map { i, v in
+                CGPoint(x: rect.width * CGFloat(i) / CGFloat(values.count - 1), y: rect.height * (1 - CGFloat((v - minV) / span)))
+            })
         }
-        return path
     }
 }
