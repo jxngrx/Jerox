@@ -47,6 +47,8 @@ final class MouseCursor: NSObject {
     private var lastMouse = CGPoint.zero
     private var still: TimeInterval = 0
     private var sinceHideCheck: TimeInterval = 0
+    private var sinceDraw = 0.0
+    private var drawnImpact = 0.0
     private var resting = false
     private var clicks: [UInt32] = [0, 0, 0]
 
@@ -79,6 +81,8 @@ final class MouseCursor: NSObject {
         lastTick = 0
         still = 0
         sinceHideCheck = 0
+        sinceDraw = 1
+        drawnImpact = 0
         resting = false
         clicks = Self.clickCounts()
 
@@ -121,8 +125,18 @@ final class MouseCursor: NSObject {
         motion.step(mouse: mouse, dt: dt)
         place(dotPanel, at: mouse)
         place(companionPanel, at: motion.position, lift: CompanionArt.lift)
-        dotPanel.contentView?.needsDisplay = true
-        companionPanel.contentView?.needsDisplay = true
+        // Moving a window is cheap, painting the figure is not: 60 frames while it acts, fewer when little moves.
+        let impact = motion.frame.impact
+        if impact != drawnImpact {
+            drawnImpact = impact
+            dotPanel.contentView?.needsDisplay = true
+        }
+        sinceDraw += dt
+        let calm = still > 1 && !motion.busy
+        if sinceDraw >= (resting ? 0.25 : calm ? 1 / 20 : 1 / 65) {
+            sinceDraw = 0
+            companionPanel.contentView?.needsDisplay = true
+        }
 
         // Asleep and untouched: only the breathing moves, so stop burning a full frame rate on it.
         let rest = motion.asleep && still > 1
@@ -152,7 +166,8 @@ final class MouseCursor: NSObject {
 
     private func place(_ panel: NSPanel, at center: CGPoint, lift: CGFloat = 0) {
         let size = panel.frame.size
-        panel.setFrameOrigin(CGPoint(x: center.x - size.width / 2, y: center.y + lift - size.height / 2))
+        let origin = CGPoint(x: center.x - size.width / 2, y: center.y + lift - size.height / 2)
+        if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
     }
 
     private func panel(size: CGFloat, draw: @escaping (CGContext, CGPoint) -> Void) -> NSPanel {

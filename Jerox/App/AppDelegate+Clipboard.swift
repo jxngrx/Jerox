@@ -49,6 +49,7 @@ extension AppDelegate {
         let timer = Timer(timeInterval: 0.4, repeats: true) { [weak self] _ in
             self?.pollPasteboard()
         }
+        timer.tolerance = 0.1
         RunLoop.main.add(timer, forMode: .common)
         pollTimer = timer
     }

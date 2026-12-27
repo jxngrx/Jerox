@@ -14,8 +14,9 @@ final class AISessionMonitor {
         refresh()
         timer?.invalidate()
         let t = Timer(timeInterval: 4.0, repeats: true) { [weak self] _ in
-            self?.refresh()
+            if NotchModuleRegistry.isEnabled("ai") { self?.refresh() }
         }
+        t.tolerance = 1
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -174,6 +175,29 @@ final class AISessionMonitor {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }.map(URL.init(fileURLWithPath:))
     }
 
+    private struct CachedLog {
+        let modified: Date
+        let size: Int
+        let session: AISession?
+    }
+
+    /// Only touched on `queue`.
+    private static var logs: [URL: CachedLog] = [:]
+
+    /// Reads a log again only when it changed, or when its session just stopped counting as active.
+    private static func cached(_ file: URL, activeFor window: TimeInterval, parse: () -> AISession?) -> AISession? {
+        guard let info = try? FileManager.default.attributesOfItem(atPath: file.path),
+              let modified = info[.modificationDate] as? Date, let size = info[.size] as? Int else { return parse() }
+        let active = Date().timeIntervalSince(modified) < window
+        if let hit = logs[file], hit.modified == modified, hit.size == size, hit.session?.isActive != !active {
+            return hit.session
+        }
+        let session = autoreleasepool(invoking: parse)
+        if logs.count > 40 { logs.removeAll() } // a scan uses at most 15
+        logs[file] = CachedLog(modified: modified, size: size, session: session)
+        return session
+    }
+
     private static func scanAllSessions() -> [AISession] {
         var collected: [AISession] = []
         collected.append(contentsOf: scanClaudeSessions(limit: 8))
@@ -185,13 +209,13 @@ final class AISessionMonitor {
     private static func scanClaudeSessions(limit: Int) -> [AISession] {
         let root = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".claude/projects")
         let files = newestFiles(in: root, matchingExtension: "jsonl", maxDepth: 2, limit: limit)
-        return files.compactMap { parseClaudeSession(fileURL: $0) }
+        return files.compactMap { file in cached(file, activeFor: 45) { parseClaudeSession(fileURL: file) } }
     }
 
     private static func scanCodexSessions(limit: Int) -> [AISession] {
         let root = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".codex/sessions")
         let files = newestFiles(in: root, matchingExtension: "jsonl", maxDepth: 5, limit: limit)
-        return files.compactMap { parseCodexSession(fileURL: $0) }
+        return files.compactMap { file in cached(file, activeFor: 45) { parseCodexSession(fileURL: file) } }
     }
 
     private static func scanAntigravitySessions(limit: Int) -> [AISession] {
@@ -212,7 +236,7 @@ final class AISessionMonitor {
             return (dir, transcript, mod)
         }.sorted { $0.mod > $1.mod }.prefix(limit).map { $0 }
 
-        return candidates.map { item in
+        return candidates.compactMap { item in cached(item.transcript, activeFor: 60) {
             let id = item.dir.lastPathComponent
             let shortID = String(id.prefix(8))
             var messages: [AISessionMessage] = []
@@ -291,7 +315,7 @@ final class AISessionMonitor {
                 messages: messages.isEmpty ? [fallbackMsg] : Array(messages.suffix(40)),
                 statusLine: isActive ? (lastRole == .user ? "Thinking…" : "Active now") : "Idle"
             )
-        }
+        } }
     }
 
     private static func cleanAntigravityUserText(_ raw: String) -> String {

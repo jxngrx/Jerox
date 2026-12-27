@@ -233,14 +233,21 @@ final class NotchTelemetryMonitor {
     private weak var state: NotchState?
     private var prevCPUInfo: processor_info_array_t?
     private var prevCPUCount: mach_msg_type_number_t = 0
+    private var skipped = 0
 
     func start(state: NotchState) {
         self.state = state
         sample()
         timer?.invalidate()
         let t = Timer(timeInterval: 2.5, repeats: true) { [weak self] _ in
-            self?.sample()
+            guard let self, let state = self.state else { return }
+            // Closed, nobody sees the numbers; a slow beat keeps the graph from starting empty.
+            self.skipped += 1
+            guard state.mode == .open || NotchPreferences.standbyMode == .cpu || self.skipped >= 6 else { return }
+            self.skipped = 0
+            self.sample()
         }
+        t.tolerance = 0.5
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -339,6 +346,7 @@ final class NotchBatteryMonitor {
         let t = Timer(timeInterval: 8.0, repeats: true) { [weak self] _ in
             self?.poll()
         }
+        t.tolerance = 2
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -385,29 +393,57 @@ final class NotchBatteryMonitor {
 // MARK: - Lightweight Volume HUD Monitor
 
 final class NotchVolumeMonitor {
-    private var timer: Timer?
     private var lastVolume: Float?
+    private var device = AudioDeviceID(0)
+    private var listener: AudioObjectPropertyListenerBlock?
     var onVolumeChanged: ((NotchHUDInfo) -> Void)?
 
+    private static func address(_ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+    }
+    private static let system = AudioObjectID(kAudioObjectSystemObject)
+    private static let defaultDevice = address(kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal)
+    private static let volumeAndMute = [
+        address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput),
+        address(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput),
+    ]
+
+    /// The system calls back on every change, so nothing runs while the volume stays put.
     func start() {
+        stop()
         lastVolume = Self.systemOutputVolume()
-        timer?.invalidate()
-        // Relaxed from 0.22s to 1.0s; NotchMediaKeyInterceptor fires immediately on hardware key presses.
-        let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self, let vol = Self.systemOutputVolume() else { return }
-            if let prev = self.lastVolume, abs(vol - prev) > 0.015 {
-                let symbol = vol <= 0.01 ? "speaker.slash.fill" : (vol < 0.35 ? "speaker.wave.1.fill" : (vol < 0.7 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"))
-                self.onVolumeChanged?(NotchHUDInfo(symbol: symbol, value: Double(vol), label: "Volume"))
-            }
-            self.lastVolume = vol
-        }
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.changed() }
+        self.listener = listener
+        var addr = Self.defaultDevice
+        AudioObjectAddPropertyListenerBlock(Self.system, &addr, .main, listener)
+        watch(SystemAudioControl.defaultOutputDeviceID())
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        guard let listener else { return }
+        watch(0)
+        var addr = Self.defaultDevice
+        AudioObjectRemovePropertyListenerBlock(Self.system, &addr, .main, listener)
+        self.listener = nil
+    }
+
+    private func watch(_ new: AudioDeviceID) {
+        guard let listener, new != device else { return }
+        for var addr in Self.volumeAndMute {
+            if device != 0 { AudioObjectRemovePropertyListenerBlock(device, &addr, .main, listener) }
+            if new != 0, AudioObjectHasProperty(new, &addr) { AudioObjectAddPropertyListenerBlock(new, &addr, .main, listener) }
+        }
+        device = new
+    }
+
+    private func changed() {
+        watch(SystemAudioControl.defaultOutputDeviceID())
+        guard let vol = Self.systemOutputVolume() else { return }
+        if let prev = lastVolume, abs(vol - prev) > 0.015 {
+            let symbol = vol <= 0.01 ? "speaker.slash.fill" : (vol < 0.35 ? "speaker.wave.1.fill" : (vol < 0.7 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"))
+            onVolumeChanged?(NotchHUDInfo(symbol: symbol, value: Double(vol), label: "Volume"))
+        }
+        lastVolume = vol
     }
 
     static func systemOutputVolume() -> Float? {

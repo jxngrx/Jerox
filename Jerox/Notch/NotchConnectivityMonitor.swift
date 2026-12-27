@@ -51,6 +51,7 @@ final class NotchConnectivityMonitor {
         let t = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
             self?.sample()
         }
+        t.tolerance = 0.5
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }

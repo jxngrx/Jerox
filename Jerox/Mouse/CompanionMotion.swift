@@ -41,6 +41,8 @@ struct CompanionMotion {
     }
 
     var asleep: Bool { frame.snoring }
+    /// Running, hitting or in the air: worth a full frame rate.
+    var busy: Bool { chasing || !swings.isEmpty || jump < 1 }
 
     /// Left taps once, right hits with both paws, middle jumps.
     mutating func click(_ click: Click) {
