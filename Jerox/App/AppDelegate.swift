@@ -112,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startPolling()
         watchScreenshotDirectoryIfNeeded()
         notch.start(model: model)
+        TrackpadTouchService.shared.start()
         _ = JeroxUpdater.shared
         DispatchQueue.main.async {
             self.showWelcomeIfNeeded()
@@ -124,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         notch.stop()
+        TrackpadTouchService.shared.stop()
         KeepAwakeService.shared.stop()
         WhisperEngine.shared.shutdown()
         LlamaEngine.shared.shutdown()
@@ -200,7 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.title = "Jerox Settings"
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
-            window.isMovableByWindowBackground = true
+            window.isMovableByWindowBackground = false
             window.minSize = NSSize(width: 640, height: 420)
             window.appearance = NSAppearance(named: .darkAqua)
             window.backgroundColor = NSColor(red: 0.032, green: 0.036, blue: 0.048, alpha: 1)

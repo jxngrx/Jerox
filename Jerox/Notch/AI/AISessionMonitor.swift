@@ -81,7 +81,7 @@ final class AISessionMonitor {
             case .codex:
                 proc.arguments = ["exec", "resume", session.sessionID, trimmed]
             case .antigravity:
-                return
+                proc.arguments = ["--resume", session.sessionID, "-p", trimmed]
             }
             if let cwd = session.cwd, FileManager.default.fileExists(atPath: cwd) {
                 proc.currentDirectoryURL = URL(fileURLWithPath: cwd)
@@ -124,6 +124,22 @@ final class AISessionMonitor {
     }
 
     func openInFinder(_ session: AISession) {
+        let appCandidates: [String]
+        switch session.provider {
+        case .antigravity:
+            appCandidates = ["/Applications/Antigravity.app", "\(NSHomeDirectory())/Applications/Antigravity.app"]
+        case .claude:
+            appCandidates = ["/Applications/Claude.app", "\(NSHomeDirectory())/Applications/Claude.app"]
+        case .codex:
+            appCandidates = ["/Applications/Codex.app", "/Applications/ChatGPT.app", "\(NSHomeDirectory())/Applications/Codex.app"]
+        }
+        if let appPath = appCandidates.first(where: { FileManager.default.fileExists(atPath: $0) }) {
+            let url = URL(fileURLWithPath: appPath)
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.openApplication(at: url, configuration: config)
+            return
+        }
         if let cwd = session.cwd, FileManager.default.fileExists(atPath: cwd) {
             NSWorkspace.shared.open(URL(fileURLWithPath: cwd))
         } else {
@@ -149,7 +165,11 @@ final class AISessionMonitor {
                 "\(NSHomeDirectory())/.local/bin/codex"
             ]
         case .antigravity:
-            return nil
+            candidates = [
+                "\(NSHomeDirectory())/.local/bin/agy",
+                "/opt/homebrew/bin/agy",
+                "/usr/local/bin/agy"
+            ]
         }
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }.map(URL.init(fileURLWithPath:))
     }
@@ -183,43 +203,104 @@ final class AISessionMonitor {
             options: [.skipsHiddenFiles]
         ) else { return [] }
 
-        let sorted = dirs.compactMap { dir -> (URL, Date)? in
+        let candidates: [(dir: URL, transcript: URL, mod: Date)] = dirs.compactMap { dir in
             guard let vals = try? dir.resourceValues(forKeys: [.contentModificationDateKey, .isDirectoryKey]),
-                  vals.isDirectory == true,
-                  let mod = vals.contentModificationDate else { return nil }
-            return (dir, mod)
-        }.sorted { $0.1 > $1.1 }.prefix(limit)
+                  vals.isDirectory == true else { return nil }
+            let transcript = dir.appendingPathComponent(".system_generated/logs/transcript.jsonl")
+            let tMod = try? transcript.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            guard let mod = tMod ?? vals.contentModificationDate else { return nil }
+            return (dir, transcript, mod)
+        }.sorted { $0.mod > $1.mod }.prefix(limit).map { $0 }
 
-        return sorted.map { dir, mod in
-            let id = dir.lastPathComponent
+        return candidates.map { item in
+            let id = item.dir.lastPathComponent
             let shortID = String(id.prefix(8))
-            let isActive = Date().timeIntervalSince(mod) < 45
+            var messages: [AISessionMessage] = []
+            var inputTokens = 0
+            var outputTokens = 0
+            var totalSteps = 0
+            var lastRole: AISessionMessage.Role = .assistant
+
+            if fm.fileExists(atPath: item.transcript.path) {
+                let (lines, _) = readTailLines(from: item.transcript, maxBytes: 512_000)
+                for line in lines where !line.isEmpty {
+                    guard let data = line.data(using: .utf8),
+                          let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+                    let source = (obj["source"] as? String ?? "").uppercased()
+                    let type = (obj["type"] as? String ?? "").uppercased()
+                    if let inp = obj["input_tokens"] as? Int { inputTokens += inp }
+                    if let out = obj["output_tokens"] as? Int { outputTokens += out }
+
+                    if type == "USER_INPUT" || source == "USER" {
+                        if let raw = obj["content"] as? String {
+                            let cleaned = cleanAntigravityUserText(raw)
+                            if !cleaned.isEmpty {
+                                lastRole = .user
+                                messages.append(AISessionMessage(
+                                    id: "ag-u-\(messages.count)",
+                                    role: .user,
+                                    text: String(cleaned.prefix(320)),
+                                    stepSummary: nil,
+                                    stepCount: 0
+                                ))
+                            }
+                        }
+                    } else if type == "PLANNER_RESPONSE" {
+                        totalSteps += 1
+                        if let raw = obj["content"] as? String {
+                            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !trimmed.isEmpty {
+                                lastRole = .assistant
+                                messages.append(AISessionMessage(
+                                    id: "ag-a-\(messages.count)",
+                                    role: .assistant,
+                                    text: String(trimmed.prefix(320)),
+                                    stepSummary: nil,
+                                    stepCount: 0
+                                ))
+                            }
+                        }
+                    }
+                }
+            }
+
+            let isActive = Date().timeIntervalSince(item.mod) < 60
+            let title = messages.first(where: { $0.role == .user })?.text.components(separatedBy: "\n").first.map { String($0.prefix(34)) }
+                ?? "Antigravity \(shortID)"
+            let fallbackMsg = AISessionMessage(
+                id: "ag-\(shortID)",
+                role: .assistant,
+                text: isActive ? "Active in Antigravity session \(shortID)." : "Last active \(item.mod.formatted(date: .omitted, time: .shortened)).",
+                stepSummary: nil,
+                stepCount: 0
+            )
             return AISession(
                 id: "antigravity:\(id)",
                 sessionID: id,
                 provider: .antigravity,
-                title: "Session \(shortID)",
+                title: title,
                 projectName: "Antigravity",
                 cwd: nil,
-                fileURL: dir,
-                lastUpdated: mod,
+                fileURL: item.dir,
+                lastUpdated: item.mod,
                 isActive: isActive,
-                isThinking: isActive,
-                totalSteps: 1,
-                inputTokens: 0,
-                outputTokens: 0,
-                messages: [
-                    AISessionMessage(
-                        id: "ag-\(shortID)",
-                        role: .assistant,
-                        text: isActive ? "Working in Antigravity session \(shortID)." : "Last active \(mod.formatted(date: .omitted, time: .shortened)).",
-                        stepSummary: nil,
-                        stepCount: 0
-                    )
-                ],
-                statusLine: isActive ? "Active now" : "Idle"
+                isThinking: isActive && lastRole == .user,
+                totalSteps: max(1, totalSteps),
+                inputTokens: inputTokens,
+                outputTokens: outputTokens,
+                messages: messages.isEmpty ? [fallbackMsg] : Array(messages.suffix(40)),
+                statusLine: isActive ? (lastRole == .user ? "Thinking…" : "Active now") : "Idle"
             )
         }
+    }
+
+    private static func cleanAntigravityUserText(_ raw: String) -> String {
+        var text = raw
+        if let start = text.range(of: "<USER_REQUEST>"),
+           let end = text.range(of: "</USER_REQUEST>") {
+            text = String(text[start.upperBound..<end.lowerBound])
+        }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func newestFiles(in root: URL, matchingExtension ext: String, maxDepth: Int, limit: Int) -> [URL] {

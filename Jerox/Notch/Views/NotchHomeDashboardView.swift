@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Image 3-inspired unified Nook dashboard: compact media widget, CPU/Battery live sparkline cards,
 /// tactile Focus/Break tick dial timer, and persistent To-dos checklist.
@@ -15,6 +16,7 @@ struct NotchHomeDashboardView: View {
     @AppStorage("nookQuickNote") private var quickNote = ""
     @State private var waterCups = NotchPreferences.waterCupsToday
     @State private var plantWatered = NotchPreferences.plantWateredToday
+    @State private var pinnedApps: [String] = NotchAppsView.loadPinned()
 
     private let amber = Color(red: 0.96, green: 0.64, blue: 0.22)
     private let mint = Color(red: 0.36, green: 0.86, blue: 0.62)
@@ -34,44 +36,114 @@ struct NotchHomeDashboardView: View {
         let customWidgets = CustomNotchWidgetStore.load().filter(\.enabled)
         let anyVisible = showMedia || showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty
 
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .center, spacing: 12) {
-                if showMedia {
-                    miniMediaCard.frame(width: 192, alignment: .leading)
-                    if showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+        VStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .center, spacing: 12) {
+                    if showMedia {
+                        miniMediaCard.frame(width: 192, alignment: .leading)
+                        if showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                    }
+                    if showStats {
+                        systemMonitorGroup.frame(width: NotchPreferences.nookStatsWidth)
+                        if showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                    }
+                    if showFocus {
+                        focusDialCard.frame(width: 178)
+                        if showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                    }
+                    if showTodos {
+                        todosCard.frame(width: 176, alignment: .leading)
+                        if showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                    }
+                    if showWater { waterDrinkCard.frame(width: 82) }
+                    if showPlant { waterPlantCard.frame(width: 82) }
+                    if showAwake { stayAwakeCard.frame(width: 82) }
+                    if showClock { clockCard.frame(width: 96) }
+                    if showCalendar { miniCalendarCard.frame(width: 120) }
+                    if showNote { quickNoteCard.frame(width: 150) }
+                    ForEach(customWidgets) { w in
+                        NotchCustomWidgetWebView(html: w.html)
+                            .frame(width: CGFloat(w.width), height: 84)
+                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    }
+                    if !anyVisible {
+                        Text("Enable widgets in Widget Gallery")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
                 }
-                if showStats {
-                    systemMonitorGroup.frame(width: NotchPreferences.nookStatsWidth)
-                    if showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
-                }
-                if showFocus {
-                    focusDialCard.frame(width: 178)
-                    if showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
-                }
-                if showTodos {
-                    todosCard.frame(width: 176, alignment: .leading)
-                    if showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
-                }
-                if showWater { waterDrinkCard.frame(width: 82) }
-                if showPlant { waterPlantCard.frame(width: 82) }
-                if showAwake { stayAwakeCard.frame(width: 82) }
-                if showClock { clockCard.frame(width: 96) }
-                if showCalendar { miniCalendarCard.frame(width: 120) }
-                if showNote { quickNoteCard.frame(width: 150) }
-                ForEach(customWidgets) { w in
-                    NotchCustomWidgetWebView(html: w.html)
-                        .frame(width: CGFloat(w.width), height: 84)
-                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                }
-                if !anyVisible {
-                    Text("Enable widgets in Widget Gallery")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.white.opacity(0.45))
-                }
+                .padding(.horizontal, 4)
             }
-            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+
+            pinnedAppsStrip
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+
+    private var pinnedAppsStrip: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "square.grid.2x2.fill")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.42))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(pinnedApps, id: \.self) { path in
+                        let url = URL(fileURLWithPath: path)
+                        let name = url.deletingPathExtension().lastPathComponent
+                        Button {
+                            NSWorkspace.shared.open(url)
+                            NotchSharePicker.performHaptic()
+                        } label: {
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 22, height: 22)
+                                .padding(3)
+                                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .help(name)
+                        .contextMenu {
+                            Button("Unpin \(name)", role: .destructive) {
+                                pinnedApps.removeAll { $0 == path }
+                                UserDefaults.standard.set(pinnedApps, forKey: "notchPinnedAppsV1")
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 4)
+            Button {
+                let panel = NSOpenPanel()
+                panel.allowedContentTypes = [.application]
+                panel.allowsMultipleSelection = true
+                panel.canChooseDirectories = false
+                panel.directoryURL = URL(fileURLWithPath: "/Applications")
+                panel.prompt = "Pin"
+                NSApp.activate(ignoringOtherApps: true)
+                if panel.runModal() == .OK {
+                    for url in panel.urls where !pinnedApps.contains(url.path) {
+                        pinnedApps.append(url.path)
+                    }
+                    UserDefaults.standard.set(pinnedApps, forKey: "notchPinnedAppsV1")
+                    NotchSharePicker.performHaptic()
+                }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .frame(width: 22, height: 22)
+                    .background(Color.white.opacity(0.09), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Pin App")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Color.white.opacity(0.04), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.7))
+        .padding(.horizontal, 4)
     }
 
     private var systemMonitorGroup: some View {

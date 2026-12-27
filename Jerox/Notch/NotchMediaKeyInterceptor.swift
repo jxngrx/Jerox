@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 import CoreGraphics
 import Foundation
 
@@ -7,6 +8,9 @@ import Foundation
 final class NotchMediaKeyInterceptor {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
+    private var trackedVolume: Double?
+    private var trackedDeviceID: AudioDeviceID = 0
+    private var lastKeyAt: Date = .distantPast
 
     var onVolumeChanged: ((NotchHUDInfo) -> Void)?
     var onBrightnessChanged: ((NotchHUDInfo) -> Void)?
@@ -101,8 +105,18 @@ final class NotchMediaKeyInterceptor {
     }
 
     private func adjustVolume(delta: Double) {
-        let current = SystemAudioControl.isMuted() ? 0 : SystemAudioControl.getVolume()
-        let next = max(0, min(1, current + delta))
+        let deviceID = SystemAudioControl.defaultOutputDeviceID()
+        let now = Date()
+        let base: Double
+        if deviceID == trackedDeviceID, let trackedVolume, now.timeIntervalSince(lastKeyAt) < 0.8 {
+            base = trackedVolume
+        } else {
+            base = SystemAudioControl.isMuted() ? 0 : SystemAudioControl.getVolume()
+        }
+        let next = max(0, min(1, base + delta))
+        trackedDeviceID = deviceID
+        trackedVolume = next
+        lastKeyAt = now
         SystemAudioControl.setVolume(next)
         if next <= 0.005 { SystemAudioControl.setMuted(true) }
         let info = NotchHUDInfo(symbol: volumeSymbol(next), value: next, label: "Volume")
@@ -112,6 +126,9 @@ final class NotchMediaKeyInterceptor {
     private func toggleMute() {
         let muted = SystemAudioControl.toggleMute()
         let val = muted ? 0 : SystemAudioControl.getVolume()
+        trackedDeviceID = SystemAudioControl.defaultOutputDeviceID()
+        trackedVolume = val
+        lastKeyAt = Date()
         let info = NotchHUDInfo(symbol: muted ? "speaker.slash.fill" : volumeSymbol(val), value: val, label: muted ? "Muted" : "Volume")
         DispatchQueue.main.async { [weak self] in self?.onVolumeChanged?(info) }
     }

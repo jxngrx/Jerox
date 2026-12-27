@@ -226,29 +226,61 @@ struct NotchAISessionsView: View {
     }
 
     private func usageCard(for session: AISession) -> some View {
-        HStack(spacing: 10) {
-            usageTile("STEPS", value: "\(session.totalSteps)", accent: session.provider.accent)
-            usageTile("INPUT", value: formatTokens(session.inputTokens), accent: .cyan)
-            usageTile("OUTPUT", value: formatTokens(session.outputTokens), accent: .green)
-            usageTile("STATUS", value: session.statusLine, accent: session.isActive ? .green : .white.opacity(0.65))
+        // Usage Limits grid showing each detected provider with live local token/step bars.
+        let grouped = AISessionProvider.allCases.map { provider in
+            let sessions = state.aiSessions.filter { $0.provider == provider }
+            let inTok = sessions.reduce(0) { $0 + $1.inputTokens }
+            let outTok = sessions.reduce(0) { $0 + $1.outputTokens }
+            let steps = sessions.reduce(0) { $0 + $1.totalSteps }
+            let active = sessions.contains(where: \.isActive)
+            return (provider: provider, count: sessions.count, inTok: inTok, outTok: outTok, steps: steps, active: active)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        return HStack(spacing: 8) {
+            ForEach(grouped, id: \.provider) { row in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        if let icon = row.provider.appIcon {
+                            Image(nsImage: icon).resizable().frame(width: 15, height: 15).clipShape(RoundedRectangle(cornerRadius: 4))
+                        } else {
+                            Image(systemName: row.provider.symbol).font(.system(size: 11)).foregroundStyle(row.provider.accent)
+                        }
+                        Text(row.provider.rawValue)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Text(row.active ? "Live" : (row.count > 0 ? "Idle" : "None"))
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(row.active ? .green : .white.opacity(0.45))
+                    }
+                    usageBarRow("Steps", value: "\(row.steps)", fraction: min(1, Double(row.steps) / 100.0), tint: .white)
+                    usageBarRow("Tokens", value: formatTokens(row.inTok + row.outTok), fraction: min(1, Double(row.inTok + row.outTok) / 200_000.0), tint: row.provider.accent)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
+            }
+        }
     }
 
-    private func usageTile(_ label: String, value: String, accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+    private func usageBarRow(_ label: String, value: String, fraction: Double, tint: Color) -> some View {
+        HStack(spacing: 6) {
             Text(label)
-                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.45))
+                .font(.system(size: 9))
+                .foregroundStyle(.white.opacity(0.5))
+                .frame(width: 36, alignment: .leading)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.12))
+                    Capsule().fill(tint).frame(width: max(3, geo.size.width * fraction))
+                }
+            }
+            .frame(height: 4)
             Text(value)
-                .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(accent)
-                .lineLimit(1)
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 34, alignment: .trailing)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
     }
 
     private func composerBar(for session: AISession) -> some View {

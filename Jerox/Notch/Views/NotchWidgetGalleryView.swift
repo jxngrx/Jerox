@@ -16,9 +16,7 @@ final class NotchWidgetGalleryController: NSObject, NSWindowDelegate {
 
         if let window {
             positionBelowExpandedNotch(window)
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate()
-            window.makeKeyAndOrderFront(nil)
+            AppDelegate.shared?.bringToFront(window)
             return
         }
         let win = NSWindow(
@@ -27,11 +25,12 @@ final class NotchWidgetGalleryController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        win.title = "Nook Widget Gallery"
+        win.title = "Jerox Widget Gallery"
         win.appearance = NSAppearance(named: .darkAqua)
         win.backgroundColor = NSColor(red: 0.055, green: 0.06, blue: 0.085, alpha: 1)
         win.isMovableByWindowBackground = false
         win.isReleasedWhenClosed = false
+        win.standardWindowButton(.closeButton)?.isEnabled = true
         win.delegate = self
         win.contentView = NSHostingView(rootView: NotchWidgetGalleryView { [weak self] in
             DispatchQueue.main.async {
@@ -40,15 +39,27 @@ final class NotchWidgetGalleryController: NSObject, NSWindowDelegate {
         })
         positionBelowExpandedNotch(win)
         window = win
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
-        win.makeKeyAndOrderFront(nil)
+        if let app = AppDelegate.shared {
+            app.bringToFront(win)
+        } else {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate()
+            win.makeKeyAndOrderFront(nil)
+        }
     }
 
     func dismiss() {
         notchState?.isWidgetGalleryOpen = false
-        guard let window, window.isVisible else { return }
+        guard let window else { return }
+        window.orderOut(nil)
         window.close()
+        updateActivationPolicy(excluding: window)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        notchState?.isWidgetGalleryOpen = false
+        sender.orderOut(nil)
+        return true
     }
 
     private func positionBelowExpandedNotch(_ win: NSWindow) {
@@ -60,8 +71,8 @@ final class NotchWidgetGalleryController: NSObject, NSWindowDelegate {
             screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0]
         }
         let frame = screen.frame
-        let expandedH = max(CGFloat(NotchPreferences.expandedHeight), 190)
-        let dockTotalH: CGFloat = 6 + 34 // VStack spacing (6) + NotchDockBar height (~34)
+        let expandedH = max(CGFloat(NotchPreferences.expandedHeight), notchState?.showMirror == true ? 224 : 190)
+        let dockTotalH: CGFloat = 44 // spacing (6) + NotchDockBar (~38)
         let topEdgeY = frame.maxY - CGFloat(NotchPreferences.offsetY) - expandedH - dockTotalH - 20
         let winW = win.frame.width > 0 ? win.frame.width : 780
         let winH = win.frame.height > 0 ? win.frame.height : 540
@@ -72,7 +83,10 @@ final class NotchWidgetGalleryController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         notchState?.isWidgetGalleryOpen = false
-        let closing = notification.object as? NSWindow
+        updateActivationPolicy(excluding: notification.object as? NSWindow)
+    }
+
+    private func updateActivationPolicy(excluding closing: NSWindow?) {
         DispatchQueue.main.async {
             let anyVisible = NSApp.windows.contains { $0 !== closing && $0.isVisible && $0.styleMask.contains(.titled) }
             if !anyVisible { NSApp.setActivationPolicy(.accessory) }
@@ -112,7 +126,7 @@ private struct NotchWidgetGalleryView: View {
         VStack(spacing: 14) {
             // Header
             HStack {
-                Text("Nook Widget Gallery")
+                Text("Jerox Widget Gallery")
                     .font(.system(size: 16, weight: .bold))
                 Spacer()
 
