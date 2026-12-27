@@ -14,6 +14,7 @@ struct NotchView: View {
     var onExpandTab: (NotchTab) -> Void
     var onToggleFocus: (Int) -> Void
     var onFocusTextField: () -> Void
+    var onRefreshYouTube: () -> Void
     var onOpenNotification: (NotchNotificationPeek) -> Void
 
     private enum ToolsSubpage {
@@ -665,7 +666,8 @@ struct NotchView: View {
                                 state: state,
                                 media: media,
                                 onToggleFocus: onToggleFocus,
-                                onFocusTextField: onFocusTextField
+                                onFocusTextField: onFocusTextField,
+                                onRefreshYouTube: onRefreshYouTube
                             )
                         case .home:
                             NotchMediaPlayerView(state: state, media: media)

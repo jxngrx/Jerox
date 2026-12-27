@@ -277,6 +277,16 @@ enum NotchPreferences {
     static var nookShowCalendar: Bool {
         UserDefaults.standard.bool(forKey: "nookShowCalendar")
     }
+    static var nookShowYouTubeSubs: Bool {
+        let obj = UserDefaults.standard.object(forKey: "nookShowYouTubeSubs")
+        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowYouTubeSubs")
+    }
+    static var nookYouTubeChannel: String {
+        UserDefaults.standard.string(forKey: "nookYouTubeChannel") ?? ""
+    }
+    static var nookYouTubeAPIKey: String {
+        UserDefaults.standard.string(forKey: "nookYouTubeAPIKey") ?? ""
+    }
     static var nookStatsStyle: NookStatsStyle {
         NookStatsStyle(rawValue: UserDefaults.standard.string(forKey: "nookStatsStyle") ?? "") ?? .graph
     }
@@ -324,6 +334,7 @@ enum NotchPreferences {
         if nookShowClock { widths.append(96) }
         if nookShowNote { widths.append(150) }
         if nookShowCalendar { widths.append(120) }
+        if nookShowYouTubeSubs { widths.append(142) }
         for custom in CustomNotchWidgetStore.load() where custom.enabled {
             widths.append(CGFloat(custom.width))
         }
@@ -594,6 +605,14 @@ struct NotchCalendarEvent: Identifiable, Equatable {
     let meetingURL: URL?
 }
 
+struct YouTubeSubSnapshot: Equatable {
+    var channelName: String = ""
+    var subscriberText: String = ""
+    var lastUpdated: Date? = nil
+    var errorMessage: String? = nil
+    var isLoading: Bool = false
+}
+
 @Observable
 final class NotchState {
     var mode: NotchMode = .closed
@@ -644,4 +663,5 @@ final class NotchState {
     var trayListMode = false
     var isWidgetGalleryOpen = false
     var todos: [NotchTodoItem] = NotchTodoStore.load()
+    var youtubeSubs = YouTubeSubSnapshot()
 }

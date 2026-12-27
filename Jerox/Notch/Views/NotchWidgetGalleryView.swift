@@ -106,6 +106,9 @@ private struct NotchWidgetGalleryView: View {
     @AppStorage("nookShowStayAwake") private var showStayAwake = false
     @AppStorage("nookShowClock") private var showClock = false
     @AppStorage("nookShowCalendar") private var showCalendar = false
+    @AppStorage("nookShowYouTubeSubs") private var showYouTubeSubs = true
+    @AppStorage("nookYouTubeChannel") private var youtubeChannel = ""
+    @AppStorage("nookYouTubeAPIKey") private var youtubeAPIKey = ""
     @AppStorage("nookStatsStyle") private var statsStyle = NookStatsStyle.graph.rawValue
     @AppStorage("nookStatsShowCPU") private var statsShowCPU = true
     @AppStorage("nookStatsShowBattery") private var statsShowBattery = true
@@ -133,7 +136,7 @@ private struct NotchWidgetGalleryView: View {
                 Button("Reset") {
                     showMedia = true; showStats = true; showFocus = true; showTodos = true
                     showWater = true; showPlant = true; showStayAwake = false; showClock = false
-                    showCalendar = false; showNote = false; autoDelete = true
+                    showCalendar = false; showNote = false; showYouTubeSubs = true; autoDelete = true
                     statsStyle = NookStatsStyle.graph.rawValue
                     statsShowCPU = true; statsShowBattery = true; statsShowStorage = true
                     statsShowRAM = false; statsShowNetwork = false
@@ -177,6 +180,9 @@ private struct NotchWidgetGalleryView: View {
                 if category == "All" || category == "System" {
                     systemMonitorControlsBar
                 }
+                if (category == "All" || category == "Media") && showYouTubeSubs {
+                    youtubeControlsBar
+                }
             }
         }
         .padding(22)
@@ -187,7 +193,7 @@ private struct NotchWidgetGalleryView: View {
     }
 
     private var syncSignature: String {
-        "\(showMedia)|\(showStats)|\(showFocus)|\(showTodos)|\(showWater)|\(showPlant)|\(showStayAwake)|\(showClock)|\(showCalendar)|\(statsStyle)|\(statsShowCPU)|\(statsShowBattery)|\(statsShowStorage)|\(statsShowRAM)|\(statsShowNetwork)|\(showNote)"
+        "\(showMedia)|\(showStats)|\(showFocus)|\(showTodos)|\(showWater)|\(showPlant)|\(showStayAwake)|\(showClock)|\(showCalendar)|\(showYouTubeSubs)|\(youtubeChannel)|\(youtubeAPIKey)|\(statsStyle)|\(statsShowCPU)|\(statsShowBattery)|\(statsShowStorage)|\(statsShowRAM)|\(statsShowNetwork)|\(showNote)"
     }
 
     private var galleryGridView: some View {
@@ -208,6 +214,27 @@ private struct NotchWidgetGalleryView: View {
                                 }.font(.system(size: 9)).foregroundStyle(.white.opacity(0.85)).padding(.top, 2)
                             }
                         }
+                    }
+                    liveTile(isOn: $showYouTubeSubs) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 5) {
+                                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                                    .fill(Color(red: 1.0, green: 0.22, blue: 0.20))
+                                    .frame(width: 15, height: 11)
+                                    .overlay(Image(systemName: "play.fill").font(.system(size: 5.5, weight: .bold)).foregroundStyle(.white))
+                                Text(youtubeChannel.isEmpty ? "YouTube" : youtubeChannel)
+                                    .font(.system(size: 9.5, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.75))
+                                    .lineLimit(1)
+                            }
+                            Text("1.23M")
+                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                            Text("subs · updates 1m")
+                                .font(.system(size: 8.5))
+                                .foregroundStyle(.white.opacity(0.5))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 if category == "All" || category == "System" {
@@ -366,6 +393,34 @@ private struct NotchWidgetGalleryView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(width: 120)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.7))
+    }
+
+    private var youtubeControlsBar: some View {
+        HStack(spacing: 8) {
+            Label("YouTube Subs", systemImage: "play.rectangle.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color(red: 1.0, green: 0.34, blue: 0.32))
+
+            TextField("@handle, channel ID, or URL", text: $youtubeChannel)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
+                .frame(maxWidth: 260)
+
+            SecureField("Optional Data API v3 key (exact count)", text: $youtubeAPIKey)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
+                .frame(maxWidth: 220)
+
+            Spacer()
+
+            Text("1m refresh")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.5))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

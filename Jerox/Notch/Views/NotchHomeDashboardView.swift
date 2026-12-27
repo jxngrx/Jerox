@@ -9,10 +9,15 @@ struct NotchHomeDashboardView: View {
     var media: NotchMediaMonitor
     var onToggleFocus: (Int) -> Void
     var onFocusTextField: () -> Void
+    var onRefreshYouTube: () -> Void
 
     @State private var addingTask = false
     @State private var newTaskTitle = ""
     @FocusState private var taskFieldFocused: Bool
+    @State private var editingYouTube = false
+    @State private var youtubeInput = ""
+    @FocusState private var youtubeFieldFocused: Bool
+    @AppStorage("nookYouTubeChannel") private var youtubeChannel = ""
     @AppStorage("nookQuickNote") private var quickNote = ""
     @State private var waterCups = NotchPreferences.waterCupsToday
     @State private var plantWatered = NotchPreferences.plantWateredToday
@@ -33,33 +38,35 @@ struct NotchHomeDashboardView: View {
         let showClock = NotchPreferences.nookShowClock
         let showNote = NotchPreferences.nookShowNote
         let showCalendar = NotchPreferences.nookShowCalendar
+        let showYouTubeSubs = NotchPreferences.nookShowYouTubeSubs
         let customWidgets = CustomNotchWidgetStore.load().filter(\.enabled)
-        let anyVisible = showMedia || showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty
+        let anyVisible = showMedia || showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty
 
         VStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .center, spacing: 12) {
                     if showMedia {
                         miniMediaCard.frame(width: 192, alignment: .leading)
-                        if showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                        if showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
                     }
                     if showStats {
                         systemMonitorGroup.frame(width: NotchPreferences.nookStatsWidth)
-                        if showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                        if showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
                     }
                     if showFocus {
                         focusDialCard.frame(width: 178)
-                        if showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                        if showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
                     }
                     if showTodos {
                         todosCard.frame(width: 176, alignment: .leading)
-                        if showWater || showPlant || showAwake || showClock || showNote || showCalendar || !customWidgets.isEmpty { verticalDivider }
+                        if showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
                     }
                     if showWater { waterDrinkCard.frame(width: 82) }
                     if showPlant { waterPlantCard.frame(width: 82) }
                     if showAwake { stayAwakeCard.frame(width: 82) }
                     if showClock { clockCard.frame(width: 96) }
                     if showCalendar { miniCalendarCard.frame(width: 120) }
+                    if showYouTubeSubs { youtubeSubsCard.frame(width: 142) }
                     if showNote { quickNoteCard.frame(width: 150) }
                     ForEach(customWidgets) { w in
                         NotchCustomWidgetWebView(html: w.html)
@@ -446,6 +453,147 @@ struct NotchHomeDashboardView: View {
         .frame(maxWidth: .infinity, maxHeight: 84)
         .background(Color.yellow.opacity(0.08), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.yellow.opacity(0.20), lineWidth: 0.6))
+    }
+
+    private var youtubeSubsCard: some View {
+        let ytRed = Color(red: 1.0, green: 0.22, blue: 0.20)
+        let snap = state.youtubeSubs
+        let trimmedChannel = youtubeChannel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isConfigured = !trimmedChannel.isEmpty
+
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                    .fill(ytRed)
+                    .frame(width: 15, height: 11)
+                    .overlay(
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 5.5, weight: .bold))
+                            .foregroundStyle(.white)
+                    )
+                Text(isConfigured ? (snap.channelName.isEmpty ? trimmedChannel : snap.channelName) : "YouTube")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if isConfigured && !editingYouTube {
+                    Button {
+                        youtubeInput = youtubeChannel
+                        onFocusTextField()
+                        editingYouTube = true
+                        youtubeFieldFocused = true
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Change YouTube channel")
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if editingYouTube {
+                HStack(spacing: 4) {
+                    TextField("@handle or URL", text: $youtubeInput)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.white)
+                        .focused($youtubeFieldFocused)
+                        .onSubmit(commitYouTubeChannel)
+                    Button("Save", action: commitYouTubeChannel)
+                        .buttonStyle(.plain)
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(ytRed)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            } else if !isConfigured {
+                Button {
+                    youtubeInput = ""
+                    onFocusTextField()
+                    editingYouTube = true
+                    youtubeFieldFocused = true
+                } label: {
+                    Label("Set channel", systemImage: "plus")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(ytRed)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(ytRed.opacity(0.16), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    if !snap.subscriberText.isEmpty {
+                        Text(snap.subscriberText)
+                            .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                            .contentTransition(.numericText())
+                    } else if snap.isLoading {
+                        Text("Loading…")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                    } else {
+                        Text(snap.errorMessage ?? "—")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.orange.opacity(0.9))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                HStack(spacing: 4) {
+                    if let updated = snap.lastUpdated {
+                        Text("subs · \(updated.formatted(.dateTime.hour().minute()))")
+                            .font(.system(size: 8.5, weight: .medium, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.45))
+                    } else if let err = snap.errorMessage, !snap.subscriberText.isEmpty {
+                        Text(err)
+                            .font(.system(size: 8.5, weight: .medium))
+                            .foregroundStyle(.orange.opacity(0.85))
+                            .lineLimit(1)
+                    } else {
+                        Text("updates 1m")
+                            .font(.system(size: 8.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.42))
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        onRefreshYouTube()
+                        NotchSharePicker.performHaptic()
+                    } label: {
+                        Image(systemName: snap.isLoading ? "ellipsis" : "arrow.clockwise")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.52))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Refresh subscriber count now")
+                }
+            }
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, maxHeight: 84, alignment: .leading)
+        .background(ytRed.opacity(0.09), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(ytRed.opacity(0.24), lineWidth: 0.6))
+        .onTapGesture(count: 2) {
+            guard let url = YouTubeChannelRef.parse(trimmedChannel)?.pageURL else { return }
+            NSWorkspace.shared.open(url)
+        }
+        .help(isConfigured ? "Double-click to open channel · refreshes every 1 min" : "Track a YouTube channel's subscriber count")
+    }
+
+    private func commitYouTubeChannel() {
+        let trimmed = youtubeInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        youtubeChannel = trimmed
+        editingYouTube = false
+        onRefreshYouTube()
+        NotchSharePicker.performHaptic()
     }
 
     private var verticalDivider: some View {
