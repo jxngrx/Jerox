@@ -8,11 +8,12 @@ All notable changes to Jerox are listed here. The format follows [Keep a Changel
 - Settings → Mouse: replace the pointer with a dot and a 3D companion (rabbit, cat, penguin or block miner) that runs after it, taps it when you click (both hands on right-click, a jump on middle-click), and falls asleep when you stop.
 
 - Settings → Features: tools are now small downloads (images, PDFs, screen & QR, media, text, developer, color, resources, finance, and the engines for offline speech and rewriting). A feature works as soon as it is downloaded, without a restart. If you already use an offline model, its engine is fetched at the first launch.
+- The full-screen player shows the original cover from Apple's music catalogue instead of the small one apps provide.
 - Settings → Notch → Tabs: choose which tabs the open notch shows.
 
 ### Changed
 - The app download is much smaller: features moved out and debug symbols are stripped.
-- The open notch starts with Jerox, Media, AI, Tray and Clipboard, a dashboard without to-dos, water and plant, and two buttons in its header. Everything else can be switched back on.
+- The open notch starts with Jerox, Media, AI, Tray and Clipboard, a dashboard without to-dos, water and plant, and three buttons in its header. Everything else can be switched back on.
 - Less work in the background: a sleeping cursor companion is drawn 4 times a second, AI session logs are read only when they change, volume changes are reported by macOS instead of polled, and processor numbers are sampled less while the notch is closed.
 
 ### Fixed

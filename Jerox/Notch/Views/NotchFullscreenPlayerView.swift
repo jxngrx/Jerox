@@ -52,6 +52,7 @@ struct NotchFullscreenPlayerView: View {
     var onClose: () -> Void
 
     @State private var appeared = false
+    @State private var fullArt: NSImage?
     @State private var showOutputPicker = false
     @State private var outputDevices: [NotchAudioOutputDevice] = []
 
@@ -62,13 +63,9 @@ struct NotchFullscreenPlayerView: View {
                 let h = screenGeo.size.height
 
                 ZStack {
-                    // Full-bleed sharp artwork (no blur)
-                    if let art = state.artwork {
-                        Image(nsImage: art)
-                            .resizable()
-                            .scaledToFill()
+                    if let art = fullArt ?? state.artwork {
+                        ArtworkBackdrop(art: art)
                             .frame(width: w, height: h)
-                            .clipped()
                             .overlay(
                                 LinearGradient(
                                     colors: [Color.black.opacity(0.22), .clear, Color.black.opacity(0.55)],
@@ -305,6 +302,12 @@ struct NotchFullscreenPlayerView: View {
             .onAppear {
                 withAnimation(MotionTokens.switchModule) { appeared = true }
             }
+        }
+        .task(id: state.nowPlaying.title + "\n" + state.nowPlaying.artist) {
+            fullArt = nil
+            let found = await MusicArtwork.fullSize(title: state.nowPlaying.title, artist: state.nowPlaying.artist)
+            guard !Task.isCancelled else { return } // the song changed meanwhile
+            withAnimation(.easeOut(duration: 0.4)) { fullArt = found }
         }
     }
 

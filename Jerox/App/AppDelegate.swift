@@ -105,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ToolsSelfCheck.run()
         CompanionMotion.selfCheck()
         PackStore.selfCheck()
+        MusicArtwork.selfCheck()
         #endif
         model.loadFromDisk()
         applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "system")

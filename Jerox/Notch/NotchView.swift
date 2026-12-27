@@ -575,7 +575,22 @@ struct NotchView: View {
                 Spacer()
                 HStack(spacing: 5) {
                     privacyDots
-                    // Circle to ask has its shortcut, glass is in Settings, and the mirror opens from the menu bar.
+                    // Circle-to-Ask (HeyPebble-style screen lasso)
+                    Button {
+                        NotchCircleAskController.shared.start()
+                        NotchSharePicker.performHaptic()
+                    } label: {
+                        Image(systemName: "circle.dashed")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.62))
+                            .frame(width: 22, height: 22)
+                            .background(Color.white.opacity(0.06), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Circle to ask: draw around anything on the screen, or hold ⌃⌥")
+                    .accessibilityLabel("Circle to ask")
+
+                    // Glass is in Settings, and the mirror opens from the menu bar.
                     if state.showMirror {
                         Button {
                             withAnimation(MotionTokens.switchModule) { state.showMirror.toggle() }

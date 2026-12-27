@@ -365,6 +365,7 @@ struct SettingsView: View {
             EmbeddedPermissionsPanel()
             group("What goes online", hint: "No account and no tracking. Only these features use the internet.") {
                 row("Synced lyrics") { note("lrclib.net, off until you turn it on") }
+                row("Full-screen player cover") { note("itunes.apple.com, song and artist, while it is open") }
                 row("Finance") { note("Yahoo Finance, while the tab is open") }
                 row("Model search and downloads") { note("huggingface.co, when you search or download") }
                 row("Updates and features") { note("github.com, signed downloads only") }
