@@ -518,6 +518,7 @@ struct HistoryCheckMain {
     static func main() {
         ClipboardHistory.selfCheck()
         HuggingFaceCheck.run()
+        JeroxProxyCheck.run()
     }
 }
 #endif

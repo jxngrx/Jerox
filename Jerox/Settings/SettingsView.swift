@@ -132,6 +132,9 @@ struct SettingsView: View {
     private let modelStore = ModelStore.shared
     @AppStorage("localModel") private var localModel = ""
     @AppStorage("aiProvider") private var providerRaw = AIService.openrouter.rawValue
+    @AppStorage(JeroxProxy.enabledKey) private var jeroxProxyEnabled = false
+    @AppStorage(JeroxProxy.urlKey) private var jeroxProxyURL = ""
+    @State private var proxyQuotaText = ""
     @AppStorage("dictateRephrase") private var dictateRephrase = true
     @AppStorage("dictateRephrasePrompt") private var dictateRephrasePrompt = "friendly"
     @State private var customPrompts = RephrasePromptStore.load()
@@ -389,6 +392,19 @@ struct SettingsView: View {
                             .foregroundStyle(testOK ? JeroxInk.accent : JeroxInk.danger)
                             .lineLimit(3)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            group("Jerox AI Proxy", hint: JeroxProxy.consentText) {
+                row("Use Jerox AI Proxy") { switchToggle($jeroxProxyEnabled) }
+                if jeroxProxyEnabled {
+                    line { field("URL", text: $jeroxProxyURL, secure: false) }
+                    if !proxyQuotaText.isEmpty {
+                        row("Daily usage") {
+                            Text(proxyQuotaText)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -917,6 +933,7 @@ struct SettingsView: View {
                 testNote = error.localizedDescription
             }
             testing = false
+            proxyQuotaText = JeroxProxy.loadTodayQuota()?.statusText ?? ""
         }
     }
 
@@ -926,6 +943,7 @@ struct SettingsView: View {
         loadedProvider = providerRaw
         apiKey = APIKey.read(providerRaw)
         modelName = savedAIModel(service: providerRaw)
+        proxyQuotaText = JeroxProxy.loadTodayQuota()?.statusText ?? ""
         keyReady = true
         DispatchQueue.main.async { skipPersist = false }
     }

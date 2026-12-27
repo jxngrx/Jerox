@@ -535,8 +535,9 @@ private struct CircleAskPillView: View {
             do {
                 let context = ocrText.isEmpty ? "(no text detected in circled region)" : ocrText
                 let reply = try await requestAI(
-                    instruction: "Answer clearly and concisely based only on the circled screen text. Start directly with the answer.",
-                    text: "Question: \(q)\n\nCircled text:\n\(context)"
+                    instruction: q,
+                    text: context,
+                    proxyType: .askImage
                 )
                 let clean = reply.trimmingCharacters(in: .whitespacesAndNewlines)
                 answer = clean

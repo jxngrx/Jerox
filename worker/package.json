@@ -1,0 +1,15 @@
+{
+  "name": "jerox-ai-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Privacy-first Cloudflare Worker AI proxy for Jerox with strict allow-listing and daily quota caps.",
+  "scripts": {
+    "test": "node --test test/worker.test.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
