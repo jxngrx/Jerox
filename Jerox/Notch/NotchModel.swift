@@ -6,10 +6,13 @@ enum NotchTab: String, CaseIterable, Identifiable {
     case home = "Media"
     case ai = "AI"
     case calendar = "Calendar"
+    case countdowns = "Countdowns"
+    case finance = "Finance"
     case shelf = "Tray"
-    case apps = "Apps"
     case clipboard = "Clipboard"
+    case typewriter = "Typewriter"
     case tools = "Tools"
+    case more = "More"
     case system = "Pulse"
 
     var id: String { rawValue }
@@ -20,10 +23,13 @@ enum NotchTab: String, CaseIterable, Identifiable {
         case .home: "play.fill"
         case .ai: "bubble.left.and.text.bubble.right.fill"
         case .calendar: "calendar"
+        case .countdowns: "hourglass"
+        case .finance: "chart.line.uptrend.xyaxis"
         case .shelf: "tray.fill"
-        case .apps: "square.grid.2x2.fill"
         case .clipboard: "doc.on.clipboard.fill"
+        case .typewriter: "keyboard"
         case .tools: "sparkles"
+        case .more: "wand.and.stars"
         case .system: "waveform.path.ecg"
         }
     }
@@ -45,6 +51,21 @@ enum NotchHUDStyle: String, CaseIterable, Identifiable {
 enum NookStatsStyle: String, CaseIterable, Identifiable {
     case graph = "Graph"
     case ring = "Ring"
+    var id: String { rawValue }
+}
+
+enum AISessionsDockMode: String, CaseIterable, Identifiable {
+    case notch = "In Notch"
+    case sideEdge = "Side Edge Dock"
+    var id: String { rawValue }
+}
+
+enum NotchStandbyMode: String, CaseIterable, Identifiable {
+    case minimal = "Minimal"
+    case clock = "Clock"
+    case battery = "Battery"
+    case cpu = "CPU"
+    case ticker = "Ticker"
     var id: String { rawValue }
 }
 
@@ -86,6 +107,7 @@ enum NotchThemePreset: String, CaseIterable, Identifiable {
     case obsidian = "Obsidian"
     case titanium = "Titanium"
     case midnight = "Midnight"
+    case aurora = "Aurora (Animated)"
     case emerald = "Emerald Lab"
     case custom = "Custom"
     var id: String { rawValue }
@@ -96,6 +118,7 @@ enum NotchThemePreset: String, CaseIterable, Identifiable {
         case .obsidian: Color.black
         case .titanium: Color(red: 0.11, green: 0.125, blue: 0.155)
         case .midnight: Color(red: 0.04, green: 0.075, blue: 0.145)
+        case .aurora: Color(red: 0.05, green: 0.04, blue: 0.12)
         case .emerald: Color(red: 0.035, green: 0.10, blue: 0.088)
         case .custom: NotchPreferences.customBGColor()
         }
@@ -107,6 +130,7 @@ enum NotchThemePreset: String, CaseIterable, Identifiable {
         case .obsidian: Color(red: 0.04, green: 0.04, blue: 0.05)
         case .titanium: Color(red: 0.16, green: 0.18, blue: 0.22)
         case .midnight: Color(red: 0.07, green: 0.12, blue: 0.22)
+        case .aurora: Color(red: 0.09, green: 0.06, blue: 0.22)
         case .emerald: Color(red: 0.06, green: 0.16, blue: 0.14)
         case .custom: NotchPreferences.customBGColor().opacity(0.85)
         }
@@ -118,6 +142,7 @@ enum NotchThemePreset: String, CaseIterable, Identifiable {
         case .obsidian: Color(red: 0.04, green: 0.52, blue: 1.0)
         case .titanium: Color(red: 0.38, green: 0.76, blue: 1.0)
         case .midnight: Color(red: 0.32, green: 0.64, blue: 1.0)
+        case .aurora: Color(red: 0.54, green: 0.44, blue: 1.0)
         case .emerald: Color(red: 0.20, green: 0.88, blue: 0.64)
         case .custom: Color(red: 0.04, green: 0.52, blue: 1.0)
         }
@@ -142,11 +167,30 @@ enum NotchPreferences {
     }
     static var topRadius: Double {
         let obj = UserDefaults.standard.object(forKey: "notchTopRadius")
-        return obj == nil ? 18 : UserDefaults.standard.double(forKey: "notchTopRadius")
+        return obj == nil ? 14 : UserDefaults.standard.double(forKey: "notchTopRadius")
     }
     static var bottomRadius: Double {
         let obj = UserDefaults.standard.object(forKey: "notchBottomRadius")
-        return obj == nil ? 28 : UserDefaults.standard.double(forKey: "notchBottomRadius")
+        return obj == nil ? 26 : UserDefaults.standard.double(forKey: "notchBottomRadius")
+    }
+    static var isDynamicIsland: Bool {
+        UserDefaults.standard.string(forKey: "notchSilhouette") == "island"
+    }
+    static var closedShowEars: Bool {
+        let obj = UserDefaults.standard.object(forKey: "notchClosedShowEars")
+        return obj == nil ? true : UserDefaults.standard.bool(forKey: "notchClosedShowEars")
+    }
+    static var closedEarSize: Double {
+        let obj = UserDefaults.standard.object(forKey: "notchClosedEarSize")
+        return obj == nil ? 6 : UserDefaults.standard.double(forKey: "notchClosedEarSize")
+    }
+    static var expandedShowEars: Bool {
+        let obj = UserDefaults.standard.object(forKey: "notchExpandedShowEars")
+        return obj == nil ? true : UserDefaults.standard.bool(forKey: "notchExpandedShowEars")
+    }
+    static var closedBottomRadius: Double {
+        let obj = UserDefaults.standard.object(forKey: "notchClosedBottomRadius")
+        return obj == nil ? 10 : UserDefaults.standard.double(forKey: "notchClosedBottomRadius")
     }
     static var surfaceStyle: NotchSurfaceStyle {
         NotchSurfaceStyle(rawValue: UserDefaults.standard.string(forKey: "notchSurfaceStyle") ?? "") ?? .solid
@@ -161,6 +205,9 @@ enum NotchPreferences {
     static var aiAlertsEnabled: Bool {
         let obj = UserDefaults.standard.object(forKey: "notchAIAlerts")
         return obj == nil ? true : UserDefaults.standard.bool(forKey: "notchAIAlerts")
+    }
+    static var aiDockMode: AISessionsDockMode {
+        AISessionsDockMode(rawValue: UserDefaults.standard.string(forKey: "notchAIDockMode") ?? "") ?? .notch
     }
     static var brightnessHUDEnabled: Bool {
         let obj = UserDefaults.standard.object(forKey: "notchBrightnessHUD")

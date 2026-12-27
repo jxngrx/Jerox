@@ -24,6 +24,32 @@ enum JeroxInk {
     )
     static let danger = Color(red: 1.0, green: 0.32, blue: 0.35)
     static let ink = Color(red: 0.95, green: 0.96, blue: 0.98)
+
+    // Adaptive native tokens matching jerox_macos_ui_prototype.html (Dark + Light)
+    static let windowBG = adaptive(dark: (0.055, 0.055, 0.063), light: (0.961, 0.961, 0.969))
+    static let sidebarBG = adaptive(dark: (0.082, 0.082, 0.090), light: (0.922, 0.922, 0.929))
+    static let surface = adaptive(dark: (0.110, 0.110, 0.122), light: (1.0, 1.0, 1.0))
+    static let controlBG = adaptive(dark: (0.149, 0.149, 0.165), light: (0.898, 0.898, 0.918))
+    static let border = Color(nsColor: NSColor(name: nil) { app in
+        app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.085)
+            : NSColor(white: 0, alpha: 0.09)
+    })
+    static let borderStrong = Color(nsColor: NSColor(name: nil) { app in
+        app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.14)
+            : NSColor(white: 0, alpha: 0.16)
+    })
+    static let textPrimary = adaptive(dark: (0.961, 0.961, 0.969), light: (0.114, 0.114, 0.122))
+    static let textSecondary = adaptive(dark: (0.631, 0.631, 0.659), light: (0.361, 0.361, 0.384))
+
+    private static func adaptive(dark: (CGFloat, CGFloat, CGFloat), light: (CGFloat, CGFloat, CGFloat)) -> Color {
+        Color(nsColor: NSColor(name: nil) { app in
+            let isDark = app.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let c = isDark ? dark : light
+            return NSColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
 }
 
 /// The Jerox mark, from the bundled app icon.
@@ -74,26 +100,20 @@ extension View {
     /// Shared chrome for every floating Jerox panel — Liquid Glass on macOS 26+.
     @ViewBuilder
     func jeroxPanel(radius: CGFloat = 12) -> some View {
-        if #available(macOS 26, *) {
-            self
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.24), Color.white.opacity(0.06)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.8
-                        )
-                )
-        } else {
-            self
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.primary.opacity(0.12), lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        }
+        self
+            .background(JeroxInk.sidebarBG, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(JeroxInk.border, lineWidth: 1)
+            )
+    }
+}
+
+func resolvedColorScheme(_ name: String) -> ColorScheme? {
+    switch name {
+    case "light": .light
+    case "dark": .dark
+    default: nil
     }
 }
 

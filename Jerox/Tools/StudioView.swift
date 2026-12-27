@@ -17,6 +17,7 @@ struct StudioView: View {
     var model: AppModel
     @State private var sidebarQuery = ""
     @State private var paletteQuery = ""
+    @AppStorage("theme") private var theme = "system"
 
     var body: some View {
         ZStack {
@@ -36,7 +37,9 @@ struct StudioView: View {
             }
         }
         .frame(minWidth: 980, minHeight: 640)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(resolvedColorScheme(theme))
+        .onAppear { applyTheme(theme) }
+        .onChange(of: theme) { _, value in applyTheme(value) }
         .onKeyPress(keys: [KeyEquivalent("k")], phases: .down) { press in
             if press.modifiers.contains(.command) {
                 withAnimation(.spring(response: 0.22, dampingFraction: 0.82)) {
@@ -138,17 +141,28 @@ struct StudioView: View {
             Divider().padding(.horizontal, 8)
 
             // Quick utility row
-            HStack(spacing: 6) {
-                Button { AppDelegate.shared?.toggleShelf() } label: {
-                    Label("Shelf", systemImage: "tray.and.arrow.down")
-                        .font(.system(size: 11, weight: .medium))
-                        .frame(maxWidth: .infinity)
-                }.buttonStyle(.bordered).controlSize(.small)
-                Button { AppDelegate.shared?.showSettings(nil) } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 12))
-                }.buttonStyle(.bordered).controlSize(.small)
-                .help("Settings")
+            VStack(spacing: 6) {
+                Picker("", selection: $theme) {
+                    Image(systemName: "circle.lefthalf.filled").tag("system")
+                    Image(systemName: "sun.max.fill").tag("light")
+                    Image(systemName: "moon.fill").tag("dark")
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .help("Appearance: System / Light / Dark")
+
+                HStack(spacing: 6) {
+                    Button { AppDelegate.shared?.toggleShelf() } label: {
+                        Label("Shelf", systemImage: "tray.and.arrow.down")
+                            .font(.system(size: 11, weight: .medium))
+                            .frame(maxWidth: .infinity)
+                    }.buttonStyle(.bordered).controlSize(.small)
+                    Button { AppDelegate.shared?.showSettings(nil) } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 12))
+                    }.buttonStyle(.bordered).controlSize(.small)
+                    .help("Settings")
+                }
             }
             .padding(.horizontal, 6)
             .padding(.bottom, 6)

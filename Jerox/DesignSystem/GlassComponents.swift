@@ -5,34 +5,16 @@ import UniformTypeIdentifiers
 // MARK: - 2026 Liquid Glass Surfaces
 
 extension View {
-    /// Soft matte Black Graymatter card surface with specular metallic rim.
+    /// Clean adaptive native macOS surface card matching jerox_macos_ui_prototype.html.
     @ViewBuilder
-    func glassCard(radius: CGFloat = 16, padded: Bool = true) -> some View {
+    func glassCard(radius: CGFloat = 10, padded: Bool = true) -> some View {
         let content = padded ? AnyView(self.padding(16)) : AnyView(self)
         content
-            .background(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.095, green: 0.104, blue: 0.136).opacity(0.90),
-                        Color(red: 0.068, green: 0.075, blue: 0.098).opacity(0.94),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-            )
+            .background(JeroxInk.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.18), Color.white.opacity(0.05)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.85
-                    )
+                    .strokeBorder(JeroxInk.border, lineWidth: 1)
             )
-            .shadow(color: .black.opacity(0.32), radius: 12, y: 5)
     }
 
     /// Interactive glass pill for toolbar actions and chips.
@@ -54,44 +36,7 @@ extension View {
 
 struct StudioAmbientBackground: View {
     var body: some View {
-        ZStack {
-            // Pure Black + Graymatter Obsidian base
-            LinearGradient(
-                colors: [
-                    Color(red: 0.025, green: 0.028, blue: 0.038),
-                    Color(red: 0.045, green: 0.050, blue: 0.068),
-                    Color(red: 0.032, green: 0.036, blue: 0.048),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            // Vivid colorful nebula accents behind matte Graymatter glass
-            RadialGradient(
-                colors: [JeroxInk.accent.opacity(0.20), .clear],
-                center: .topTrailing,
-                startRadius: 20,
-                endRadius: 540
-            )
-            RadialGradient(
-                colors: [JeroxInk.violet.opacity(0.16), .clear],
-                center: .bottomLeading,
-                startRadius: 30,
-                endRadius: 500
-            )
-            RadialGradient(
-                colors: [JeroxInk.cyan.opacity(0.09), .clear],
-                center: .topLeading,
-                startRadius: 10,
-                endRadius: 420
-            )
-            RadialGradient(
-                colors: [JeroxInk.magenta.opacity(0.08), .clear],
-                center: .bottomTrailing,
-                startRadius: 20,
-                endRadius: 440
-            )
-        }
-        .ignoresSafeArea()
+        JeroxInk.windowBG.ignoresSafeArea()
     }
 }
 
@@ -312,8 +257,8 @@ struct MonoEditor: View {
             }
         }
         .frame(minHeight: minHeight)
-        .background(JeroxInk.field.opacity(0.92), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 0.85))
+        .background(JeroxInk.controlBG, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(JeroxInk.border, lineWidth: 1))
     }
 }
 

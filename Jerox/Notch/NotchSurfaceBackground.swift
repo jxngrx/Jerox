@@ -46,29 +46,74 @@ struct NotchSurfaceBackground: View {
             }
         }
         .overlay(
-            shape.stroke(
-                strokeColor,
-                lineWidth: isDropHighlighted ? 1.6 : 0.8
-            )
-        )
-        .shadow(
-            color: .black.opacity(mode == .open ? (style == .liquidGlass ? 0.45 : 0.62) : 0.24),
-            radius: mode == .open ? 24 : 8,
-            y: 8
+            ZStack {
+                if (UserDefaults.standard.object(forKey: "notchAmbientGlow") == nil || UserDefaults.standard.bool(forKey: "notchAmbientGlow")) {
+                    shape.stroke(
+                        LinearGradient(
+                            colors: [
+                                ambientAccent.opacity(mode == .closed ? 0.48 : 0.62),
+                                Color.cyan.opacity(mode == .closed ? 0.24 : 0.36),
+                                ambientAccent.opacity(mode == .closed ? 0.48 : 0.62),
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        lineWidth: mode == .closed ? 1.2 : 1.5
+                    )
+                    .allowsHitTesting(false)
+                }
+                shape.stroke(
+                    strokeColor,
+                    lineWidth: isDropHighlighted ? 1.6 : 0.8
+                )
+            }
         )
     }
 
     private var solidLayer: some View {
-        shape.fill(
-            LinearGradient(
-                colors: [
-                    theme.baseColor.opacity(opacity),
-                    theme.surfaceGradientEnd.opacity(opacity)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        Group {
+            if theme == .aurora {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: mode == .closed)) { ctx in
+                    let t = ctx.date.timeIntervalSinceReferenceDate * 0.45
+                    let x1 = 0.5 + 0.35 * sin(t)
+                    let y1 = 0.35 + 0.25 * cos(t * 0.8)
+                    let x2 = 0.5 - 0.35 * cos(t * 0.7)
+                    let y2 = 0.7 + 0.22 * sin(t * 0.9)
+                    shape.fill(Color(red: 0.04, green: 0.045, blue: 0.09).opacity(opacity))
+                        .overlay(
+                            shape.fill(
+                                RadialGradient(
+                                    colors: [Color(red: 0.36, green: 0.34, blue: 0.98).opacity(0.45), .clear],
+                                    center: UnitPoint(x: x1, y: y1),
+                                    startRadius: 10,
+                                    endRadius: 280
+                                )
+                            )
+                        )
+                        .overlay(
+                            shape.fill(
+                                RadialGradient(
+                                    colors: [Color(red: 0.14, green: 0.78, blue: 0.88).opacity(0.32), .clear],
+                                    center: UnitPoint(x: x2, y: y2),
+                                    startRadius: 10,
+                                    endRadius: 260
+                                )
+                            )
+                        )
+                }
+            } else {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            theme.baseColor.opacity(opacity),
+                            theme.surfaceGradientEnd.opacity(opacity)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            }
+        }
     }
 
     @ViewBuilder

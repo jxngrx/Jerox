@@ -1,4 +1,5 @@
 import AppKit
+import AudioToolbox
 import CoreAudio
 import Darwin
 import EventKit
@@ -391,7 +392,8 @@ final class NotchVolumeMonitor {
     func start() {
         lastVolume = Self.systemOutputVolume()
         timer?.invalidate()
-        let t = Timer(timeInterval: 0.22, repeats: true) { [weak self] _ in
+        // Relaxed from 0.22s to 1.0s; NotchMediaKeyInterceptor fires immediately on hardware key presses.
+        let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self, let vol = Self.systemOutputVolume() else { return }
             if let prev = self.lastVolume, abs(vol - prev) > 0.015 {
                 let symbol = vol <= 0.01 ? "speaker.slash.fill" : (vol < 0.35 ? "speaker.wave.1.fill" : (vol < 0.7 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"))
@@ -430,6 +432,13 @@ final class NotchVolumeMonitor {
         }
         var vol: Float32 = 0
         var volSize = UInt32(MemoryLayout<Float32>.size)
+        // VirtualMainVolume works reliably across built-in speakers, AirPods, and Bluetooth headsets.
+        var virtualAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        if AudioObjectGetPropertyData(deviceID, &virtualAddr, 0, nil, &volSize, &vol) == noErr { return vol }
         var volAddr = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyVolumeScalar,
             mScope: kAudioObjectPropertyScopeOutput,

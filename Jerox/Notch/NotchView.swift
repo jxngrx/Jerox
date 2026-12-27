@@ -21,9 +21,15 @@ struct NotchView: View {
     }
 
     @State private var toolsSubpage: ToolsSubpage = .grid
+    @AppStorage("notchStandbyMode") private var standbyModeRaw = NotchStandbyMode.minimal.rawValue
+    @AppStorage("jeroxPinnedTicker") private var pinnedTicker = "AAPL"
+    private var standbyMode: NotchStandbyMode {
+        _ = state.themeVersion
+        return NotchStandbyMode(rawValue: standbyModeRaw) ?? .minimal
+    }
 
-    private let openSpring = Animation.spring(response: 0.36, dampingFraction: 0.80, blendDuration: 0.08)
-    private let closeSpring = Animation.spring(response: 0.30, dampingFraction: 0.86, blendDuration: 0.06)
+    private var openSpring: Animation { MotionTokens.open }
+    private var closeSpring: Animation { MotionTokens.close }
 
     private var theme: NotchThemePreset {
         _ = state.themeVersion
@@ -57,13 +63,17 @@ struct NotchView: View {
 
     private var topRadius: CGFloat {
         _ = state.themeVersion
-        return state.mode == .open ? CGFloat(NotchPreferences.topRadius) : 11
+        if NotchPreferences.isDynamicIsland { return 0 }
+        if state.mode == .open {
+            return NotchPreferences.expandedShowEars ? CGFloat(NotchPreferences.topRadius) : 0
+        }
+        return NotchPreferences.closedShowEars ? CGFloat(NotchPreferences.closedEarSize) : 0
     }
 
     private var bottomRadius: CGFloat {
         _ = state.themeVersion
         switch state.mode {
-        case .closed: return 12
+        case .closed: return CGFloat(NotchPreferences.closedBottomRadius)
         case .batteryPeek: return 14
         case .hudPeek: return hudStyle == .compactWing ? 14 : 20
         case .notificationPeek: return 18
@@ -94,13 +104,15 @@ struct NotchView: View {
         if upcomingMeetingMinutes != nil { return 82 }
         if state.nowPlaying.isPlaying { return 84 }
         if !state.shelfItems.isEmpty { return 58 }
+        if standbyMode != .minimal { return 96 }
         return 0
     }
 
     private var targetSize: CGSize {
         switch state.mode {
         case .closed:
-            return CGSize(width: state.geometry.notchWidth + wingExtra, height: state.geometry.notchHeight)
+            // Ears extend outside the body width so compact content is never squeezed.
+            return CGSize(width: state.geometry.notchWidth + wingExtra + topRadius * 2, height: state.geometry.notchHeight)
         case .batteryPeek:
             return CGSize(width: state.geometry.notchWidth + 160, height: state.geometry.notchHeight)
         case .hudPeek:
@@ -125,6 +137,12 @@ struct NotchView: View {
             } else if state.activeTab == .clipboard || (state.activeTab == .shelf && state.trayListMode) {
                 baseW = min(max(customExpandedW, 400), 440)
                 baseH = 320
+            } else if state.activeTab == .typewriter {
+                baseW = max(customExpandedW, 580)
+                baseH = 264
+            } else if state.activeTab == .countdowns || state.activeTab == .more {
+                baseW = max(customExpandedW, 620)
+                baseH = 232
             } else {
                 baseW = max(customExpandedW, 680)
                 baseH = max(customExpandedH, 212)
@@ -208,7 +226,6 @@ struct NotchView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
-            .contentShape(Rectangle())
             .onHover { hovering in
                 state.isHovered = hovering
                 onHoverChange(hovering)
@@ -223,18 +240,25 @@ struct NotchView: View {
                 }
                 return true
             }
-            .animation(state.mode == .open ? openSpring : closeSpring, value: state.mode)
-            .animation(openSpring, value: state.activeTab)
-            .animation(openSpring, value: state.trayListMode)
-            .animation(openSpring, value: state.showMirror)
-            .animation(openSpring, value: state.showControlsOverlay)
-            .animation(openSpring, value: state.nowPlaying.isPlaying)
-            .animation(openSpring, value: state.shelfItems.count)
-            .animation(openSpring, value: state.focusRunning)
-            .animation(openSpring, value: isConverting)
-            .animation(.easeOut(duration: 0.16), value: state.isFileDragHovering)
+            .animation(state.mode == .open ? MotionTokens.open : MotionTokens.close, value: state.mode)
+            .animation(MotionTokens.switchModule, value: state.activeTab)
+            .animation(MotionTokens.switchModule, value: state.showControlsOverlay)
+            .animation(MotionTokens.compactActivity, value: state.nowPlaying.isPlaying)
+            .animation(MotionTokens.compactActivity, value: state.focusRunning)
             .onChange(of: state.mode) { _, next in
                 if next != .open { state.showControlsOverlay = false }
+            }
+            .onChange(of: state.activeTab) { _, _ in
+                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
+            }
+            .onChange(of: state.trayListMode) { _, _ in
+                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
+            }
+            .onChange(of: state.showMirror) { _, _ in
+                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
+            }
+            .onChange(of: state.showControlsOverlay) { _, _ in
+                if state.mode == .open { AppDelegate.shared?.notch.syncPanelFrame() }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -275,10 +299,17 @@ struct NotchView: View {
                     .foregroundStyle(.cyan)
                     .padding(.trailing, 14)
             } else if state.focusRunning {
-                Image(systemName: "timer")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(Color(red: 0.96, green: 0.64, blue: 0.22))
-                    .padding(.leading, 14)
+                let total = max(1, state.focusTotal)
+                let progress = 1.0 - Double(state.focusRemaining) / Double(total)
+                ZStack {
+                    Circle().stroke(Color(red: 0.96, green: 0.64, blue: 0.22).opacity(0.28), lineWidth: 2)
+                    Circle()
+                        .trim(from: 0, to: min(1, max(0.04, progress)))
+                        .stroke(Color(red: 0.96, green: 0.64, blue: 0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 14, height: 14)
+                .padding(.leading, 14)
                 Spacer(minLength: max(40, state.geometry.notchWidth - 22))
                 Text(formatClock(Double(state.focusRemaining)))
                     .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
@@ -337,11 +368,64 @@ struct NotchView: View {
                     .padding(.horizontal, 5).padding(.vertical, 1)
                     .background(Color.white.opacity(0.92), in: Capsule())
                     .padding(.trailing, 14)
+            } else if standbyMode != .minimal {
+                standbyWingContent
             } else {
                 Spacer()
             }
         }
         .frame(height: state.geometry.notchHeight)
+    }
+
+    @ViewBuilder
+    private var standbyWingContent: some View {
+        switch standbyMode {
+        case .minimal:
+            Spacer()
+        case .clock:
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                Image(systemName: "clock")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.cyan)
+                    .padding(.leading, 14)
+                Spacer(minLength: max(40, state.geometry.notchWidth - 22))
+                Text(ctx.date, format: .dateTime.hour().minute())
+                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.trailing, 14)
+            }
+        case .battery:
+            Image(systemName: state.battery.isCharging ? "bolt.fill" : "battery.75")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(state.battery.isCharging ? .green : .white.opacity(0.85))
+                .padding(.leading, 14)
+            Spacer(minLength: max(40, state.geometry.notchWidth - 22))
+            Text("\(state.battery.percent)%")
+                .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .padding(.trailing, 14)
+        case .cpu:
+            Image(systemName: "cpu")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.cyan)
+                .padding(.leading, 14)
+            Spacer(minLength: max(40, state.geometry.notchWidth - 22))
+            Text("\(Int(state.telemetry.cpuPercent))%")
+                .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .padding(.trailing, 14)
+        case .ticker:
+            Image(systemName: "chart.line.uptrend.xyaxis")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.green)
+                .padding(.leading, 14)
+            Spacer(minLength: max(40, state.geometry.notchWidth - 22))
+            Text(pinnedTicker)
+                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .padding(.trailing, 14)
+        }
     }
 
     // MARK: - Battery Charging Peek
@@ -398,10 +482,35 @@ struct NotchView: View {
                             .background(peek.tint.opacity(0.18), in: Circle())
                     }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(peek.title)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
+                        if peek.title == "hello" {
+                            Text("hello")
+                                .font(.system(size: 22, weight: .semibold, design: .serif))
+                                .italic()
+                                .foregroundStyle(
+                                    LinearGradient(
+                                        colors: [.white, Color(red: 0.62, green: 0.72, blue: 1.0)],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                        } else {
+                            HStack(spacing: 5) {
+                                Text(peek.title)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                if peek.aiSessionID != nil {
+                                    HStack(spacing: 3) {
+                                        Circle().fill(Color(red: 1.0, green: 0.24, blue: 0.50)).frame(width: 5, height: 5)
+                                        Text("Needs you")
+                                            .font(.system(size: 8.5, weight: .bold))
+                                            .foregroundStyle(Color(red: 1.0, green: 0.36, blue: 0.58))
+                                    }
+                                    .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                    .background(Color(red: 1.0, green: 0.24, blue: 0.50).opacity(0.16), in: Capsule())
+                                }
+                            }
+                        }
                         if !peek.subtitle.isEmpty {
                             Text(peek.subtitle)
                                 .font(.system(size: 9.5))
@@ -458,31 +567,37 @@ struct NotchView: View {
                 }
                 .frame(height: state.geometry.notchHeight)
             } else {
-                VStack(spacing: 0) {
-                    Spacer().frame(height: state.geometry.notchHeight)
-                    HStack(spacing: 10) {
+                // NotchView-inspired segmented vertical tick-bar level meter
+                let barCount = 24
+                let filledCount = Int((min(1, max(0, state.hud.value)) * Double(barCount)).rounded())
+                VStack(spacing: 5) {
+                    Spacer().frame(height: state.geometry.notchHeight - 2)
+                    HStack {
                         Image(systemName: state.hud.symbol)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(barColor)
-                            .frame(width: 18)
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.white.opacity(0.14))
-                                Capsule()
-                                    .fill(barColor.opacity(0.92))
-                                    .frame(width: max(4, geo.size.width * min(1, max(0, state.hud.value))))
-                                    .shadow(color: hudStyle == .accentGlow ? barColor.opacity(0.65) : .clear, radius: 6)
-                            }
-                        }
-                        .frame(height: 5)
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Spacer()
                         Text("\(percent)%")
-                            .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.78))
-                            .frame(width: 34, alignment: .trailing)
+                            .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.92))
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 12)
+                    HStack(spacing: 3) {
+                        ForEach(0..<barCount, id: \.self) { i in
+                            let filled = i < filledCount
+                            let t = Double(i) / Double(max(1, barCount - 1))
+                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                .fill(
+                                    filled
+                                    ? (hudStyle == .accentGlow ? barColor : Color(red: 1.0, green: 0.98 - t * 0.25, blue: 0.95 - t * 0.65))
+                                    : Color.white.opacity(0.16)
+                                )
+                                .frame(maxWidth: .infinity)
+                                .frame(height: filled ? 11 : 9)
+                        }
+                    }
                 }
+                .padding(.horizontal, 22)
+                .padding(.bottom, 10)
             }
         }
     }
@@ -505,6 +620,20 @@ struct NotchView: View {
                 }
                 Spacer()
                 HStack(spacing: 5) {
+                    // Circle-to-Ask (HeyPebble-style screen lasso)
+                    Button {
+                        NotchCircleAskController.shared.start()
+                        NotchSharePicker.performHaptic()
+                    } label: {
+                        Image(systemName: "circle.dashed")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.cyan.opacity(0.88))
+                            .frame(width: 22, height: 22)
+                            .background(Color.cyan.opacity(0.10), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Circle to Ask")
+
                     // Quick Solid / Liquid Glass toggle
                     Button {
                         let next: NotchSurfaceStyle = surfaceStyle == .solid ? .liquidGlass : .solid
@@ -589,14 +718,20 @@ struct NotchView: View {
                             )
                         case .calendar:
                             NotchCalendarView(state: state, calendar: calendar)
+                        case .countdowns:
+                            NotchCountdownsView(onFocusTextField: onFocusTextField)
+                        case .finance:
+                            NotchFinanceView(onFocusTextField: onFocusTextField)
                         case .shelf:
                             NotchTrayView(state: state, converter: converter, onCollapse: onCollapse)
-                        case .apps:
-                            NotchAppsView()
                         case .clipboard:
                             clipboardTabView
+                        case .typewriter:
+                            NotchTypewriterView(onFocusTextField: onFocusTextField)
                         case .tools:
                             quickToolsTabView
+                        case .more:
+                            NotchNotchPlusToolsView(onFocusTextField: onFocusTextField)
                         case .system:
                             pulseSystemTabView
                         }
