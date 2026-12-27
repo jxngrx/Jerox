@@ -8,12 +8,13 @@ import SwiftUI
 
 struct SettingsView: View {
     private enum Page: String, CaseIterable, Identifiable {
-        case general, notch, permissions, history, models, advanced
+        case general, notch, mouse, permissions, history, models, advanced
         var id: String { rawValue }
         var title: String {
             switch self {
             case .general: "General"
             case .notch: "Notch"
+            case .mouse: "Mouse"
             case .permissions: "Permissions"
             case .history: "History"
             case .models: "Models"
@@ -24,6 +25,7 @@ struct SettingsView: View {
             switch self {
             case .general: "waveform"
             case .notch: "menubar.rectangle"
+            case .mouse: "cursorarrow"
             case .permissions: "checkmark.shield.fill"
             case .history: "clock"
             case .models: "cpu"
@@ -35,6 +37,7 @@ struct SettingsView: View {
             switch self {
             case .general: JeroxInk.cyan
             case .notch: JeroxInk.coral
+            case .mouse: JeroxInk.amber
             case .permissions: JeroxInk.emerald
             case .history: JeroxInk.amber
             case .models: JeroxInk.violet
@@ -50,6 +53,7 @@ struct SettingsView: View {
     }
     var onHotkey: () -> Void
     @State private var page: Page? = .general
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("micUID") private var micUID = ""
     @AppStorage("speechLocale") private var speechLocale = ""
     @AppStorage("showDictateOverlay") private var showOverlay = true
@@ -89,6 +93,7 @@ struct SettingsView: View {
     @AppStorage("notchTheme") private var notchTheme = NotchThemePreset.obsidian.rawValue
     @AppStorage("notchBGOpacity") private var notchBGOpacity = 0.96
     @State private var notchCustomColor: Color = NotchPreferences.customBGColor()
+    @AppStorage(MouseCursorStyle.key) private var mouseCursor = MouseCursorStyle.system.rawValue
     @AppStorage("theme") private var theme = "system"
     @AppStorage("loginItem") private var loginItem = false
     @AppStorage("dictateNotes") private var notesJSON = "[]"
@@ -221,6 +226,7 @@ struct SettingsView: View {
             loginItem = (SMAppService.mainApp.status == .enabled)
         }
         .onChange(of: theme) { _, value in applyTheme(value) }
+        .onChange(of: mouseCursor) { _, _ in MouseCursor.shared.apply() }
         .onChange(of: notchEnabled) { _, on in
             if on, let del = AppDelegate.shared { del.notch.start(model: del.model) }
             else { AppDelegate.shared?.notch.stop() }
@@ -388,6 +394,15 @@ struct SettingsView: View {
                             notchTopRadius = 18; notchBottomRadius = 28
                             AppDelegate.shared?.notch.refreshGeometryAndTheme()
                         }.controlSize(.small)
+                    }
+                }
+            }
+        case .mouse:
+            group("Cursor", hint: "Replaces the pointer everywhere on your Mac. The center of the dot is where you click. Click for one tap, right-click for both hands, middle-click to jump, or hold to keep tapping. Text and resize pointers are hidden while a custom cursor is on.") {
+                line { cursorPreview }
+                ForEach(MouseCursorStyle.allCases) { style in
+                    choice(style.title, detail: style.detail, selected: mouseCursor == style.rawValue) {
+                        mouseCursor = style.rawValue
                     }
                 }
             }
@@ -745,6 +760,35 @@ struct SettingsView: View {
                 control()
             }
         }
+    }
+
+    /// Every companion on a turntable; the ones not in use are dimmed.
+    private var cursorPreview: some View {
+        let cast = MouseCursorStyle.allCases.filter { $0.companion != nil }
+        return TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+            HStack(spacing: 0) {
+                ForEach(cast) { style in
+                    Canvas { context, size in
+                        guard let companion = style.companion else { return }
+                        context.withCGContext { ctx in
+                            // CompanionArt draws with y up.
+                            ctx.translateBy(x: size.width / 2, y: size.height * 0.76)
+                            ctx.scaleBy(x: 1.3, y: -1.3)
+                            var frame = CompanionFrame(pose: companion.stand)
+                            if !reduceMotion {
+                                frame.time = timeline.date.timeIntervalSinceReferenceDate
+                                frame.yaw = frame.time * 0.9
+                            }
+                            CompanionArt.draw(companion, frame, in: ctx, ground: .zero)
+                        }
+                    }
+                    .opacity(mouseCursor == style.rawValue || mouseCursor == MouseCursorStyle.system.rawValue ? 1 : 0.4)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 130)
+        .accessibilityLabel("Cursor companions preview")
     }
 
     private func iconButton(_ symbol: String, help: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {

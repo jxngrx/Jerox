@@ -4,6 +4,12 @@ All notable changes to Jerox are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Settings → Mouse: replace the pointer with a dot and a 3D companion (rabbit, cat, penguin or block miner) that runs after it, taps it when you click (both hands on right-click, a jump on middle-click), and falls asleep when you stop.
+
+### Fixed
+- Jerox no longer freezes at launch while macOS asks for permission to the screenshot folder.
+
 ## [0.1.1]
 
 ### Added

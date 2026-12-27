@@ -16,6 +16,8 @@ build:
 
 run: build
 	-pkill -x Jerox
+	@# open fails with -600 while the old copy is still quitting
+	@for i in $$(seq 50); do pgrep -x Jerox >/dev/null || break; sleep 0.1; done
 	open $(APP)
 
 test:

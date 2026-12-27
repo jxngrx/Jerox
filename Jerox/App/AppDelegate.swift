@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var statusDropView: StatusDropView?
     var shotWatch: DispatchSourceFileSystemObject?
     var watchedShotDir: String?
+    var openingShotDir = false
     var knownShots: Set<String> = []
 
     override init() {
@@ -102,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ClipboardHistory.selfCheck()
         ModelsSelfCheck.run()
         ToolsSelfCheck.run()
+        CompanionMotion.selfCheck()
         #endif
         model.loadFromDisk()
         applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "system")
@@ -112,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startPolling()
         watchScreenshotDirectoryIfNeeded()
         notch.start(model: model)
+        MouseCursor.shared.apply()
         _ = JeroxUpdater.shared
         DispatchQueue.main.async {
             self.showWelcomeIfNeeded()
@@ -124,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         notch.stop()
+        MouseCursor.shared.stop()
         KeepAwakeService.shared.stop()
         WhisperEngine.shared.shutdown()
         LlamaEngine.shared.shutdown()
