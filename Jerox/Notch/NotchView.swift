@@ -575,50 +575,21 @@ struct NotchView: View {
                 Spacer()
                 HStack(spacing: 5) {
                     privacyDots
-                    // Circle-to-Ask (HeyPebble-style screen lasso)
-                    Button {
-                        NotchCircleAskController.shared.start()
-                        NotchSharePicker.performHaptic()
-                    } label: {
-                        Image(systemName: "circle.dashed")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.62))
-                            .frame(width: 22, height: 22)
-                            .background(Color.white.opacity(0.06), in: Circle())
+                    // Circle to ask has its shortcut, glass is in Settings, and the mirror opens from the menu bar.
+                    if state.showMirror {
+                        Button {
+                            withAnimation(MotionTokens.switchModule) { state.showMirror.toggle() }
+                        } label: {
+                            Image(systemName: state.showMirror ? "video.fill" : "video")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(state.showMirror ? .green : .white.opacity(0.55))
+                                .frame(width: 22, height: 22)
+                                .background(state.showMirror ? Color.green.opacity(0.16) : Color.white.opacity(0.06), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Mirror")
+                        .accessibilityLabel("Mirror")
                     }
-                    .buttonStyle(.plain)
-                    .help("Circle to ask")
-                    .accessibilityLabel("Circle to ask")
-
-                    // Quick Solid / Liquid Glass toggle
-                    Button {
-                        let next: NotchSurfaceStyle = surfaceStyle == .solid ? .liquidGlass : .solid
-                        UserDefaults.standard.set(next.rawValue, forKey: "notchSurfaceStyle")
-                        state.themeVersion += 1
-                        NotchSharePicker.performHaptic()
-                    } label: {
-                        Image(systemName: surfaceStyle == .liquidGlass ? "drop.fill" : "drop")
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(surfaceStyle == .liquidGlass ? NotchStyle.accent : .white.opacity(0.62))
-                            .frame(width: 22, height: 22)
-                            .background(Color.white.opacity(0.06), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(surfaceStyle == .liquidGlass ? "Switch to solid" : "Switch to glass")
-                    .accessibilityLabel(surfaceStyle == .liquidGlass ? "Switch to solid" : "Switch to glass")
-
-                    Button {
-                        withAnimation(MotionTokens.switchModule) { state.showMirror.toggle() }
-                    } label: {
-                        Image(systemName: state.showMirror ? "video.fill" : "video")
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(state.showMirror ? .green : .white.opacity(0.55))
-                            .frame(width: 22, height: 22)
-                            .background(state.showMirror ? Color.green.opacity(0.16) : Color.white.opacity(0.06), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("Mirror")
-                    .accessibilityLabel("Mirror")
 
                     Button {
                         AppDelegate.shared?.notch.select(.nook)
@@ -682,7 +653,7 @@ struct NotchView: View {
                         case .countdowns:
                             NotchCountdownsView(onFocusTextField: onFocusTextField)
                         case .finance:
-                            NotchFinanceView(onFocusTextField: onFocusTextField)
+                            PackPage(id: "finance", onFocusTextField: onFocusTextField)
                         case .shelf:
                             NotchTrayView(state: state, converter: converter, onCollapse: onCollapse)
                         case .clipboard:

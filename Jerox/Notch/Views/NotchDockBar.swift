@@ -13,9 +13,14 @@ struct NotchDockBar: View {
 
     private let activeTint = NotchStyle.accent
 
+    private var tabs: [NotchTab] {
+        _ = state.themeVersion // bumped when Settings switches a tab
+        return NotchTab.shown(active: state.activeTab)
+    }
+
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(NotchTab.allCases) { tab in
+            ForEach(tabs) { tab in
                 let isSelected = !state.showControlsOverlay && state.activeTab == tab
                 let isHovered = hoveredTab == tab
                 Button {

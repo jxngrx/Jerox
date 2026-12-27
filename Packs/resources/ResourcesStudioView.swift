@@ -119,3 +119,8 @@ struct ResourcesStudioView: View {
         }
     }
 }
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { ResourcesStudioView(selectedTool: $state.tool) }
+}

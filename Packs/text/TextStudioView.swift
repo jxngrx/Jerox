@@ -214,13 +214,10 @@ struct TextStudioView: View {
                     Button(rephraseBusy ? "Rewriting…" : "Rewrite") {
                         let instruction = prompts.first { $0.id == selectedPromptID }?.instruction ?? builtInRephrasePrompts[0].instruction
                         rephraseBusy = true; rephraseError = ""
-                        Task {
-                            do {
-                                let res = try await requestAI(instruction: instruction, text: input)
-                                await MainActor.run { output = res; rephraseBusy = false }
-                            } catch {
-                                await MainActor.run { rephraseError = error.localizedDescription; rephraseBusy = false }
-                            }
+                        AppDelegate.shared?.host.rewrite(input, instruction: instruction) { reply, error in
+                            if let reply { output = reply }
+                            rephraseError = error ?? ""
+                            rephraseBusy = false
                         }
                     }
                     .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.text.color))
@@ -244,4 +241,9 @@ struct TextStudioView: View {
             incomingText = ""
         }
     }
+}
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { TextStudioView(selectedTool: $state.tool, incomingText: $state.text) }
 }

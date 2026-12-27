@@ -41,9 +41,15 @@ enum NotchHarness {
         fill(notch.state)
         notch.startPanelOnly(model: model)
         await pause(1.0)
+        if env["JX3_MODE"] != "offers" { // everything below shows the downloaded features
+            for pack in Pack.all { PackStore.shared.install(pack.id) }
+            for _ in 0..<100 where !PackStore.shared.working.isEmpty { await pause(0.1) }
+            print("features: \(PackStore.shared.installed.sorted()) \(PackStore.shared.errors)")
+        }
         switch env["JX3_MODE"] ?? "measure" {
         case "shots": await shots(notch)
         case "tabs": await tabs(notch)
+        case "offers": await HarnessWindows.offers(model: model, out: out)
         case "windows": await HarnessWindows.shots(model: model, out: out)
         case "extras":
             await extras(notch)
@@ -325,7 +331,7 @@ private final class FrameRecorder: NSObject {
 
 /// Answers every request inside the app, so the harness never reaches the network.
 private final class HarnessNetwork: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.isFileURL != true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
     override func startLoading() {

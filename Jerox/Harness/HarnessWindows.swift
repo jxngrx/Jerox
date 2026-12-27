@@ -11,7 +11,7 @@ enum HarnessWindows {
         for look in ["light", "dark"] {
             UserDefaults.standard.set(look, forKey: "theme")
             applyTheme(look)
-            for page in ["general", "trackpad", "permissions", "history", "models", "advanced"] {
+            for page in ["general", "features", "trackpad", "permissions", "history", "models", "advanced"] {
                 SettingsView.harnessPage = page
                 await snap(SettingsView(onRetention: {}, onHotkey: {}), 820, page == "models" || page == "advanced" ? 1900 : 860, look, out, "settings-\(page)-\(look)")
             }
@@ -32,6 +32,24 @@ enum HarnessWindows {
                 state.selectedTool = tool.id
                 await snap(StudioView(state: state, model: model), 1080, 700, look, out, "tools/\(tool.id.rawValue)-\(look)", wait: 0.25)
             }
+        }
+    }
+
+    /// Nothing downloaded yet; then one feature is downloaded, used, removed and downloaded again without a relaunch.
+    static func offers(model: AppModel, out: URL) async {
+        let store = PackStore.shared
+        for pack in Pack.all where store.isInstalled(pack.id) { store.remove(pack.id) }
+        SettingsView.harnessPage = "features"
+        await snap(SettingsView(onRetention: {}, onHotkey: {}), 820, 900, "dark", out, "features-none")
+        let state = StudioState()
+        state.category = .pdf
+        state.selectedTool = .pdfMerge
+        await snap(StudioView(state: state, model: model), 1080, 700, "dark", out, "pdf-1-offer")
+        for step in ["pdf-2-downloaded", "pdf-3-downloaded-again"] {
+            store.install("pdf")
+            while store.working.contains("pdf") { await NotchHarness.pause(0.1) }
+            await snap(StudioView(state: state, model: model), 1080, 700, "dark", out, step)
+            store.remove("pdf")
         }
     }
 

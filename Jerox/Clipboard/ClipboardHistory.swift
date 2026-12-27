@@ -1,6 +1,17 @@
 import CoreGraphics
 import Foundation
 
+enum Retention {
+    static func limit() -> Int {
+        (UserDefaults.standard.object(forKey: "historyLimit") as? Int) ?? ClipboardHistory.defaultLimit
+    }
+
+    static func maxAge() -> TimeInterval {
+        let days = (UserDefaults.standard.object(forKey: "historyDays") as? Int) ?? 14
+        return TimeInterval(max(1, days)) * 24 * 60 * 60
+    }
+}
+
 struct ClipboardHistory {
     private(set) var items: [Clip]
     private(set) var query = ""
@@ -20,11 +31,7 @@ struct ClipboardHistory {
         supportURL.appendingPathComponent("blobs", isDirectory: true)
     }
 
-    static var supportURL: URL {
-        FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Jerox", isDirectory: true)
-    }
+    static var supportURL: URL { jeroxSupportURL }
 
     init(
         items: [Clip] = [],

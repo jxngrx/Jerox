@@ -92,8 +92,8 @@ struct MediaStudioView: View {
         case .mediaTranscribe:
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    if let active = SpeechCatalog.active {
-                        Label("Using \(active.name) (offline)", systemImage: "cpu").font(.caption).foregroundStyle(.green)
+                    if let active = AppDelegate.shared?.host.speechModel() {
+                        Label("Using \(active) (offline)", systemImage: "cpu").font(.caption).foregroundStyle(.green)
                     } else {
                         Label("Download a Whisper model in Settings → Models to transcribe files offline.", systemImage: "exclamationmark.triangle")
                             .font(.caption).foregroundStyle(.orange)
@@ -101,7 +101,7 @@ struct MediaStudioView: View {
                     Spacer()
                     Button("Transcribe File") { transcribeFile() }
                         .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.media.color))
-                        .disabled(mediaURL == nil || SpeechCatalog.active == nil || busy)
+                        .disabled(mediaURL == nil || AppDelegate.shared?.host.speechModel() == nil || busy)
                     if !transcriptSegments.isEmpty {
                         Button("Export .SRT") {
                             let srt = formatSRT(transcriptSegments)
@@ -332,16 +332,20 @@ struct MediaStudioView: View {
     }
 
     private func transcribeFile() {
-        guard let url = mediaURL, let model = SpeechCatalog.active else { return }
+        guard let url = mediaURL, let host = AppDelegate.shared?.host, let model = host.speechModel() else { return }
         busy = true
-        statusMessage = "Decoding audio & running \(model.name)…"
+        statusMessage = "Decoding audio & running \(model)…"
         DispatchQueue.global(qos: .userInitiated).async {
             let decoded = MediaEngine.decodeSamples16k(from: url)
             switch decoded {
             case .failure(let err):
                 DispatchQueue.main.async { busy = false; statusMessage = err.message }
             case .success(let samples):
-                WhisperEngine.shared.transcribeSegments(samples, model: model) { segments in
+                host.transcribe(samples.withUnsafeBytes { Data($0) }) { reply in
+                    let segments = reply?.compactMap { item -> WhisperSegment? in
+                        guard let start = item["start"] as? Double, let end = item["end"] as? Double, let text = item["text"] as? String else { return nil }
+                        return WhisperSegment(start: start, end: end, text: text)
+                    }
                     busy = false
                     transcriptSegments = segments ?? []
                     transcript = whisperText((segments ?? []).map(\.text))
@@ -369,4 +373,9 @@ struct MediaStudioView: View {
             }
         }
     }
+}
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { MediaStudioView(selectedTool: $state.tool, incomingURLs: $state.files) }
 }

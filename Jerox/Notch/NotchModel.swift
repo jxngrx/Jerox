@@ -251,7 +251,7 @@ enum NotchPreferences {
     }
     static var nookShowTodos: Bool {
         let obj = UserDefaults.standard.object(forKey: "nookShowTodos")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowTodos")
+        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowTodos")
     }
     static var nookAutoDeleteDoneTodos: Bool {
         let obj = UserDefaults.standard.object(forKey: "nookAutoDeleteDoneTodos")
@@ -259,11 +259,11 @@ enum NotchPreferences {
     }
     static var nookShowWater: Bool {
         let obj = UserDefaults.standard.object(forKey: "nookShowWater")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowWater")
+        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowWater")
     }
     static var nookShowPlant: Bool {
         let obj = UserDefaults.standard.object(forKey: "nookShowPlant")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowPlant")
+        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowPlant")
     }
     static var nookShowStayAwake: Bool {
         UserDefaults.standard.bool(forKey: "nookShowStayAwake")

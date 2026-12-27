@@ -300,3 +300,8 @@ struct ScreenQRStudioView: View {
         )
     }
 }
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { ScreenQRStudioView(selectedTool: $state.tool, incomingURLs: $state.files) }
+}

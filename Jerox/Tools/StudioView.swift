@@ -176,24 +176,15 @@ struct StudioView: View {
         switch state.category {
         case .home:
             homeOverview
-        case .image:
-            ImageStudioView(selectedTool: $state.selectedTool, incomingURLs: $state.incomingURLs)
-        case .pdf:
-            PDFStudioView(selectedTool: $state.selectedTool, incomingURLs: $state.incomingURLs)
-        case .screenQR:
-            ScreenQRStudioView(selectedTool: $state.selectedTool, incomingURLs: $state.incomingURLs)
-        case .media:
-            MediaStudioView(selectedTool: $state.selectedTool, incomingURLs: $state.incomingURLs)
-        case .text:
-            TextStudioView(selectedTool: $state.selectedTool, incomingText: $state.incomingText)
-        case .developer:
-            DevStudioView(selectedTool: $state.selectedTool, incomingText: $state.incomingText)
-        case .color:
-            ColorStudioView(selectedTool: $state.selectedTool)
         case .files:
             FilesStudioView(selectedTool: $state.selectedTool, incomingURLs: $state.incomingURLs, model: model)
-        case .resources:
-            ResourcesStudioView(selectedTool: $state.selectedTool)
+        default:
+            PackPage(id: state.category.rawValue, tool: state.selectedTool.rawValue, files: state.incomingURLs, text: state.incomingText) { tool in
+                if let tool = ToolID(rawValue: tool) { state.selectedTool = tool }
+            } onTaken: {
+                state.incomingURLs = []
+                state.incomingText = ""
+            }
         }
     }
 

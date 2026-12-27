@@ -100,9 +100,9 @@ private struct NotchWidgetGalleryView: View {
     @AppStorage("nookShowMedia") private var showMedia = true
     @AppStorage("nookShowStats") private var showStats = true
     @AppStorage("nookShowFocus") private var showFocus = true
-    @AppStorage("nookShowTodos") private var showTodos = true
-    @AppStorage("nookShowWater") private var showWater = true
-    @AppStorage("nookShowPlant") private var showPlant = true
+    @AppStorage("nookShowTodos") private var showTodos = false
+    @AppStorage("nookShowWater") private var showWater = false
+    @AppStorage("nookShowPlant") private var showPlant = false
     @AppStorage("nookShowStayAwake") private var showStayAwake = false
     @AppStorage("nookShowClock") private var showClock = false
     @AppStorage("nookShowCalendar") private var showCalendar = false

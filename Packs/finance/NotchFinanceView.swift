@@ -96,7 +96,7 @@ struct NotchFinanceView: View {
                 Spacer(minLength: 4)
                 iconButton(pinned ? "pin.fill" : "pin", pinned ? "\(symbol) is pinned" : "Pin \(symbol)", pinned ? NotchStyle.accent : .white.opacity(0.5)) {
                     pinnedTicker = symbol
-                    NotchSharePicker.performHaptic()
+                    AppDelegate.shared?.host.haptic()
                 }
                 iconButton("xmark", "Remove \(symbol)", .white.opacity(0.5)) { removeSymbol(symbol) }
             }
@@ -211,4 +211,9 @@ private struct SparklineShape: Shape {
             })
         }
     }
+}
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { NotchFinanceView { state.host?.focusTextField() }.environment(\.colorScheme, .dark) }
 }

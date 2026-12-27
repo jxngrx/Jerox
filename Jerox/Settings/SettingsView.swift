@@ -8,11 +8,12 @@ import SwiftUI
 
 struct SettingsView: View {
     private enum Page: String, CaseIterable, Identifiable {
-        case general, notch, mouse, trackpad, permissions, history, models, advanced
+        case general, features, notch, mouse, trackpad, permissions, history, models, advanced
         var id: String { rawValue }
         var title: String {
             switch self {
             case .general: "General"
+            case .features: "Features"
             case .notch: "Notch"
             case .mouse: "Mouse"
             case .trackpad: "Trackpad"
@@ -25,6 +26,7 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .general: "switch.2"
+            case .features: "square.and.arrow.down"
             case .notch: "menubar.rectangle"
             case .mouse: "cursorarrow"
             case .trackpad: "hand.point.up.left.fill"
@@ -37,6 +39,7 @@ struct SettingsView: View {
         var color: Color {
             switch self {
             case .general: JeroxInk.cyan
+            case .features: JeroxInk.violet
             case .notch: JeroxInk.coral
             case .mouse: JeroxInk.amber
             case .trackpad: JeroxInk.emerald
@@ -94,7 +97,7 @@ struct SettingsView: View {
     @AppStorage("nookShowMedia") private var nookShowMedia = true
     @AppStorage("nookShowStats") private var nookShowStats = true
     @AppStorage("nookShowFocus") private var nookShowFocus = true
-    @AppStorage("nookShowTodos") private var nookShowTodos = true
+    @AppStorage("nookShowTodos") private var nookShowTodos = false
     @AppStorage("nookAutoDeleteDoneTodos") private var nookAutoDeleteDoneTodos = true
     @AppStorage("notchWaterReminder") private var notchWaterReminder = true
     @AppStorage("notchWaterIntervalMinutes") private var notchWaterIntervalMinutes = 30.0
@@ -324,6 +327,19 @@ struct SettingsView: View {
 
     @ViewBuilder private var pageBody: some View {
         switch page {
+        case .features:
+            group("Features", hint: "Get only what you use. A feature works as soon as it is downloaded. Keep awake, clipboard, files, dictation and the notch are built in.") {
+                ForEach(Pack.all) { pack in
+                    line {
+                        HStack(spacing: 12) {
+                            CategoryBadge(symbol: pack.symbol, color: pack.color, size: 26)
+                            titled(pack.name, detail: packDetail(pack))
+                            PackButton(id: pack.id)
+                        }
+                    }
+                }
+            }
+            .onAppear { PackStore.shared.refreshCatalog() }
         case .trackpad:
             TrackpadSettingsView()
         case .notch:
@@ -351,7 +367,7 @@ struct SettingsView: View {
                 row("Synced lyrics") { note("lrclib.net, off until you turn it on") }
                 row("Finance") { note("Yahoo Finance, while the tab is open") }
                 row("Model search and downloads") { note("huggingface.co, when you search or download") }
-                row("Updates") { note("github.com, signed updates only") }
+                row("Updates and features") { note("github.com, signed downloads only") }
                 row("AI rephrase") { note("The service you pick. Your key stays in Keychain.") }
             }
         case .history:
@@ -699,6 +715,19 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: 130)
         .accessibilityLabel("Cursor companions preview")
+    }
+
+    private func packDetail(_ pack: Pack) -> Text {
+        if let error = PackStore.shared.errors[pack.id] { return Text(error).foregroundStyle(JeroxInk.danger) }
+        let relaunch = PackStore.shared.needsRelaunch.contains(pack.id)
+        return Text(relaunch ? "Updated. The new version starts the next time Jerox opens." : pack.detail).foregroundStyle(.secondary)
+    }
+
+    private func moduleSwitch(_ id: String) -> Binding<Bool> {
+        Binding { NotchModuleRegistry.isEnabled(id) } set: { on in
+            NotchModuleRegistry.setEnabled(id, on)
+            AppDelegate.shared?.notch.state.themeVersion += 1
+        }
     }
 
     private func note(_ text: String) -> some View {
@@ -1098,6 +1127,11 @@ struct SettingsView: View {
                 row("Open the tray when you drag a file") { switchToggle($notchAutoDrag) }
                 row("Open the tray when you shake a dragged file") { switchToggle($notchShakePocket) }
                 row("Hide other menu bar icons") { switchToggle($notchMenuBarHider) }
+            }
+            group("Tabs", hint: "Tabs you switch off stay available from the menu bar and the command palette.") {
+                ForEach(NotchModuleRegistry.all.filter { $0.id != "jerox" && ($0.id != "finance" || PackStore.shared.isInstalled("finance")) }) { module in
+                    row(module.displayName) { switchToggle(moduleSwitch(module.id)) }
+                }
             }
             group("Show a short message for") {
                 row("Charging") { switchToggle($notchBatteryPeek) }

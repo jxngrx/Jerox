@@ -457,3 +457,8 @@ private func renderSignature(strokes: [[CGPoint]], size: NSSize) -> NSImage? {
     img.unlockFocus()
     return img
 }
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { PDFStudioView(selectedTool: $state.tool, incomingURLs: $state.files) }
+}

@@ -1,5 +1,9 @@
 import Foundation
 
+/// ~/Library/Application Support/Jerox
+let jeroxSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("Jerox", isDirectory: true)
+
 enum ClipKind: String, Codable, CaseIterable {
     case text
     case richText

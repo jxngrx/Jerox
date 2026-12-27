@@ -602,3 +602,8 @@ private func aspectFitRect(imageSize: CGSize, in bounds: CGSize) -> CGRect {
     let h = imageSize.height * scale
     return CGRect(x: (bounds.width - w) / 2 + 12, y: (bounds.height - h) / 2 + 12, width: w, height: h)
 }
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { ImageStudioView(selectedTool: $state.tool, incomingURLs: $state.files) }
+}

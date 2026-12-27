@@ -44,6 +44,16 @@ Without a certificate the app is signed ad hoc. macOS then asks people to confir
 
 The microphone entitlement in `Config/Jerox.entitlements` keeps dictation working under the hardened runtime.
 
+## Downloadable features
+
+`Packs/<id>` holds each feature that is not inside the app. `scripts/packs.sh` (or `make packs`) builds one zip per feature and processor into `build/packs`, with `packs.json` listing size and SHA-256. `release.sh` does this for both processors, signs the code with `SIGN_IDENTITY`, signs `packs.json` with the Sparkle key, and puts everything in `dist/`, so the release workflow uploads it with the app.
+
+- Release builds read `packs.json` from the latest GitHub release and refuse it without a valid signature. Because they use the hardened runtime, macOS also refuses code from another team.
+- Debug builds read `build/packs` of the same checkout, unsigned.
+- App and feature talk only through `Jerox/Packs/PackInterface.swift`. Raise `packInterface` when a change there breaks installed features; older ones are then offered as a new download.
+- macOS cannot unload code: an update to a feature already in use starts at the next launch.
+- To add a feature: a folder in `Packs/` with a `PackRoot` view, its shared sources in `extra()` in `scripts/packs.sh`, and an entry in `Pack.all`.
+
 ## The disk image window
 
 The window layout (icon positions, background) is saved in `installer/dmg-DS_Store`, so CI builds the same window without Finder. To change it, edit `installer/make-background.py`, run it, then rebuild the layout once on a Mac:

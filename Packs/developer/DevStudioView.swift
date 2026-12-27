@@ -375,3 +375,8 @@ struct DevStudioView: View {
         }
     }
 }
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { DevStudioView(selectedTool: $state.tool, incomingText: $state.text) }
+}

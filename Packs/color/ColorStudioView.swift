@@ -196,3 +196,8 @@ struct ColorStudioView: View {
         }
     }
 }
+
+struct PackRoot: View {
+    @Bindable var state: PackState
+    var body: some View { ColorStudioView(selectedTool: $state.tool) }
+}

@@ -6,6 +6,10 @@ func requestAI(instruction: String, text: String) async throws -> String {
         guard let model = SpeechCatalog.activeRephrase else {
             throw AIError(message: "Download an offline model in Settings → Models.")
         }
+        guard PackStore.shared.isInstalled("llama") else {
+            await MainActor.run { PackStore.shared.install("llama") }
+            throw AIError(message: "Getting the offline engine. Try again in a moment.")
+        }
         guard text.count <= 8_000 else { throw AIError(message: "Text is too long for the offline model.") }
         return try await LlamaEngine.shared.rewrite(instruction: instruction, text: text, model: model.file)
     }

@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ModelsSelfCheck.run()
         ToolsSelfCheck.run()
         CompanionMotion.selfCheck()
+        PackStore.selfCheck()
         #endif
         model.loadFromDisk()
         applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "system")
@@ -118,6 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         TrackpadTouchService.shared.start()
         _ = JeroxUpdater.shared
         DispatchQueue.main.async {
+            PackStore.shared.restoreEngines()
             self.showWelcomeIfNeeded()
             if UserDefaults.standard.bool(forKey: "didShowWelcome") {
                 self.showWhatsNewIfNeeded()

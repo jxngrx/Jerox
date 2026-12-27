@@ -589,7 +589,7 @@ final class NotchWindowController {
     }
 
     private func swipeTab(delta: Int) {
-        let tabs = NotchTab.allCases
+        let tabs = NotchTab.shown(active: state.activeTab)
         guard let idx = tabs.firstIndex(of: state.activeTab) else { return }
         let next = (idx + delta + tabs.count) % tabs.count
         select(tabs[next])

@@ -101,7 +101,7 @@ struct SavedSnippet: Codable, Identifiable, Equatable {
 
 enum SnippetStore {
     static var fileURL: URL {
-        ClipboardHistory.supportURL.appendingPathComponent("resources.json")
+        jeroxSupportURL.appendingPathComponent("resources.json")
     }
 
     static func load() -> [SavedSnippet] {
