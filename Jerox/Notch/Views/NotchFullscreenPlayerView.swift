@@ -49,12 +49,15 @@ final class NotchFullscreenPlayerController {
 struct NotchFullscreenPlayerView: View {
     @Bindable var state: NotchState
     var media: NotchMediaMonitor
+    /// No buttons that open something, and the lower edge fades into the wallpaper.
+    var onLockScreen = false
     var onClose: () -> Void
 
     @State private var appeared = false
     @State private var fullArt: NSImage?
     @State private var showOutputPicker = false
     @State private var outputDevices: [NotchAudioOutputDevice] = []
+    private let lyrics = LyricsService.shared
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -64,7 +67,7 @@ struct NotchFullscreenPlayerView: View {
 
                 ZStack {
                     if let art = fullArt ?? state.artwork {
-                        ArtworkBackdrop(art: art)
+                        ArtworkBackdrop(art: art, showsCover: !lyrics.isShowing)
                             .frame(width: w, height: h)
                             .overlay(
                                 LinearGradient(
@@ -82,9 +85,13 @@ struct NotchFullscreenPlayerView: View {
                         .frame(width: w, height: h)
                     }
 
+                    // White lines must stay readable on a pale cover.
+                    Color.black.opacity(lyrics.isShowing ? 0.45 : 0)
+
                     VStack(spacing: 0) {
                         // Top center grabber + clock & date right under the notch
-                        VStack(spacing: 12) {
+                        VStack(spacing: onLockScreen ? 0 : 12) {
+                            if onLockScreen { lockClock(ctx.date) } else {
                             Capsule()
                                 .fill(Color.white.opacity(0.42))
                                 .frame(width: 44, height: 4.5)
@@ -98,10 +105,18 @@ struct NotchFullscreenPlayerView: View {
                                     .font(.system(size: 20, weight: .medium, design: .rounded))
                                     .foregroundStyle(.white.opacity(0.74))
                             }
+                            }
                         }
                         .padding(.top, 44)
 
-                        Spacer()
+                        if lyrics.isShowing {
+                            NotchLyricsView(state: state, media: media, large: true)
+                                .frame(maxWidth: min(820, w - 80), maxHeight: .infinity)
+                                .padding(.vertical, 24)
+                                .transition(.opacity)
+                        } else {
+                            Spacer()
+                        }
 
                         // Centered lower control stack (exact reference proportions)
                         VStack(spacing: 18) {
@@ -112,14 +127,15 @@ struct NotchFullscreenPlayerView: View {
                                         .font(.system(size: 24, weight: .semibold))
                                         .foregroundStyle(.white)
                                         .lineLimit(1)
-                                    Text(state.nowPlaying.hasTrack ? (state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist) : "Start music in any app")
+                                    Text(state.nowPlaying.hasTrack ? [state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist, lyrics.note].compactMap(\.self).joined(separator: " · ") : "Start music in any app")
                                         .font(.system(size: 19, weight: .regular))
                                         .foregroundStyle(.white.opacity(0.78))
                                         .lineLimit(1)
                                 }
                                 Spacer()
                                 HStack(spacing: 10) {
-                                    Button {
+                                    if state.nowPlaying.hasTrack { LyricsButton(tint: .white, large: true) }
+                                    if !onLockScreen { Button {
                                         openPlayingApp()
                                     } label: {
                                         Image(systemName: "ellipsis")
@@ -129,7 +145,7 @@ struct NotchFullscreenPlayerView: View {
                                             .background(Color.white.opacity(0.18), in: Circle())
                                     }
                                     .buttonStyle(.plain)
-                                    .help("Open playing app")
+                                    .help("Open playing app") }
                                 }
                             }
 
@@ -231,10 +247,10 @@ struct NotchFullscreenPlayerView: View {
                             }
                         }
                         .frame(maxWidth: 520)
-                        .padding(.bottom, 6)
+                        .padding(.bottom, onLockScreen ? 56 : 6)
 
                         // Bottom corner floating glass controls
-                        HStack {
+                        if !onLockScreen { HStack {
                             Button {
                                 outputDevices = NotchAudioDevices.outputDevices()
                                 showOutputPicker.toggle()
@@ -290,12 +306,17 @@ struct NotchFullscreenPlayerView: View {
                             .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
                         }
                         .padding(.horizontal, 40)
-                        .padding(.bottom, 28)
+                        .padding(.bottom, 28) }
                     }
                     .frame(width: w, height: h)
                     .foregroundStyle(.white)
                 }
                 .frame(width: w, height: h)
+                .animation(MotionTokens.switchModule, value: lyrics.isShowing)
+            }
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: onLockScreen ? 0.93 : 1),
+                                       .init(color: onLockScreen ? .clear : .black, location: 1)], startPoint: .top, endPoint: .bottom)
             }
             .opacity(appeared ? 1 : 0)
             .scaleEffect(appeared ? 1 : 0.96)
@@ -309,6 +330,15 @@ struct NotchFullscreenPlayerView: View {
             guard !Task.isCancelled else { return } // the song changed meanwhile
             withAnimation(.easeOut(duration: 0.4)) { fullArt = found }
         }
+    }
+
+    private func lockClock(_ now: Date) -> some View {
+        VStack(spacing: -4) {
+            Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.system(size: 22, weight: .semibold, design: .rounded))
+            Text(now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())).font(.system(size: 92, weight: .bold, design: .rounded).monospacedDigit())
+        }
+        .foregroundStyle(.white.opacity(0.92))
+        .shadow(color: .black.opacity(0.2), radius: 10, y: 3)
     }
 
     private func openPlayingApp() {

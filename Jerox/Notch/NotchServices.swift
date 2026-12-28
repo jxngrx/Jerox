@@ -135,6 +135,9 @@ final class NotchMediaMonitor {
         provider.seek(to: clamped)
     }
 
+    /// The position right now. `state.playbackPosition` moves once a second, too coarse for lyrics.
+    var position: Double? { latestSnapshot?.estimatedPosition(at: Date()) }
+
     private func handleStatus(_ status: MediaRemoteAdapterStatus) {
         let hint: String
         switch status {
@@ -201,7 +204,10 @@ final class NotchMediaMonitor {
             let newSig = info.hasTrack ? "\(info.bundleIdentifier)|\(info.title)|\(info.artist)" : ""
             self.lastTrackSignature = newSig
             self.latestSnapshot = snapshot.hasTrack ? snapshot : nil
-            if state.nowPlaying != info { state.nowPlaying = info }
+            if state.nowPlaying != info {
+                state.nowPlaying = info
+                LyricsService.shared.songChanged(to: info)
+            }
             state.playbackPosition = snapshot.hasTrack ? snapshot.estimatedPosition(at: Date()) : 0
             state.artwork = resolvedImage
             state.artworkAccent = resolvedAccent
@@ -279,10 +285,8 @@ final class NotchTelemetryMonitor {
                     state.telemetry.diskFreeGB = dFree
                     state.telemetry.diskUsedGB = dUsed
                 }
-                state.cpuHistory.append(cpu)
-                if state.cpuHistory.count > 24 {
-                    state.cpuHistory.removeFirst(state.cpuHistory.count - 24)
-                }
+                state.history.add(cpu: cpu, memory: state.telemetry.memory, disk: state.telemetry.disk,
+                                  battery: state.battery.hasBattery ? Double(state.battery.percent) : nil)
             }
         }
     }

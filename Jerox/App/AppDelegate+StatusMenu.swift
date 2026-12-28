@@ -377,11 +377,14 @@ extension AppDelegate {
     }
 
     @objc func captureShotAction(_ sender: NSMenuItem) {
+        // Without the permission macOS hands out a picture of the bare wallpaper.
+        guard screenGranted() else { return requestScreen() }
         let mode = (sender.representedObject as? String) ?? "region"
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("Jerox-\(Int(Date().timeIntervalSince1970)).png")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let res = ScreenQREngine.captureScreenshot(mode: mode, delaySeconds: 0, outputURL: tmp)
             DispatchQueue.main.async {
+                defer { try? FileManager.default.removeItem(at: tmp) }
                 guard let self else { return }
                 switch res {
                 case .success(let url):

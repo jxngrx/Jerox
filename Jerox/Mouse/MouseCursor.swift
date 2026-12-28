@@ -7,7 +7,7 @@ enum MouseCursorStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .system: "macOS default"
+        case .system: "No pet"
         case .rabbit: "Rabbit"
         case .cat: "Cat"
         case .penguin: "Penguin"
@@ -16,14 +16,14 @@ enum MouseCursorStyle: String, CaseIterable, Identifiable {
     }
     var detail: String {
         switch self {
-        case .system: "The standard pointer"
-        case .rabbit: "Gallops after the dot and smacks it with a paw"
-        case .cat: "An orange tabby that swipes at the dot"
-        case .penguin: "Slides on its belly and slaps the dot with a flipper"
-        case .miner: "A blocky dwarf who swings a pickaxe at the dot"
+        case .system: "Only the pointer"
+        case .rabbit: "Gallops after the pointer and smacks it with a paw"
+        case .cat: "An orange tabby that swipes at the pointer"
+        case .penguin: "Slides on its belly and slaps the pointer with a flipper"
+        case .miner: "A blocky dwarf who swings a pickaxe at the pointer"
         }
     }
-    /// Who follows the dot; nil leaves the pointer alone.
+    /// Who follows the pointer.
     var companion: Companion? {
         switch self {
         case .system: nil
@@ -32,6 +32,21 @@ enum MouseCursorStyle: String, CaseIterable, Identifiable {
         case .penguin: Penguin.companion
         case .miner: BlockMiner.companion
         }
+    }
+}
+
+/// What the pointer itself looks like, with or without a pet.
+enum PointerShape: String, CaseIterable, Identifiable {
+    case normal, circle, crosshair
+
+    static let key = "mousePointer"
+    var id: String { rawValue }
+    var title: String {
+        switch self { case .normal: "Normal"; case .circle: "Circle"; case .crosshair: "Crosshair" }
+    }
+    /// Until one is chosen, a pet comes with the circle.
+    static func chosen(_ saved: String, pet: String) -> PointerShape {
+        PointerShape(rawValue: saved) ?? (MouseCursorStyle(rawValue: pet)?.companion == nil ? .normal : .circle)
     }
 }
 
@@ -50,16 +65,17 @@ final class MouseCursor: NSObject {
     private var sinceDraw = 0.0
     private var drawnImpact = 0.0
     private var resting = false
+    private var hasPet = false
+    private var shape = PointerShape.circle
     private var clicks: [UInt32] = [0, 0, 0]
 
     /// Matches the screen to the saved choice. Safe to call repeatedly.
     func apply() {
         let saved = UserDefaults.standard.string(forKey: MouseCursorStyle.key) ?? ""
-        if let companion = MouseCursorStyle(rawValue: saved)?.companion {
-            start(companion)
-        } else {
-            stop()
-        }
+        let companion = MouseCursorStyle(rawValue: saved)?.companion
+        shape = .chosen(UserDefaults.standard.string(forKey: PointerShape.key) ?? "", pet: saved)
+        hasPet = companion != nil
+        if hasPet || shape != .normal { start(companion ?? motion.companion) } else { stop() }
     }
 
     func stop() {
@@ -74,7 +90,11 @@ final class MouseCursor: NSObject {
 
     private func start(_ companion: Companion) {
         motion.companion = companion
-        guard link == nil else { return }
+        guard link == nil else {
+            companionPanel?.contentView?.needsDisplay = true
+            dotPanel?.contentView?.needsDisplay = true
+            return showPointer()
+        }
         let mouse = NSEvent.mouseLocation
         motion = CompanionMotion(companion, position: CGPoint(x: mouse.x + 160, y: mouse.y))
         lastMouse = mouse
@@ -87,11 +107,12 @@ final class MouseCursor: NSObject {
         clicks = Self.clickCounts()
 
         let figure = panel(size: CompanionArt.canvas) { [weak self] ctx, center in
-            guard let self else { return }
+            guard let self, self.hasPet else { return }
             CompanionArt.draw(self.motion.companion, self.motion.frame, in: ctx, ground: CGPoint(x: center.x, y: center.y - CompanionArt.lift))
         }
         let dot = panel(size: CompanionArt.dotCanvas) { [weak self] ctx, center in
-            CompanionArt.drawDot(in: ctx, at: center, squash: self?.motion.frame.impact ?? 0)
+            guard let self else { return }
+            CompanionArt.drawPointer(self.shape, in: ctx, at: center, squash: self.motion.frame.impact)
         }
         companionPanel = figure
         dotPanel = dot
@@ -99,12 +120,20 @@ final class MouseCursor: NSObject {
         place(dot, at: mouse)
         figure.orderFrontRegardless()
         dot.orderFrontRegardless()
-        SystemPointer.hide()
+        showPointer()
 
         let link = dot.contentView?.displayLink(target: self, selector: #selector(tick(_:)))
+        link?.preferredFrameRateRange = Self.awake
         link?.add(to: .main, forMode: .common)
         self.link = link
     }
+
+    private func showPointer() {
+        if shape == .normal { SystemPointer.show() } else { SystemPointer.hide() }
+    }
+
+    /// Every tick moves two windows, which costs far more than drawing: 120 a second doubled the CPU use for no visible gain.
+    private static let awake = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
 
     @objc private func tick(_ link: CADisplayLink) {
         guard let companionPanel, let dotPanel else { return }
@@ -125,7 +154,7 @@ final class MouseCursor: NSObject {
         motion.step(mouse: mouse, dt: dt)
         place(dotPanel, at: mouse)
         place(companionPanel, at: motion.position, lift: CompanionArt.lift)
-        // Moving a window is cheap, painting the figure is not: 60 frames while it acts, fewer when little moves.
+        // The figure needs all frames only for a hit or a jump; a run reads well at 30.
         let impact = motion.frame.impact
         if impact != drawnImpact {
             drawnImpact = impact
@@ -133,7 +162,7 @@ final class MouseCursor: NSObject {
         }
         sinceDraw += dt
         let calm = still > 1 && !motion.busy
-        if sinceDraw >= (resting ? 0.25 : calm ? 1 / 20 : 1 / 65) {
+        if hasPet, sinceDraw >= (resting ? 0.25 : calm ? 1 / 20 : motion.running ? 1 / 32 : 1 / 65) {
             sinceDraw = 0
             companionPanel.contentView?.needsDisplay = true
         }
@@ -144,14 +173,14 @@ final class MouseCursor: NSObject {
             resting = rest
             link.preferredFrameRateRange = rest
                 ? CAFrameRateRange(minimum: 8, maximum: 15, preferred: 12)
-                : .default
+                : Self.awake
         }
 
         // macOS can bring its pointer back (display sleep, fast user switching).
         sinceHideCheck += dt
         if sinceHideCheck > 0.5 {
             sinceHideCheck = 0
-            SystemPointer.hide()
+            showPointer()
         }
     }
 
@@ -166,7 +195,9 @@ final class MouseCursor: NSObject {
 
     private func place(_ panel: NSPanel, at center: CGPoint, lift: CGFloat = 0) {
         let size = panel.frame.size
-        let origin = CGPoint(x: center.x - size.width / 2, y: center.y + lift - size.height / 2)
+        // Half points are whole pixels on Retina; smaller steps would move the window for nothing.
+        func snap(_ value: CGFloat) -> CGFloat { (value * 2).rounded() / 2 }
+        let origin = CGPoint(x: snap(center.x - size.width / 2), y: snap(center.y + lift - size.height / 2))
         if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
     }
 

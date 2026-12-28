@@ -2,8 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Dictation needs the microphone when the hardened runtime is on (notarized releases). -->
+	<!-- With the hardened runtime (notarized releases) macOS refuses these without asking unless they are listed. -->
+	<!-- Dictation -->
 	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<!-- Face ID and the notch mirror -->
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<!-- Calendar and Reminders -->
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
+	<!-- Music, Spotify, and Terminal for sudo -->
+	<key>com.apple.security.automation.apple-events</key>
 	<true/>
 </dict>
 </plist>

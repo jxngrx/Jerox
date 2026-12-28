@@ -12,6 +12,17 @@ struct NotchMediaPlayerView: View {
     @State private var outputDevices: [NotchAudioOutputDevice] = []
 
     var body: some View {
+        HStack(spacing: 18) {
+            player
+            if LyricsService.shared.isShowing {
+                NotchLyricsView(state: state, media: media)
+                    .frame(width: NotchLayout.lyricsWidth - 18)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var player: some View {
         VStack(spacing: 12) {
             // Top row: artwork + title/artist + live waveform
             HStack(spacing: 14) {
@@ -46,7 +57,7 @@ struct NotchMediaPlayerView: View {
                         .lineLimit(1)
 
                     if state.nowPlaying.hasTrack {
-                        Text(state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist)
+                        Text([state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist, LyricsService.shared.note].compactMap(\.self).joined(separator: " · "))
                             .font(.system(size: NotchStyle.title, weight: .medium))
                             .foregroundStyle(state.artworkAccent)
                             .lineLimit(1)
@@ -67,6 +78,8 @@ struct NotchMediaPlayerView: View {
                 }
 
                 Spacer()
+
+                if state.nowPlaying.hasTrack { LyricsButton(tint: state.artworkAccent) }
 
                 Button {
                     NotchFullscreenPlayerController.shared.toggle(state: state, media: media)

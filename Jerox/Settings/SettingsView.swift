@@ -6,9 +6,9 @@ import ServiceManagement
 import Speech
 import SwiftUI
 
-struct SettingsView: View {
+struct SettingsView: SettingsBlocks {
     private enum Page: String, CaseIterable, Identifiable {
-        case general, features, notch, mouse, trackpad, permissions, history, models, advanced
+        case general, features, notch, mouse, trackpad, face, permissions, history, models, advanced
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -17,6 +17,7 @@ struct SettingsView: View {
             case .notch: "Notch"
             case .mouse: "Mouse"
             case .trackpad: "Trackpad"
+            case .face: "Face ID"
             case .permissions: "Permissions"
             case .history: "History"
             case .models: "Models"
@@ -30,6 +31,7 @@ struct SettingsView: View {
             case .notch: "menubar.rectangle"
             case .mouse: "cursorarrow"
             case .trackpad: "hand.point.up.left.fill"
+            case .face: "faceid"
             case .permissions: "checkmark.shield.fill"
             case .history: "clock"
             case .models: "cpu"
@@ -43,6 +45,7 @@ struct SettingsView: View {
             case .notch: JeroxInk.coral
             case .mouse: JeroxInk.amber
             case .trackpad: JeroxInk.emerald
+            case .face: JeroxInk.accent
             case .permissions: JeroxInk.emerald
             case .history: JeroxInk.amber
             case .models: JeroxInk.violet
@@ -58,69 +61,20 @@ struct SettingsView: View {
     }
     var onHotkey: () -> Void
     #if JEROX_HARNESS
-    static var harnessPage = "general", harnessSection = "Behavior"
+    static var harnessPage = "general"
     @State private var page: Page? = Page(rawValue: harnessPage)
-    @State private var notchSubTab = NotchSettingsSubTab(rawValue: harnessSection) ?? .behavior
     #else
     @State private var page: Page? = .general
-    @State private var notchSubTab: NotchSettingsSubTab = .behavior
     #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("micUID") private var micUID = ""
     @AppStorage("speechLocale") private var speechLocale = ""
     @AppStorage("showDictateOverlay") private var showOverlay = true
-    @AppStorage("notchEnabled") private var notchEnabled = true
-    @AppStorage("notchAutoDrag") private var notchAutoDrag = true
-    @AppStorage("notchBatteryPeek") private var notchBatteryPeek = true
-    @AppStorage("notchHUD") private var notchHUD = true
-    @AppStorage("notchSurfaceStyle") private var notchSurfaceStyle = NotchSurfaceStyle.solid.rawValue
-    @AppStorage("notchHUDStyle") private var notchHUDStyle = NotchHUDStyle.minimalPill.rawValue
-    @AppStorage("notchStandbyMode") private var notchStandbyMode = NotchStandbyMode.minimal.rawValue
-    @AppStorage("notchAmbientGlow") private var notchAmbientGlow = true
-    @AppStorage("notchAnimationStyle") private var notchAnimationStyle = NotchAnimationStyle.fluid.rawValue
-    @AppStorage("notchAnimationSpeed") private var notchAnimationSpeed = 1.0
-    @AppStorage("notchSilhouette") private var notchSilhouette = "notch"
-    @AppStorage("notchClosedShowEars") private var notchClosedShowEars = true
-    @AppStorage("notchClosedEarSize") private var notchClosedEarSize = 6.0
-    @AppStorage("notchExpandedShowEars") private var notchExpandedShowEars = true
-    @AppStorage("notchClosedBottomRadius") private var notchClosedBottomRadius = 10.0
-    @AppStorage("notchLyricsEnabled") private var notchLyricsEnabled = false
-    @AppStorage("notchShakePocket") private var notchShakePocket = false
-    @State private var demoState: Int = 0
-    @AppStorage("notchTrackPeek") private var notchTrackPeek = true
-    @AppStorage("notchAIAlerts") private var notchAIAlerts = true
-    @AppStorage("notchAIDockMode") private var notchAIDockMode = AISessionsDockMode.notch.rawValue
-    @AppStorage("notchBrightnessHUD") private var notchBrightnessHUD = true
-    @AppStorage("notchUnlockPeek") private var notchUnlockPeek = true
-    @AppStorage("notchSwipeGestures") private var notchSwipeGestures = true
-    @AppStorage("notchHaptics") private var notchHaptics = true
-    @AppStorage("nookShowMedia") private var nookShowMedia = true
-    @AppStorage("nookShowStats") private var nookShowStats = true
-    @AppStorage("nookShowFocus") private var nookShowFocus = true
-    @AppStorage("nookShowTodos") private var nookShowTodos = false
-    @AppStorage("nookAutoDeleteDoneTodos") private var nookAutoDeleteDoneTodos = true
-    @AppStorage("notchWaterReminder") private var notchWaterReminder = true
-    @AppStorage("notchWaterIntervalMinutes") private var notchWaterIntervalMinutes = 30.0
-    @AppStorage("notchEyeBreak") private var notchEyeBreak = true
-    @AppStorage("notchPostureReminder") private var notchPostureReminder = true
-    @AppStorage("notchFollowCursorScreen") private var notchFollowCursorScreen = false
-    @AppStorage("notchFocusSyncKeepAwake") private var notchFocusSyncKeepAwake = true
-    @AppStorage("notchMenuBarHider") private var notchMenuBarHider = false
-    @AppStorage("notchSizePreset") private var notchSizePreset = NotchSizePreset.auto.rawValue
-    @AppStorage("notchWidthAdjust") private var notchWidthAdjust = 0.0
-    @AppStorage("notchHeightAdjust") private var notchHeightAdjust = 0.0
-    @AppStorage("notchOffsetX") private var notchOffsetX = 0.0
-    @AppStorage("notchOffsetY") private var notchOffsetY = 0.0
-    @AppStorage("notchExpandedWidth") private var notchExpandedWidth = 780.0
-    @AppStorage("notchExpandedHeight") private var notchExpandedHeight = 218.0
-    @AppStorage("notchTopRadius") private var notchTopRadius = 18.0
-    @AppStorage("notchBottomRadius") private var notchBottomRadius = 28.0
-    @AppStorage("notchTheme") private var notchTheme = NotchThemePreset.obsidian.rawValue
-    @AppStorage("notchBGOpacity") private var notchBGOpacity = 0.96
-    @State private var notchCustomColor: Color = NotchPreferences.customBGColor()
     @AppStorage(MouseCursorStyle.key) private var mouseCursor = MouseCursorStyle.system.rawValue
+    @AppStorage(PointerShape.key) private var pointerShape = ""
     @AppStorage("theme") private var theme = "system"
     @AppStorage("loginItem") private var loginItem = false
+    @AppStorage("helloAtStartup") private var hello = true
     @AppStorage("dictateNotes") private var notesJSON = "[]"
     @State private var mics: [(uid: String, name: String)] = []
     @AppStorage("prettyJSON") private var prettyJSON = false
@@ -250,22 +204,7 @@ struct SettingsView: View {
             loginItem = (SMAppService.mainApp.status == .enabled)
         }
         .onChange(of: theme) { _, value in applyTheme(value) }
-        .onChange(of: mouseCursor) { _, _ in MouseCursor.shared.apply() }
-        .onChange(of: notchEnabled) { _, on in
-            if on, let del = AppDelegate.shared { del.notch.start(model: del.model) }
-            else { AppDelegate.shared?.notch.stop() }
-        }
-        .onChange(of: notchRefreshToken) { _, _ in
-            AppDelegate.shared?.notch.refreshGeometryAndTheme()
-        }
-        .onChange(of: notchMenuBarHider) { _, on in
-            NotchMenuBarHider.shared.setEnabled(on)
-        }
-        .onChange(of: notchCustomColor) { _, val in
-            NotchPreferences.saveCustomBGColor(val)
-            notchTheme = NotchThemePreset.custom.rawValue
-            AppDelegate.shared?.notch.refreshGeometryAndTheme()
-        }
+        .onChange(of: mouseCursor + pointerShape) { _, _ in MouseCursor.shared.apply() }
         .onChange(of: loginItem) { _, value in
             let current = (SMAppService.mainApp.status == .enabled)
             if current != value { setOpenAtLogin(value) }
@@ -285,10 +224,6 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             permissionsTick += 1
         }
-    }
-
-    private var notchRefreshToken: String {
-        "\(notchSizePreset)|\(notchWidthAdjust)|\(notchHeightAdjust)|\(notchOffsetX)|\(notchOffsetY)|\(notchExpandedWidth)|\(notchExpandedHeight)|\(notchTopRadius)|\(notchBottomRadius)|\(notchSilhouette)|\(notchClosedShowEars)|\(notchClosedEarSize)|\(notchExpandedShowEars)|\(notchClosedBottomRadius)|\(notchTheme)|\(notchBGOpacity)|\(notchSurfaceStyle)|\(notchHUDStyle)|\(notchStandbyMode)|\(notchAmbientGlow)|\(notchAIDockMode)|\(nookShowMedia)|\(nookShowStats)|\(nookShowFocus)|\(nookShowTodos)|\(nookAutoDeleteDoneTodos)|\(notchWaterReminder)|\(Int(notchWaterIntervalMinutes))|\(notchEyeBreak)|\(notchPostureReminder)|\(notchFollowCursorScreen)|\(notchFocusSyncKeepAwake)"
     }
 
     private var hotkeyToken: String {
@@ -345,18 +280,17 @@ struct SettingsView: View {
             .onAppear { PackStore.shared.refreshCatalog() }
         case .trackpad:
             TrackpadSettingsView()
+        case .face:
+            FaceIDSettingsView()
         case .notch:
-            notchLiveDemoCard
-            Picker("", selection: $notchSubTab) {
-                ForEach(NotchSettingsSubTab.allCases) { tab in
-                    Text(tab.title).tag(tab)
+            NotchSettingsView()
+        case .mouse:
+            group("Pointer", hint: "The center of the circle or crosshair is where you click. With them, the text and resize pointers are hidden.") {
+                line {
+                    HStack(spacing: 10) { ForEach(PointerShape.allCases) { pointerTile($0) } }
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            notchSubTabBody
-        case .mouse:
-            group("Cursor", hint: "Replaces the pointer everywhere on your Mac. The center of the dot is where you click. Click for one tap, right-click for both hands, middle-click to jump, or hold to keep tapping. Text and resize pointers are hidden while a custom cursor is on.") {
+            group("Pet", hint: "Follows the pointer. Click for one tap, right-click for both hands, middle-click to jump, or hold to keep tapping.") {
                 line { cursorPreview }
                 ForEach(MouseCursorStyle.allCases) { style in
                     choice(style.title, detail: style.detail, selected: mouseCursor == style.rawValue) {
@@ -617,6 +551,7 @@ struct SettingsView: View {
         default:
             group("App") {
                 row("Open at login") { switchToggle($loginItem) }
+                row("Say hello at startup") { switchToggle($hello) }
                 row("Appearance") {
                     Picker("", selection: $theme) {
                         Text("System").tag("system")
@@ -655,27 +590,6 @@ struct SettingsView: View {
         }
     }
 
-    private func group<Content: View>(_ title: String, hint: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 4)
-            if let hint {
-                Text(hint)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
-            }
-            Color.clear.frame(height: 4)
-            VStack(spacing: 0) { content() }
-                .padding(.bottom, -1)
-                .padding(.top, 2)
-                .glassCard(radius: 12, padded: false)
-        }
-    }
-
     private func permissionRow(_ title: String, detail: String, granted: Bool, request: @escaping () -> Void) -> some View {
         line {
             HStack(spacing: 12) {
@@ -696,14 +610,31 @@ struct SettingsView: View {
         }
     }
 
-    /// Label leading, control trailing: every settings row shares this grid.
-    private func row<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
-        line {
-            HStack(spacing: 12) {
-                Text(title).frame(maxWidth: .infinity, alignment: .leading)
-                control()
+    private func pointerTile(_ shape: PointerShape) -> some View {
+        let selected = PointerShape.chosen(pointerShape, pet: mouseCursor) == shape
+        let frame = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Button { pointerShape = shape.rawValue } label: {
+            VStack(spacing: 8) {
+                if shape == .normal {
+                    Image(systemName: "cursorarrow").font(.system(size: 30)).frame(width: 48, height: 48)
+                } else {
+                    Canvas { context, size in
+                        context.withCGContext { ctx in
+                            ctx.scaleBy(x: 2, y: 2)
+                            CompanionArt.drawPointer(shape, in: ctx, at: CGPoint(x: size.width / 4, y: size.height / 4))
+                        }
+                    }
+                    .frame(width: 48, height: 48)
+                }
+                Text(shape.title).font(.system(size: 12, weight: .medium))
             }
+            .frame(maxWidth: .infinity).padding(.vertical, 10)
+            .background(.quaternary.opacity(0.5), in: frame)
+            .overlay(frame.strokeBorder(selected ? JeroxInk.accent : .clear, lineWidth: 2))
+            .contentShape(frame)
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// Every companion on a turntable; the ones not in use are dimmed.
@@ -739,13 +670,6 @@ struct SettingsView: View {
         if let error = PackStore.shared.errors[pack.id] { return Text(error).foregroundStyle(JeroxInk.danger) }
         let relaunch = PackStore.shared.needsRelaunch.contains(pack.id)
         return Text(relaunch ? "Updated. The new version starts the next time Jerox opens." : pack.detail).foregroundStyle(.secondary)
-    }
-
-    private func moduleSwitch(_ id: String) -> Binding<Bool> {
-        Binding { NotchModuleRegistry.isEnabled(id) } set: { on in
-            NotchModuleRegistry.setEnabled(id, on)
-            AppDelegate.shared?.notch.state.themeVersion += 1
-        }
     }
 
     private func note(_ text: String) -> some View {
@@ -857,37 +781,11 @@ struct SettingsView: View {
         }
     }
 
-    private func notchSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, format: (Double) -> String) -> some View {
-        row(title) {
-            HStack(spacing: 8) {
-                Slider(value: value, in: range).frame(width: 150)
-                Text(format(value.wrappedValue))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 52, alignment: .trailing)
-            }
-        }
-    }
-
-    private func switchToggle(_ isOn: Binding<Bool>) -> some View {
-        Toggle("", isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
-    }
-
     private func stepper(_ value: Binding<Int>, in range: ClosedRange<Int>) -> some View {
         HStack(spacing: 8) {
             Text("\(value.wrappedValue)").monospacedDigit().foregroundStyle(.secondary)
             Stepper("", value: value, in: range).labelsHidden()
         }
-    }
-
-    private func line<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1).padding(.horizontal, 14)
-            }
     }
 
     private func field(_ title: String, text: Binding<String>, secure: Bool) -> some View {
@@ -1034,295 +932,5 @@ struct SettingsView: View {
         promptName = ""
         promptInstruction = ""
         editingPrompt = nil
-    }
-
-    // MARK: - Live Animated Notch Demo + Classified Sub-Tabs
-
-    private enum NotchSettingsSubTab: String, CaseIterable, Identifiable {
-        case behavior = "Behavior"
-        case standby = "Standby"
-        case appearance = "Appearance"
-        case layout = "Layout"
-        case wellness = "Wellness"
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .standby: "Content"
-            case .wellness: "Reminders"
-            default: rawValue
-            }
-        }
-    }
-
-    private var notchLiveDemoCard: some View {
-        let preset = NotchThemePreset(rawValue: notchTheme) ?? .obsidian
-        let isOpen = demoState == 2
-        let isPeek = demoState == 1
-        let pillW: CGFloat = isOpen ? 360 : (isPeek ? 236 : 164)
-        let pillH: CGFloat = isOpen ? 76 : (isPeek ? 36 : 26)
-        // A drawing with sample text, so the settings below can be judged without opening the notch.
-        return VStack(spacing: 12) {
-            ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(red: 0.08, green: 0.11, blue: 0.18), Color(red: 0.04, green: 0.05, blue: 0.08)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(height: 112)
-                VStack(spacing: 0) {
-                    RoundedRectangle(cornerRadius: isOpen ? 18 : 13, style: .continuous)
-                        .fill(preset.baseColor.opacity(notchBGOpacity))
-                        .frame(width: pillW, height: pillH)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: isOpen ? 18 : 13, style: .continuous)
-                                .strokeBorder(
-                                    notchAmbientGlow ? Color.cyan.opacity(0.65) : Color.white.opacity(0.14),
-                                    lineWidth: notchAmbientGlow ? 1.5 : 0.8
-                                )
-                        )
-                        .shadow(color: notchAmbientGlow ? Color.cyan.opacity(0.32) : .clear, radius: 10, y: 2)
-                        .overlay {
-                            if isOpen {
-                                HStack(spacing: 14) {
-                                    RoundedRectangle(cornerRadius: 6).fill(Color.cyan.opacity(0.25)).frame(width: 44, height: 44)
-                                        .overlay(Image(systemName: "waveform").foregroundStyle(.cyan))
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text("Preview").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                                        Text("\(preset.rawValue) · \(notchSurfaceStyle)").font(.system(size: 10)).foregroundStyle(.white.opacity(0.7))
-                                    }
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 14)
-                            } else if isPeek {
-                                HStack {
-                                    Image(systemName: "bolt.fill").foregroundStyle(.green).font(.system(size: 10))
-                                    Spacer()
-                                    Text("Charging").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
-                                }.padding(.horizontal, 12)
-                            } else {
-                                HStack {
-                                    Circle().fill(Color.cyan).frame(width: 5, height: 5)
-                                    Spacer()
-                                    Text(notchStandbyMode == NotchStandbyMode.minimal.rawValue ? "Closed" : notchStandbyMode)
-                                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
-                                }.padding(.horizontal, 12)
-                            }
-                        }
-                        .padding(.top, 0)
-                        .animation(MotionTokens.open, value: demoState)
-                        .animation(.easeOut(duration: 0.2), value: notchAmbientGlow)
-                }
-            }
-            .clipped()
-
-            HStack(spacing: 8) {
-                Picker("", selection: $demoState) {
-                    Text("Closed").tag(0)
-                    Text("Peek").tag(1)
-                    Text("Open").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 240)
-                Spacer()
-                Button("Open the notch") { AppDelegate.shared?.notch.open() }.controlSize(.small)
-            }
-        }
-        .padding(12)
-        .glassCard(radius: 12, padded: false)
-    }
-
-    @ViewBuilder
-    private var notchSubTabBody: some View {
-        switch notchSubTab {
-        case .behavior:
-            group("Notch") {
-                row("Use the notch") { switchToggle($notchEnabled) }
-                row("Follow the pointer to other screens") { switchToggle($notchFollowCursorScreen) }
-                row("Swipe between tabs") { switchToggle($notchSwipeGestures) }
-                row("Trackpad feedback") { switchToggle($notchHaptics) }
-                row("Open the tray when you drag a file") { switchToggle($notchAutoDrag) }
-                row("Open the tray when you shake a dragged file") { switchToggle($notchShakePocket) }
-                row("Hide other menu bar icons") { switchToggle($notchMenuBarHider) }
-            }
-            group("Tabs", hint: "Tabs you switch off stay available from the menu bar and the command palette.") {
-                ForEach(NotchModuleRegistry.all.filter { $0.id != "jerox" && ($0.id != "finance" || PackStore.shared.isInstalled("finance")) }) { module in
-                    row(module.displayName) { switchToggle(moduleSwitch(module.id)) }
-                }
-            }
-            group("Show a short message for") {
-                row("Charging") { switchToggle($notchBatteryPeek) }
-                row("Track changes") { switchToggle($notchTrackPeek) }
-                row("Volume") { switchToggle($notchHUD) }
-                row("Brightness") { switchToggle($notchBrightnessHUD) }
-                row("Unlocking the Mac") { switchToggle($notchUnlockPeek) }
-                row("AI sessions") { switchToggle($notchAIAlerts) }
-            }
-            group("Music and AI") {
-                row("Synced lyrics from lrclib.net") { switchToggle($notchLyricsEnabled) }
-                row("Show AI sessions") {
-                    Picker("", selection: $notchAIDockMode) {
-                        Text("In the notch").tag(AISessionsDockMode.notch.rawValue)
-                        Text("At the screen edge").tag(AISessionsDockMode.sideEdge.rawValue)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 250)
-                }
-            }
-        case .standby:
-            group("When closed", hint: "What stays visible beside the camera.") {
-                row("Show") {
-                    Picker("", selection: $notchStandbyMode) {
-                        ForEach(NotchStandbyMode.allCases) { m in Text(m.rawValue).tag(m.rawValue) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-            }
-            group("On the Jerox tab") {
-                row("Media") { switchToggle($nookShowMedia) }
-                row("Processor and battery") { switchToggle($nookShowStats) }
-                row("Focus timer") { switchToggle($nookShowFocus) }
-                row("To-dos") { switchToggle($nookShowTodos) }
-                row("Remove to-dos when done") { switchToggle($nookAutoDeleteDoneTodos) }
-            }
-        case .appearance:
-            group("Look") {
-                row("Glow around the edge") { switchToggle($notchAmbientGlow) }
-                row("Surface") {
-                    Picker("", selection: $notchSurfaceStyle) {
-                        ForEach(NotchSurfaceStyle.allCases) { s in Text(s.rawValue).tag(s.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                row("Volume and brightness style") {
-                    Picker("", selection: $notchHUDStyle) {
-                        ForEach(NotchHUDStyle.allCases) { s in Text(s.rawValue).tag(s.rawValue) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                row("Theme") {
-                    Picker("", selection: $notchTheme) {
-                        ForEach(NotchThemePreset.allCases) { t in Text(t.rawValue).tag(t.rawValue) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                row("Custom color") {
-                    ColorPicker("", selection: $notchCustomColor, supportsOpacity: false).labelsHidden()
-                }
-                notchSlider("Opacity", value: $notchBGOpacity, range: 0.65...1.0, format: { "\(Int($0 * 100))%" })
-            }
-            group("Motion", hint: "Softer when Reduce Motion or Low Power Mode is on.") {
-                row("Style") {
-                    Picker("", selection: $notchAnimationStyle) {
-                        ForEach(NotchAnimationStyle.allCases) { s in Text(s.rawValue).tag(s.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 240)
-                }
-                notchSlider("Speed", value: $notchAnimationSpeed, range: 0.5...1.5, format: { String(format: "%.1fx", $0) })
-            }
-            group("Shape", hint: notchSilhouette == "island" ? "The island floats, so it has no top corners to curve." : nil) {
-                row("Style") {
-                    Picker("", selection: $notchSilhouette) {
-                        Text("Notch").tag("notch")
-                        Text("Island").tag("island")
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 210)
-                }
-                row("Curved top corners when closed") {
-                    switchToggle($notchClosedShowEars).disabled(notchSilhouette == "island")
-                }
-                notchSlider("Corner size when closed", value: $notchClosedEarSize, range: 0...14, format: { "\(Int($0)) pt" })
-                    .disabled(notchSilhouette == "island" || !notchClosedShowEars)
-                    .opacity(notchSilhouette == "island" || !notchClosedShowEars ? 0.5 : 1)
-                row("Corner presets") {
-                    HStack(spacing: 6) {
-                        ForEach([("Subtle", 4.0), ("Classic", 6.0), ("Bold", 10.0)], id: \.0) { label, val in
-                            Button(label) {
-                                notchClosedShowEars = true
-                                notchClosedEarSize = val
-                            }
-                            .controlSize(.small)
-                            .buttonStyle(.bordered)
-                            .tint(abs(notchClosedEarSize - val) < 0.5 ? JeroxInk.accent : .secondary)
-                        }
-                    }
-                    .disabled(notchSilhouette == "island")
-                }
-                row("Curved top corners when open") {
-                    switchToggle($notchExpandedShowEars).disabled(notchSilhouette == "island")
-                }
-                notchSlider("Corner size when open", value: $notchTopRadius, range: 0...24, format: { "\(Int($0)) pt" })
-                    .disabled(notchSilhouette == "island" || !notchExpandedShowEars)
-                    .opacity(notchSilhouette == "island" || !notchExpandedShowEars ? 0.5 : 1)
-                notchSlider("Bottom corners when closed", value: $notchClosedBottomRadius, range: 4...16, format: { "\(Int($0)) pt" })
-                row("Reset shape") {
-                    Button("Reset") {
-                        notchSilhouette = "notch"
-                        notchClosedShowEars = true
-                        notchClosedEarSize = 6
-                        notchExpandedShowEars = true
-                        notchTopRadius = 14
-                        notchClosedBottomRadius = 10
-                        notchBottomRadius = 26
-                    }
-                    .controlSize(.small)
-                }
-            }
-        case .layout:
-            group("Size and position", hint: "Adjust these if the notch does not line up with your Mac.") {
-                row("Notch size") {
-                    Picker("", selection: $notchSizePreset) {
-                        ForEach(NotchSizePreset.allCases) { p in Text(p.rawValue).tag(p.rawValue) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                notchSlider("Closed width", value: $notchWidthAdjust, range: -80...120, format: { "\(Int($0)) pt" })
-                notchSlider("Closed height", value: $notchHeightAdjust, range: -10...20, format: { "\(Int($0)) pt" })
-                notchSlider("Move left or right", value: $notchOffsetX, range: -60...60, format: { "\(Int($0)) pt" })
-                notchSlider("Move up or down", value: $notchOffsetY, range: -10...16, format: { "\(Int($0)) pt" })
-                notchSlider("Open width", value: $notchExpandedWidth, range: 480...1200, format: { "\(Int($0)) pt" })
-                notchSlider("Open height", value: $notchExpandedHeight, range: 190...320, format: { "\(Int($0)) pt" })
-                notchSlider("Bottom corners when open", value: $notchBottomRadius, range: 10...40, format: { "\(Int($0)) pt" })
-                row("Check and reset") {
-                    HStack(spacing: 8) {
-                        Button("Open the notch") { AppDelegate.shared?.notch.open() }.controlSize(.small)
-                        Button("Open mirror") { MirrorWindowController.shared.open() }.controlSize(.small)
-                        Button("Reset") {
-                            notchSizePreset = NotchSizePreset.auto.rawValue
-                            notchWidthAdjust = 0; notchHeightAdjust = 0
-                            notchOffsetX = 0; notchOffsetY = 0
-                            notchExpandedWidth = 780; notchExpandedHeight = 218
-                            notchTopRadius = 18; notchBottomRadius = 28
-                            AppDelegate.shared?.notch.refreshGeometryAndTheme()
-                        }.controlSize(.small)
-                    }
-                }
-            }
-        case .wellness:
-            group("Reminders") {
-                row("Drink water") { switchToggle($notchWaterReminder) }
-                notchSlider("Water every", value: $notchWaterIntervalMinutes, range: 10...120, format: { "\(Int($0)) min" })
-                row("Rest your eyes every 20 minutes") { switchToggle($notchEyeBreak) }
-                row("Check your posture every 45 minutes") { switchToggle($notchPostureReminder) }
-                row("Keep the Mac awake during a focus timer") { switchToggle($notchFocusSyncKeepAwake) }
-                row("Try it") {
-                    Button("Show a reminder") { AppDelegate.shared?.notch.previewWaterReminder() }.controlSize(.small)
-                }
-            }
-        }
     }
 }

@@ -42,7 +42,7 @@ Without a certificate the app is signed ad hoc. macOS then asks people to confir
 | `INSTALLER_IDENTITY` | `Developer ID Installer: Your Name (TEAMID)`. Signs the `.pkg`. |
 | `NOTARY_PROFILE` | A profile saved with `xcrun notarytool store-credentials`. Notarizes and staples the `.dmg` and `.pkg`. |
 
-The microphone entitlement in `Config/Jerox.entitlements` keeps dictation working under the hardened runtime.
+The entitlements in `Config/Jerox.entitlements` keep the microphone, camera, calendar, reminders and Apple events working under the hardened runtime. A new permission needs one there too: debug builds work without it.
 
 ## Downloadable features
 

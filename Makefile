@@ -9,7 +9,8 @@ LOGIC := Jerox/Clipboard/Clip.swift Jerox/Clipboard/ClipboardHistory.swift \
          Jerox/Rephrase/HuggingFace.swift Jerox/Rephrase/APIKey.swift \
          Jerox/Rephrase/JeroxProxy.swift \
          Jerox/Dictation/DictationText.swift Jerox/ScreenText/ScreenTextLayout.swift \
-         Jerox/Notch/NotchLayout.swift \
+         Jerox/Notch/NotchLayout.swift Jerox/Notch/PeekQueue.swift Jerox/Notch/Wellness.swift Jerox/Notch/MacBanner.swift \
+         Jerox/FaceID/FaceMatch.swift \
          Jerox/Notch/NotchCalculator.swift Jerox/Notch/ShellRunner.swift Packs/finance/MarketData.swift
 
 .PHONY: build packs run test ci dmg clean
@@ -21,7 +22,7 @@ run: build packs
 	-pkill -x Jerox
 	@# open fails with -600 while the old copy is still quitting
 	@for i in $$(seq 50); do pgrep -x Jerox >/dev/null || break; sleep 0.1; done
-	open $(APP)
+	open $(APP) || { sleep 1; open $(APP); }
 
 test:
 	@mkdir -p build

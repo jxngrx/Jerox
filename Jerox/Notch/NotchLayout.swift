@@ -5,7 +5,7 @@ import Foundation
 /// everywhere `contains` is false. Pure geometry, checked by `make test`.
 struct NotchLayout: Equatable {
     enum Shell: Equatable {
-        case closed, battery, hudWing, hud, notification, open(Page)
+        case closed, battery, hud, notification, open(Page)
     }
 
     /// Open pages grouped by how they are sized.
@@ -15,6 +15,7 @@ struct NotchLayout: Equatable {
 
     static let dockGap: CGFloat = 6
     static let bubbleGap: CGFloat = 8
+    static let lyricsWidth: CGFloat = 330
 
     var shell: Shell
     var notchWidth: CGFloat
@@ -23,6 +24,9 @@ struct NotchLayout: Equatable {
     var customWidth: CGFloat = 780
     var customHeight: CGFloat = 196
     var jeroxWidth: CGFloat = 0
+    /// What the message on screen needs below the camera, and its least width.
+    var message = CGSize(width: 320, height: 48)
+    var showsLyrics = false
     /// Extra width of the closed notch while it shows an activity.
     var wing: CGFloat = 0
     var ear: CGFloat = 0
@@ -45,16 +49,15 @@ struct NotchLayout: Equatable {
             return CGSize(width: notchWidth + wing + ear * 2, height: notchHeight)
         case .battery:
             return CGSize(width: notchWidth + 160, height: notchHeight)
-        case .hudWing:
-            return CGSize(width: notchWidth + 174, height: notchHeight)
         case .hud:
-            return CGSize(width: max(300, notchWidth + 132), height: notchHeight + 36)
+            // Only wider, never taller: nothing drops down over the window below.
+            return CGSize(width: notchWidth + 196, height: notchHeight)
         case .notification:
-            return CGSize(width: max(320, notchWidth + 186), height: notchHeight + 48)
+            return CGSize(width: max(message.width, notchWidth + 186), height: notchHeight + message.height)
         case .open(let page):
             let base = switch page {
             case .jerox: CGSize(width: jeroxWidth, height: max(customHeight, 190))
-            case .media: CGSize(width: min(max(customWidth, 400), 440), height: 186)
+            case .media: CGSize(width: min(max(customWidth, 400), 440) + (showsLyrics ? Self.lyricsWidth : 0), height: showsLyrics ? 210 : 186)
             case .list: CGSize(width: min(max(customWidth, 400), 440), height: 320)
             case .typewriter: CGSize(width: max(customWidth, 580), height: 264)
             case .compact: CGSize(width: max(customWidth, 620), height: 232)
@@ -86,7 +89,7 @@ struct NotchLayout: Equatable {
     }
 
     static func selfCheck() {
-        let shells: [Shell] = [.closed, .battery, .hudWing, .hud, .notification] + Page.allCases.map { .open($0) }
+        let shells: [Shell] = [.closed, .battery, .hud, .notification] + Page.allCases.map { .open($0) }
         for shell in shells {
             for mirror in [false, true] {
                 var l = NotchLayout(shell: shell, notchWidth: 200, notchHeight: 33, jeroxWidth: 900, wing: 84, ear: 6, showsMirror: mirror)
@@ -103,6 +106,10 @@ struct NotchLayout: Equatable {
                 if l.isOpen { req(l.contains(CGPoint(x: 0, y: s.height + dockGap / 2)), "\(shell) has no hole above the dock") }
             }
         }
+        var media = NotchLayout(shell: .open(.media), notchWidth: 200, notchHeight: 33)
+        let plain = media.size.width
+        media.showsLyrics = true
+        req(media.size.width == plain + lyricsWidth && media.contains(CGPoint(x: media.size.width / 2 - 1, y: 100)), "lyrics add clickable width")
         var l = NotchLayout(shell: .closed, notchWidth: 200, notchHeight: 33)
         req(!l.contains(CGPoint(x: 115, y: 10)), "no bubble, no click area")
         l.trailingBubble = true
@@ -135,6 +142,10 @@ enum NotchPage: Hashable {
     }
 }
 
+enum ClosedActivity {
+    case converting(Double), countdown(CountdownItem), focus, meeting(Int), music, files, standby, ai, nothing
+}
+
 extension NotchState {
     var isConverting: Bool {
         if case .running = conversionState { return true }
@@ -151,17 +162,31 @@ extension NotchState {
         return nil
     }
 
+    /// The one thing the closed notch shows, most important first. AI sessions come last.
+    var closedActivity: ClosedActivity {
+        _ = themeVersion
+        if case .running(_, _, let progress) = conversionState { return .converting(progress) }
+        if let countdown = CountdownStore.shared.running { return .countdown(countdown) }
+        if focusRunning { return .focus }
+        if let minutes = upcomingMeetingMinutes { return .meeting(minutes) }
+        if nowPlaying.isPlaying { return .music }
+        if !shelfItems.isEmpty { return .files }
+        if NotchPreferences.standbyMode != .minimal { return .standby }
+        return aiSessions.contains(where: \.isActive) ? .ai : .nothing
+    }
+
     /// Extra width of the closed notch for whatever it is showing. Does not depend on `mode`.
     var closedWing: CGFloat {
-        _ = themeVersion
-        if isConverting { return 92 }
-        if focusRunning { return 96 }
-        if aiSessions.contains(where: \.isActive) { return 74 }
-        if upcomingMeetingMinutes != nil { return 82 }
-        if nowPlaying.isPlaying { return 84 }
-        if !shelfItems.isEmpty { return 58 }
-        if NotchPreferences.standbyMode != .minimal { return 96 }
-        return cameraInUse || micInUse ? 28 : 0
+        switch closedActivity {
+        case .converting: 92
+        case .countdown: 120
+        case .focus, .standby: 96
+        case .meeting: 82
+        case .music: 84
+        case .files: 58
+        case .ai: 74
+        case .nothing: cameraInUse || micInUse ? 28 : 0
+        }
     }
 
     var page: NotchPage { showControlsOverlay ? .controls : .tab(activeTab) }
@@ -182,7 +207,7 @@ extension NotchState {
         let shell: NotchLayout.Shell = switch mode {
         case .closed: .closed
         case .batteryPeek: .battery
-        case .hudPeek: NotchPreferences.hudStyle == .compactWing ? .hudWing : .hud
+        case .hudPeek: .hud
         case .notificationPeek: .notification
         case .open: .open(sizing(of: page))
         }
@@ -200,6 +225,8 @@ extension NotchState {
             customWidth: NotchPreferences.expandedWidth,
             customHeight: NotchPreferences.expandedHeight,
             jeroxWidth: shell == .open(.jerox) ? NotchPreferences.nookContentWidth(maxScreenWidth: geometry.screenFrame.width) : 0,
+            message: notificationPeek?.room ?? CGSize(width: 320, height: 48),
+            showsLyrics: LyricsService.shared.isShowing,
             wing: closedWing,
             ear: !island && NotchPreferences.closedShowEars ? NotchPreferences.closedEarSize : 0,
             showsMirror: showMirror,

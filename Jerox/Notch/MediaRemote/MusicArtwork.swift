@@ -42,7 +42,7 @@ enum MusicArtwork {
     }
 
     /// Lowercase words without accents, punctuation or "(Official Video)".
-    private static func plain(_ text: String) -> String {
+    static func plain(_ text: String) -> String {
         text.replacingOccurrences(of: "\\([^)]*\\)|\\[[^\\]]*\\]", with: " ", options: .regularExpression)
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .replacingOccurrences(of: "['’]", with: "", options: .regularExpression)
@@ -66,6 +66,7 @@ enum MusicArtwork {
 /// Fills the screen with a large cover; a small one is shown at a size it can carry, over a soft copy of itself.
 struct ArtworkBackdrop: View {
     let art: NSImage
+    var showsCover = true
 
     private var isLarge: Bool { (art.representations.map(\.pixelsWide).max() ?? 0) >= 1000 }
 
@@ -76,7 +77,7 @@ struct ArtworkBackdrop: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                     .blur(radius: isLarge ? 0 : 60, opaque: true)
                     .clipped()
-                if !isLarge {
+                if !isLarge, showsCover {
                     let side = min(geo.size.height * 0.4, 420)
                     Image(nsImage: art).resizable().interpolation(.high).scaledToFill()
                         .frame(width: side, height: side)

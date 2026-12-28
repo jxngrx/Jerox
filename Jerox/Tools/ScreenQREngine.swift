@@ -72,7 +72,12 @@ enum ScreenQREngine {
         switch mode {
         case "region": args.append("-i")
         case "window": args += ["-i", "-w"]
-        default: break
+        default:
+            // Without a rectangle only the main display is taken; people mean the one they are looking at.
+            var display = CGMainDisplayID(), count: UInt32 = 0
+            if let point = CGEvent(source: nil)?.location { CGGetDisplaysWithPoint(point, 1, &display, &count) }
+            let area = CGDisplayBounds(display)
+            args.append("-R\(Int(area.minX)),\(Int(area.minY)),\(Int(area.width)),\(Int(area.height))")
         }
         args.append(outputURL.path)
         proc.arguments = args

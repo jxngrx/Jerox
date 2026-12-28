@@ -41,6 +41,8 @@ struct CompanionMotion {
     }
 
     var asleep: Bool { frame.snoring }
+    /// Only running, with nothing faster going on.
+    var running: Bool { chasing && swings.isEmpty && jump >= 1 }
     /// Running, hitting or in the air: worth a full frame rate.
     var busy: Bool { chasing || !swings.isEmpty || jump < 1 }
 

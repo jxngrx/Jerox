@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds Jerox in test mode and runs one scripted check on the notch with sample content.
 #   scripts/harness.sh build
-#   scripts/harness.sh measure|tabs|shots|windows|extras|circle <out folder> [label] [solid|glass] [screen index]
+#   scripts/harness.sh measure|tabs|shots|windows|settings|extras|circle <out folder> [label] [solid|glass] [screen index]
 # Uses its own bundle ID, and a home folder inside build/, so it does not touch the installed Jerox.
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,7 +17,8 @@ fi
 
 MODE=$1; mkdir -p "$2"; OUT=$(cd "$2" && pwd)
 LABEL=${3:-$MODE}; STYLE="Solid"; [ "${4:-solid}" = glass ] && STYLE="Liquid Glass"
-FAKE_HOME="$ROOT/build/harness-home"; mkdir -p "$FAKE_HOME/Library/Preferences"
+FAKE_HOME="${JX3_HOME:-$ROOT/build/harness-home}"  # one home per run, for runs side by side
+mkdir -p "$FAKE_HOME/Library/Preferences"
 SAMPLES="$FAKE_HOME/samples"
 if [ "$MODE" = extras ]; then   # invented files to load into the tools; needs ffmpeg
   mkdir -p "$SAMPLES" "$OUT/tools-loaded"

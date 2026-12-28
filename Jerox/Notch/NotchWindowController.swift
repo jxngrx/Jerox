@@ -17,6 +17,8 @@ final class NotchWindowController {
     let telemetry = NotchTelemetryMonitor()
     let connectivity = NotchConnectivityMonitor()
     let calendar = NotchCalendarService()
+    let reminders = NotchRemindersService()
+    let macNotifications = MacNotificationMonitor()
     let ai = AISessionMonitor()
     let sideAIDock = NotchSideAIDockController()
     let converter = NotchQuickConverter()
@@ -26,9 +28,17 @@ final class NotchWindowController {
     private var hoverTimer: DispatchWorkItem?
     private var peekTimer: DispatchWorkItem?
     private var focusTimer: Timer?
-    private var waterTimer: Timer?
-    private var eyeBreakTimer: Timer?
-    private var postureTimer: Timer?
+    private var breakTimers: [Timer] = []
+    private var samples: [WellnessKind] = [.water, .eyes, .posture]
+
+    private struct QueuedPeek {
+        var peek: NotchNotificationPeek
+        var duration: TimeInterval
+        var key: String?
+    }
+    private var waiting = PeekQueue<QueuedPeek>()
+    private var shown: QueuedPeek?
+    private var peekEnds = Date.distantPast
     private var dragMonitor: Any?
     private var mouseUpMonitor: Any?
     private var hitTestGlobalMonitor: Any?
@@ -56,7 +66,6 @@ final class NotchWindowController {
         repositionPanel()
 
         media.onTrackChanged = { [weak self] info, art in
-            LyricsService.shared.fetchIfNeeded(title: info.title, artist: info.artist)
             self?.showNotificationPeek(
                 NotchNotificationPeek(
                     symbol: "music.note",
@@ -66,7 +75,7 @@ final class NotchWindowController {
                     targetTab: .home,
                     artwork: art
                 ),
-                duration: 2.8
+                duration: 2.8, key: "song"
             )
         }
         media.start(state: state)
@@ -118,6 +127,15 @@ final class NotchWindowController {
         brightness.start()
         mediaKeys.start()
         calendar.attach(state: state)
+        reminders.attach(state: state)
+        macNotifications.onBanner = { [weak self] banner, icon in
+            self?.showNotificationPeek(
+                NotchNotificationPeek(symbol: "bell.badge.fill", title: banner.title, subtitle: banner.body, tint: .white, artwork: icon, banner: banner),
+                duration: banner.isCall ? .infinity : banner.actions.isEmpty ? 5 : 7, first: banner.isCall
+            )
+        }
+        macNotifications.onGone = { [weak self] id in self?.dropBanner(id) }
+        macNotifications.start()
         youtubeSubs.start(state: state)
 
         installDragDetection()
@@ -125,20 +143,14 @@ final class NotchWindowController {
             FloatingFilePocketController.shared.start()
             NotchCircleAskController.shared.installHoldShortcut()
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in
-            guard let self, self.state.mode == .closed else { return }
-            self.showNotificationPeek(
-                NotchNotificationPeek(
-                    symbol: "hand.wave.fill",
-                    title: "hello",
-                    subtitle: "",
-                    tint: Color(red: 0.62, green: 0.72, blue: 1.0)
-                ),
-                duration: 2.3
-            )
-        }
         installSwipeGestures()
         installUnlockObserver()
+        LockScreenPlayer.shared.start(state: state, media: media)
+        CountdownStore.shared.onDone = { [weak self] item in
+            NSSound(named: "Glass")?.play()
+            self?.showNotificationPeek(
+                NotchNotificationPeek(symbol: item.symbol, title: item.title, subtitle: "Time is up", tint: item.color, targetTab: .countdowns), duration: 8, first: true)
+        }
         scheduleWaterReminder()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -151,13 +163,17 @@ final class NotchWindowController {
     }
 
     func stop() {
+        LockScreenPlayer.shared.stop()
         enabled = false
         hoverTimer?.cancel()
         peekTimer?.cancel()
         focusTimer?.invalidate()
         focusTimer = nil
-        waterTimer?.invalidate()
-        waterTimer = nil
+        breakTimers.forEach { $0.invalidate() }
+        breakTimers = []
+        waiting.removeAll()
+        shown = nil
+        macNotifications.stop()
         media.stop()
         ai.stop()
         sideAIDock.stop()
@@ -195,55 +211,52 @@ final class NotchWindowController {
         youtubeSubs.syncPreferences()
     }
 
+    // MARK: - Breaks
+
+    /// A sample from Settings; each click shows the next one.
     func previewWaterReminder() {
-        showNotificationPeek(
-            NotchNotificationPeek(
-                symbol: "drop.fill",
-                title: "💧 Time to drink water",
-                subtitle: "Take a sip — stay hydrated ✨",
-                tint: .cyan,
-                targetTab: .nook
-            ),
-            duration: 4.0
-        )
+        remind(samples.first!)
+        samples.append(samples.removeFirst())
+    }
+
+    func remind(_ kind: WellnessKind) {
+        let peek = NotchNotificationPeek(symbol: kind.symbol, title: kind.title, subtitle: "", tint: kind.tint, targetTab: .nook, reminder: kind)
+        showNotificationPeek(peek, duration: 14, key: kind.rawValue)
         NotchSharePicker.performHaptic()
     }
 
+    func snooze(_ kind: WellnessKind) {
+        endPeek()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5 * 60) { [weak self] in
+            if self?.enabled == true { self?.remind(kind) }
+        }
+    }
+
+    /// The points earned, for the little party in the notch.
+    @discardableResult func finish(_ kind: WellnessKind) -> Int {
+        if kind == .water { NotchPreferences.addWaterCup() }
+        var wellness = NotchPreferences.wellness
+        let points = wellness.earn(kind)
+        NotchPreferences.wellness = wellness
+        state.wellness = wellness
+        NotchSharePicker.performHaptic()
+        return points
+    }
+
     private func scheduleWaterReminder() {
-        waterTimer?.invalidate()
-        waterTimer = nil
-        eyeBreakTimer?.invalidate()
-        eyeBreakTimer = nil
-        postureTimer?.invalidate()
-        postureTimer = nil
+        breakTimers.forEach { $0.invalidate() }
+        breakTimers = []
         guard enabled else { return }
-        if NotchPreferences.waterReminderEnabled {
-            let seconds = TimeInterval(NotchPreferences.waterIntervalMinutes * 60)
-            let t = Timer(timeInterval: seconds, repeats: true) { [weak self] _ in
-                self?.previewWaterReminder()
+        for (kind, isOn, minutes) in [(WellnessKind.water, NotchPreferences.waterReminderEnabled, WidgetNumber.waterEvery.value),
+                                      (.eyes, NotchPreferences.eyeBreakEnabled, WidgetNumber.eyesEvery.value), (.posture, NotchPreferences.postureReminderEnabled, WidgetNumber.postureEvery.value)] where isOn {
+            let t = Timer(timeInterval: TimeInterval(minutes * 60), repeats: true) { [weak self] _ in
+                // Not in the middle of a call or a focus session.
+                guard let self, !self.state.focusRunning, !self.state.micInUse, !self.state.cameraInUse else { return }
+                self.remind(kind)
             }
+            t.tolerance = 10
             RunLoop.main.add(t, forMode: .common)
-            waterTimer = t
-        }
-        if NotchPreferences.eyeBreakEnabled {
-            let t = Timer(timeInterval: 20 * 60, repeats: true) { [weak self] _ in
-                self?.showNotificationPeek(
-                    NotchNotificationPeek(symbol: "eye.fill", title: "👀 20-20-20 Eye Break", subtitle: "Look 20 ft away for 20s", tint: .mint, targetTab: .nook),
-                    duration: 4.5
-                )
-            }
-            RunLoop.main.add(t, forMode: .common)
-            eyeBreakTimer = t
-        }
-        if NotchPreferences.postureReminderEnabled {
-            let t = Timer(timeInterval: 45 * 60, repeats: true) { [weak self] _ in
-                self?.showNotificationPeek(
-                    NotchNotificationPeek(symbol: "figure.mind.and.body", title: "🧘 Posture Check", subtitle: "Relax shoulders & sit tall", tint: .purple, targetTab: .nook),
-                    duration: 4.0
-                )
-            }
-            RunLoop.main.add(t, forMode: .common)
-            postureTimer = t
+            breakTimers.append(t)
         }
     }
 
@@ -253,6 +266,7 @@ final class NotchWindowController {
             start(model: model)
         }
         peekTimer?.cancel()
+        shown = nil
         hoverTimer?.cancel()
         if let tab { select(tab) }
         if mirror { state.showMirror = true }
@@ -317,6 +331,10 @@ final class NotchWindowController {
             state.preparedPage = nil
         }
         updateMousePassthrough()
+        // Whatever came in while the notch was open.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            if let self, self.state.mode == .closed { self.endPeek() }
+        }
     }
 
     func toggleMirror() {
@@ -327,11 +345,14 @@ final class NotchWindowController {
         }
     }
 
+    func pressBanner(_ action: String, _ banner: MacBanner) {
+        macNotifications.press(action, of: banner)
+        endPeek()
+    }
+
     func toggleFocusTimer(minutes: Int) {
         focusTimer?.invalidate()
         focusTimer = nil
-        waterTimer?.invalidate()
-        waterTimer = nil
         if minutes <= 0 {
             state.focusRunning = false
             state.focusRemaining = 0
@@ -387,6 +408,11 @@ final class NotchWindowController {
             onRefreshYouTube: { [weak self] in self?.youtubeSubs.syncPreferences(forceRefresh: true) },
             onOpenNotification: { [weak self] peek in
                 guard let self else { return }
+                if let banner = peek.banner {
+                    self.macNotifications.open(banner)
+                    self.endPeek()
+                    return
+                }
                 if let sid = peek.aiSessionID { self.state.selectedAISessionID = sid }
                 self.open(tab: peek.targetTab ?? .nook)
             }
@@ -478,6 +504,11 @@ final class NotchWindowController {
 
     private func handleHover(_ hovering: Bool) {
         hoverTimer?.cancel()
+        // The buttons of a message must stay where they are: the pointer holds it, leaving lets it go.
+        if state.mode == .notificationPeek, let shown, shown.peek.staysUnderPointer {
+            if hovering { peekTimer?.cancel() } else if shown.duration.isFinite { holdPeek(max(2.5, peekEnds.timeIntervalSinceNow)) }
+            return
+        }
         if hovering {
             if state.mode != .open {
                 prepare(state.page)
@@ -508,26 +539,72 @@ final class NotchWindowController {
         if mode == .hudPeek && UserDefaults.standard.object(forKey: "notchHUD") != nil && !UserDefaults.standard.bool(forKey: "notchHUD") {
             return
         }
-        peekTimer?.cancel()
-        withAnimation(MotionTokens.compactActivity) {
-            state.mode = mode
+        // Volume in the middle of a message: the message comes back afterwards.
+        if state.mode == .notificationPeek, let shown {
+            waiting.add(shown, first: true)
+            self.shown = nil
         }
-        updateMousePassthrough()
-        let hide = DispatchWorkItem { [weak self] in
-            guard let self, self.state.mode == mode else { return }
-            withAnimation(MotionTokens.close) {
-                self.state.mode = .closed
-            }
-            self.updateMousePassthrough()
-        }
-        peekTimer = hide
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: hide)
+        display(mode, for: duration)
     }
 
-    func showNotificationPeek(_ peek: NotchNotificationPeek, duration: TimeInterval) {
+    private func display(_ mode: NotchMode, for duration: TimeInterval) {
+        withAnimation(MotionTokens.compactActivity) {
+            state.mode = mode
+            state.waitingPeeks = waiting.count
+        }
+        updateMousePassthrough()
+        holdPeek(duration)
+    }
+
+    /// Restarts the clock of the message on screen.
+    func holdPeek(_ duration: TimeInterval) {
+        peekTimer?.cancel()
+        let hide = DispatchWorkItem { [weak self] in self?.endPeek() }
+        peekTimer = hide
+        peekEnds = Date() + duration
+        if duration.isFinite { DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: hide) }
+    }
+
+    /// The next message in line, or the closed notch.
+    func endPeek() {
         guard state.mode != .open else { return }
-        state.notificationPeek = peek
-        showPeek(.notificationPeek, duration: duration)
+        peekTimer?.cancel()
+        shown = nil
+        if let next = waiting.next() {
+            shown = next
+            state.notificationPeek = next.peek
+            display(.notificationPeek, for: next.duration)
+        } else if state.mode != .closed {
+            withAnimation(MotionTokens.close) { state.mode = .closed }
+            updateMousePassthrough()
+        }
+    }
+
+    /// Messages never replace each other: they line up and are shown one by one. A new one with the same `key`
+    /// does take the place of the old one, so skipping through ten songs is not ten messages.
+    func showNotificationPeek(_ peek: NotchNotificationPeek, duration: TimeInterval, key: String? = nil, first: Bool = false) {
+        // An open notch shows songs and AI sessions itself. Other apps' notifications and breaks wait until it closes.
+        guard state.mode != .open || peek.staysUnderPointer else { return }
+        let item = QueuedPeek(peek: peek, duration: duration, key: key)
+        if state.mode == .notificationPeek, let key, shown?.key == key {
+            shown = item
+            state.notificationPeek = peek
+            holdPeek(duration)
+            return
+        }
+        if first, state.mode == .notificationPeek, let shown { waiting.add(shown, first: true) }
+        waiting.add(item, key: key, first: first)
+        if state.mode == .closed || (first && state.mode == .notificationPeek) {
+            endPeek()
+        } else {
+            withAnimation(MotionTokens.compactActivity) { state.waitingPeeks = waiting.count }
+        }
+    }
+
+    private func dropBanner(_ id: String) {
+        // A call that stopped ringing. Other banners leave by their own clock.
+        waiting.remove { $0.peek.banner?.id == id && $0.duration.isInfinite }
+        if let shown, shown.peek.banner?.id == id, shown.duration.isInfinite { endPeek() }
     }
 
     private func installSwipeGestures() {
@@ -569,7 +646,8 @@ final class NotchWindowController {
                     && self.state.activeTab != .clipboard
                     && self.state.activeTab != .shelf
                     && self.state.activeTab != .ai
-                    && self.state.activeTab != .calendar {
+                    && self.state.activeTab != .calendar
+                    && self.state.activeTab != .countdowns {
                     self.swipeGestureConsumed = true
                     self.collapse()
                     return nil

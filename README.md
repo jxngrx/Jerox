@@ -27,7 +27,7 @@ Jerox is a menu-bar app. It has no Dock icon while you work.
 
 You can change every shortcut in Settings.
 
-**Privacy.** History stays on your disk. Dictation and screen reading run on your Mac. The network is used only for a rephrase you ask for, through OpenRouter, OpenAI, Anthropic, or Hugging Face with your own key, which is stored in the Keychain. Prefer no network at all? Download a Qwen model in Settings → Models and rephrase runs fully offline on your Mac.
+**Privacy.** History stays on your disk. Dictation and screen reading run on your Mac. A rephrase or circle to ask goes to OpenRouter, OpenAI, Anthropic, or Hugging Face with your own key, which is stored in the Keychain. The app also goes online for updates, features and models you download, song covers (Apple) and lyrics (LRCLIB), and the finance and YouTube widgets if you use them. Face ID is off by default; faces and your Mac password stay in this Mac's Keychain. It is a convenience and weaker than Touch ID. Prefer to rephrase offline? Download a Qwen model in Settings → Models and rephrase runs fully offline on your Mac.
 
 ## Install
 

@@ -55,6 +55,37 @@ enum NotchHUDStyle: String, CaseIterable, Identifiable {
     case compactWing = "Compact Wing"
     case accentGlow = "Accent Glow"
     var id: String { rawValue }
+    var title: String { self == .minimalPill ? "Bar" : self == .compactWing ? "Number" : "Colored" }
+}
+
+/// Everything that can sit on the Jerox tab, in the order it is shown.
+enum NookWidget: String, CaseIterable, Identifiable {
+    case media = "Media", stats = "Stats", focus = "Focus", todos = "Todos"
+    case water = "Water", posture = "Posture", eyes = "Eyes", breathe = "Breathe", points = "Points", plant = "Plant"
+    case awake = "StayAwake", clock = "Clock", day = "Day", calendar = "Calendar", youtube = "YouTubeSubs", note = "Note", coin = "Coin"
+
+    var id: String { rawValue }
+    var key: String { "nookShow" + rawValue }
+    static let standard: Set<NookWidget> = [.media, .stats, .focus, .todos]
+    var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? Self.standard.contains(self) }
+    static var shown: [NookWidget] { allCases.filter { $0.isOn && ($0 != .stats || NotchPreferences.nookStatsTileCount > 0) } }
+
+    /// The wide ones stand between thin lines; the small tiles have their own edges.
+    var isWide: Bool { Self.standard.contains(self) }
+    var width: CGFloat {
+        switch self {
+        case .media: 192
+        case .stats: NotchPreferences.nookStatsWidth
+        case .focus: 178
+        case .todos: 176
+        case .water, .posture, .eyes, .breathe, .plant, .awake, .coin: 84
+        case .points: 104
+        case .clock, .day: 96
+        case .calendar: 120
+        case .youtube: 142
+        case .note: 150
+        }
+    }
 }
 
 enum NookStatsStyle: String, CaseIterable, Identifiable {
@@ -96,6 +127,19 @@ struct NotchNotificationPeek: Equatable {
     var artwork: NSImage? = nil
     var aiSessionID: String? = nil
     var badgeValue: Int? = nil
+    /// A break to take, shown as a small scene with buttons.
+    var reminder: WellnessKind? = nil
+    /// A notification of another app.
+    var banner: MacBanner? = nil
+
+    /// Room below the camera, and the least width.
+    var room: CGSize {
+        if reminder != nil { return CGSize(width: 420, height: 128) }
+        if let banner { return CGSize(width: 400, height: banner.actions.isEmpty ? 66 : 104) }
+        return CGSize(width: 320, height: 48)
+    }
+    /// Has buttons: the pointer keeps it on screen instead of opening the notch.
+    var staysUnderPointer: Bool { reminder != nil || banner != nil }
 
     static func == (lhs: NotchNotificationPeek, rhs: NotchNotificationPeek) -> Bool {
         lhs.id == rhs.id
@@ -237,49 +281,9 @@ enum NotchPreferences {
         let obj = UserDefaults.standard.object(forKey: "notchHaptics")
         return obj == nil ? true : UserDefaults.standard.bool(forKey: "notchHaptics")
     }
-    static var nookShowMedia: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowMedia")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowMedia")
-    }
-    static var nookShowStats: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowStats")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowStats")
-    }
-    static var nookShowFocus: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowFocus")
-        return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookShowFocus")
-    }
-    static var nookShowTodos: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowTodos")
-        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowTodos")
-    }
     static var nookAutoDeleteDoneTodos: Bool {
         let obj = UserDefaults.standard.object(forKey: "nookAutoDeleteDoneTodos")
         return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookAutoDeleteDoneTodos")
-    }
-    static var nookShowWater: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowWater")
-        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowWater")
-    }
-    static var nookShowPlant: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowPlant")
-        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowPlant")
-    }
-    static var nookShowStayAwake: Bool {
-        UserDefaults.standard.bool(forKey: "nookShowStayAwake")
-    }
-    static var nookShowClock: Bool {
-        UserDefaults.standard.bool(forKey: "nookShowClock")
-    }
-    static var nookShowNote: Bool {
-        UserDefaults.standard.bool(forKey: "nookShowNote")
-    }
-    static var nookShowCalendar: Bool {
-        UserDefaults.standard.bool(forKey: "nookShowCalendar")
-    }
-    static var nookShowYouTubeSubs: Bool {
-        let obj = UserDefaults.standard.object(forKey: "nookShowYouTubeSubs")
-        return obj == nil ? false : UserDefaults.standard.bool(forKey: "nookShowYouTubeSubs")
     }
     static var nookYouTubeChannel: String {
         UserDefaults.standard.string(forKey: "nookYouTubeChannel") ?? ""
@@ -303,7 +307,7 @@ enum NotchPreferences {
         return obj == nil ? true : UserDefaults.standard.bool(forKey: "nookStatsShowStorage")
     }
     static var nookStatsShowRAM: Bool {
-        UserDefaults.standard.bool(forKey: "nookStatsShowRAM")
+        UserDefaults.standard.object(forKey: "nookStatsShowRAM") == nil || UserDefaults.standard.bool(forKey: "nookStatsShowRAM")
     }
     static var nookStatsShowNetwork: Bool {
         UserDefaults.standard.bool(forKey: "nookStatsShowNetwork")
@@ -323,25 +327,21 @@ enum NotchPreferences {
         return CGFloat(c) * 70 + CGFloat(c - 1) * 8
     }
     static func nookContentWidth(maxScreenWidth: CGFloat) -> CGFloat {
-        var widths: [CGFloat] = []
-        if nookShowMedia { widths.append(192) }
-        if nookShowStats && nookStatsWidth > 0 { widths.append(nookStatsWidth) }
-        if nookShowFocus { widths.append(178) }
-        if nookShowTodos { widths.append(176) }
-        if nookShowWater { widths.append(82) }
-        if nookShowPlant { widths.append(82) }
-        if nookShowStayAwake { widths.append(82) }
-        if nookShowClock { widths.append(96) }
-        if nookShowNote { widths.append(150) }
-        if nookShowCalendar { widths.append(120) }
-        if nookShowYouTubeSubs { widths.append(142) }
+        var widths = NookWidget.shown.map(\.width)
         for custom in CustomNotchWidgetStore.load() where custom.enabled {
             widths.append(CGFloat(custom.width))
         }
-        let dividers = max(0, min(3, widths.count - 1))
+        let dividers = min(NookWidget.shown.filter(\.isWide).count, max(0, widths.count - 1))
         let sum = widths.reduce(0, +) + CGFloat(max(0, widths.count - 1)) * 12 + CGFloat(dividers) * 13 + 80
         let maxAllowed = max(600, maxScreenWidth - 16)
         return widths.isEmpty ? 320 : min(maxAllowed, max(240, sum))
+    }
+    static var macNotificationsEnabled: Bool {
+        UserDefaults.standard.object(forKey: "notchMacNotifications") == nil || UserDefaults.standard.bool(forKey: "notchMacNotifications")
+    }
+    static var wellness: Wellness {
+        get { UserDefaults.standard.data(forKey: "nookWellnessV1").flatMap { try? JSONDecoder().decode(Wellness.self, from: $0) } ?? Wellness() }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "nookWellnessV1") }
     }
     static var waterCupsToday: Int {
         let today = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
@@ -354,21 +354,20 @@ enum NotchPreferences {
         UserDefaults.standard.set(today, forKey: "nookWaterDay")
         UserDefaults.standard.set(next, forKey: "nookWaterCups")
     }
-    static var plantWateredToday: Bool {
-        let today = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
-        return abs(UserDefaults.standard.double(forKey: "nookPlantDay") - today) < 1
+    /// Days since the plant got water; nil when it never did or it is due again.
+    static var plantWateredDaysAgo: Int? {
+        let saved = UserDefaults.standard.double(forKey: "nookPlantDay"), calendar = Calendar.current
+        guard saved > 0, let days = calendar.dateComponents([.day], from: Date(timeIntervalSince1970: saved), to: calendar.startOfDay(for: Date())).day,
+              days < WidgetNumber.plantDays.value else { return nil }
+        return max(0, days)
     }
     static func togglePlantWatered() {
         let today = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
-        UserDefaults.standard.set(plantWateredToday ? 0 : today, forKey: "nookPlantDay")
+        UserDefaults.standard.set(plantWateredDaysAgo != nil ? 0 : today, forKey: "nookPlantDay")
     }
     static var waterReminderEnabled: Bool {
         let obj = UserDefaults.standard.object(forKey: "notchWaterReminder")
         return obj == nil ? true : UserDefaults.standard.bool(forKey: "notchWaterReminder")
-    }
-    static var waterIntervalMinutes: Int {
-        let v = UserDefaults.standard.integer(forKey: "notchWaterIntervalMinutes")
-        return v >= 10 ? v : 30
     }
     static var eyeBreakEnabled: Bool {
         let obj = UserDefaults.standard.object(forKey: "notchEyeBreak")
@@ -449,7 +448,8 @@ enum NotchPreferences {
     }
 
     static func resetAlignment() {
-        for k in ["notchSizePreset", "notchWidthAdjust", "notchHeightAdjust", "notchOffsetX", "notchOffsetY", "notchExpandedWidth", "notchExpandedHeight", "notchTopRadius", "notchBottomRadius"] {
+        for k in ["notchSizePreset", "notchWidthAdjust", "notchHeightAdjust", "notchOffsetX", "notchOffsetY", "notchExpandedWidth", "notchExpandedHeight", "notchTopRadius", "notchBottomRadius",
+                  "notchClosedShowEars", "notchClosedEarSize", "notchClosedBottomRadius", "notchExpandedShowEars"] {
             UserDefaults.standard.removeObject(forKey: k)
         }
     }
@@ -589,6 +589,32 @@ struct SystemTelemetry: Equatable {
     var netSymbol: String { netName.isEmpty ? "network" : !netConnected ? "wifi.slash" : netName == "Wi-Fi" ? "wifi" : "network" }
 }
 
+/// The last readings, oldest first. Processor and memory move by the second; disk and battery by the hour,
+/// so those are kept every ten minutes for a day and survive a restart.
+struct SystemHistory: Codable, Equatable {
+    var cpu: [Double] = []
+    var memory: [Double] = []
+    var disk: [Double] = []
+    var battery: [Double] = []
+    var lastSlow = Date.distantPast
+
+    mutating func add(cpu: Double, memory: Double?, disk: Double?, battery: Double?, at now: Date = Date()) {
+        self.cpu = (self.cpu + [cpu]).suffix(40)
+        if let memory { self.memory = (self.memory + [memory]).suffix(40) }
+        guard let disk, now.timeIntervalSince(lastSlow) >= 600 else { return }
+        lastSlow = now
+        self.disk = (self.disk + [disk]).suffix(144)
+        if let battery { self.battery = (self.battery + [battery]).suffix(144) }
+        var slow = self
+        slow.cpu = []; slow.memory = []
+        UserDefaults.standard.set(try? JSONEncoder().encode(slow), forKey: "nookSystemHistoryV1")
+    }
+
+    static func load() -> SystemHistory {
+        UserDefaults.standard.data(forKey: "nookSystemHistoryV1").flatMap { try? JSONDecoder().decode(SystemHistory.self, from: $0) } ?? SystemHistory()
+    }
+}
+
 struct NotchHUDInfo: Equatable {
     var symbol: String = "speaker.wave.2.fill"
     var value: Double = 0.5
@@ -640,7 +666,7 @@ final class NotchState {
     var mediaHint: String = ""
     var battery = BatteryStatus()
     var telemetry = SystemTelemetry()
-    var cpuHistory: [Double] = Array(repeating: 0, count: 24)
+    var history = SystemHistory.load()
     var hud = NotchHUDInfo()
     var notificationPeek: NotchNotificationPeek?
     var events: [NotchCalendarEvent] = []
@@ -651,7 +677,7 @@ final class NotchState {
     var focusTotal: Int = 0
     var focusRunning: Bool = false
     var focusMode: Int = 0 // 0 = Focus, 1 = Break
-    var focusSelectedMinutes: Int = 10
+    var focusSelectedMinutes: Int = WidgetNumber.focusMinutes.value
     var focusSoundMuted: Bool = false
     var volumeLevel: Double = 0.5
     var isMuted: Bool = false
@@ -663,5 +689,9 @@ final class NotchState {
     var trayListMode = false
     var isWidgetGalleryOpen = false
     var todos: [NotchTodoItem] = NotchTodoStore.load()
+    var remindersConnected = false
+    var wellness = NotchPreferences.wellness
+    /// Messages still waiting behind the one on screen.
+    var waitingPeeks = 0
     var youtubeSubs = YouTubeSubSnapshot()
 }

@@ -19,8 +19,6 @@ struct NotchHomeDashboardView: View {
     @FocusState private var youtubeFieldFocused: Bool
     @AppStorage("nookYouTubeChannel") private var youtubeChannel = ""
     @AppStorage("nookQuickNote") private var quickNote = ""
-    @State private var waterCups = NotchPreferences.waterCupsToday
-    @State private var plantWatered = NotchPreferences.plantWateredToday
     @State private var pinnedApps: [String] = NotchAppsView.loadPinned()
 
     private let amber = Color(red: 0.96, green: 0.64, blue: 0.22)
@@ -28,52 +26,26 @@ struct NotchHomeDashboardView: View {
 
     var body: some View {
         let _ = state.themeVersion
-        let showMedia = NotchPreferences.nookShowMedia
-        let showStats = NotchPreferences.nookShowStats && NotchPreferences.nookStatsTileCount > 0
-        let showFocus = NotchPreferences.nookShowFocus
-        let showTodos = NotchPreferences.nookShowTodos
-        let showWater = NotchPreferences.nookShowWater
-        let showPlant = NotchPreferences.nookShowPlant
-        let showAwake = NotchPreferences.nookShowStayAwake
-        let showClock = NotchPreferences.nookShowClock
-        let showNote = NotchPreferences.nookShowNote
-        let showCalendar = NotchPreferences.nookShowCalendar
-        let showYouTubeSubs = NotchPreferences.nookShowYouTubeSubs
+        let shown = NookWidget.shown
         let customWidgets = CustomNotchWidgetStore.load().filter(\.enabled)
-        let anyVisible = showMedia || showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty
 
         VStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .center, spacing: 12) {
-                    if showMedia {
-                        miniMediaCard.frame(width: 192, alignment: .leading)
-                        if showStats || showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
+                    ForEach(shown) { widget in
+                        card(widget).frame(width: widget.width)
+                            .contextMenu {
+                                if widget.hasOptions { Button("Customize…") { NotchWidgetGalleryController.shared.open(state: state, customize: widget) } }
+                                Button("All widgets…") { NotchWidgetGalleryController.shared.open(state: state) }
+                            }
+                        if widget.isWide && (widget != shown.last || !customWidgets.isEmpty) { verticalDivider }
                     }
-                    if showStats {
-                        systemMonitorGroup.frame(width: NotchPreferences.nookStatsWidth)
-                        if showFocus || showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
-                    }
-                    if showFocus {
-                        focusDialCard.frame(width: 178)
-                        if showTodos || showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
-                    }
-                    if showTodos {
-                        todosCard.frame(width: 176, alignment: .leading)
-                        if showWater || showPlant || showAwake || showClock || showNote || showCalendar || showYouTubeSubs || !customWidgets.isEmpty { verticalDivider }
-                    }
-                    if showWater { waterDrinkCard.frame(width: 82) }
-                    if showPlant { waterPlantCard.frame(width: 82) }
-                    if showAwake { stayAwakeCard.frame(width: 82) }
-                    if showClock { clockCard.frame(width: 96) }
-                    if showCalendar { miniCalendarCard.frame(width: 120) }
-                    if showYouTubeSubs { youtubeSubsCard.frame(width: 142) }
-                    if showNote { quickNoteCard.frame(width: 150) }
                     ForEach(customWidgets) { w in
                         NotchCustomWidgetWebView(html: w.html)
                             .frame(width: CGFloat(w.width), height: 84)
                             .clipShape(RoundedRectangle(cornerRadius: WidgetMetrics.radius, style: .continuous))
                     }
-                    if !anyVisible {
+                    if shown.isEmpty && customWidgets.isEmpty {
                         Text("No widgets on. Choose some in the widget gallery.")
                             .font(.system(size: NotchStyle.body))
                             .foregroundStyle(.white.opacity(0.45))
@@ -86,6 +58,28 @@ struct NotchHomeDashboardView: View {
             pinnedAppsStrip
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+
+    @ViewBuilder private func card(_ widget: NookWidget) -> some View {
+        switch widget {
+        case .media: miniMediaCard
+        case .stats: systemMonitorGroup
+        case .focus: focusDialCard
+        case .todos: todosCard
+        case .water: LiveBreakTile(kind: .water, state: state)
+        case .posture: LiveBreakTile(kind: .posture, state: state)
+        case .eyes: LiveBreakTile(kind: .eyes, state: state)
+        case .breathe: LiveBreakTile(kind: .breathe, state: state)
+        case .points: PointsTile(wellness: state.wellness)
+        case .plant: waterPlantCard
+        case .awake: stayAwakeCard
+        case .clock: WidgetClockTile()
+        case .day: DayTile()
+        case .calendar: miniCalendarCard
+        case .youtube: youtubeSubsCard
+        case .note: quickNoteCard
+        case .coin: CoinTile()
+        }
     }
 
     private var pinnedAppsStrip: some View {
@@ -161,7 +155,10 @@ struct NotchHomeDashboardView: View {
 
         return HStack(spacing: 8) {
             if NotchPreferences.nookStatsShowCPU {
-                meter("cpu", "CPU", percent: state.telemetry.cpuPercent, tint: mint, style: style, history: state.cpuHistory)
+                meter("cpu", "CPU", percent: state.telemetry.cpuPercent, tint: mint, style: style, history: state.history.cpu)
+            }
+            if NotchPreferences.nookStatsShowRAM {
+                meter("memorychip", "RAM", percent: ramPct, tint: JeroxInk.coral, style: style, history: state.history.memory)
             }
             if NotchPreferences.nookStatsShowBattery {
                 WidgetMeterTile(
@@ -170,15 +167,13 @@ struct NotchHomeDashboardView: View {
                     value: state.battery.hasBattery ? "\(state.battery.percent)%" : "AC",
                     fraction: state.battery.hasBattery ? Double(state.battery.percent) / 100.0 : 1,
                     tint: amber,
-                    style: style
+                    style: style,
+                    history: state.battery.hasBattery ? state.history.battery : nil
                 )
                 .frame(width: 70)
             }
             if NotchPreferences.nookStatsShowStorage {
-                meter("internaldrive", isRing ? "Disk" : String(format: "%.0fG free", max(0, state.telemetry.diskFreeGB)), percent: diskPct, tint: JeroxInk.violet, style: style)
-            }
-            if NotchPreferences.nookStatsShowRAM {
-                meter("memorychip", isRing ? "RAM" : String(format: "%.0fG used", max(0, state.telemetry.memoryUsedGB)), percent: ramPct, tint: JeroxInk.coral, style: style)
+                meter("internaldrive", isRing ? "Disk" : String(format: "%.0fG free", max(0, state.telemetry.diskFreeGB)), percent: diskPct, tint: JeroxInk.violet, style: style, history: state.history.disk)
             }
             if NotchPreferences.nookStatsShowNetwork {
                 miniNetworkCard.frame(width: 70)
@@ -211,33 +206,22 @@ struct NotchHomeDashboardView: View {
 
     // MARK: - Mini Widgets (Water Drink, Water Plant, Stay Awake, Clock, Quick Note)
 
-    private var waterDrinkCard: some View {
-        Button {
-            NotchPreferences.addWaterCup()
-            waterCups = NotchPreferences.waterCupsToday
-            NotchSharePicker.performHaptic()
-        } label: {
-            WidgetGlyphTile(symbol: "drop.fill", title: "\(waterCups) of 8", caption: "", tint: JeroxInk.cyan, progress: Double(waterCups) / 8.0)
-        }
-        .buttonStyle(WidgetPressStyle())
-        .help("Tap to log a glass of water")
-    }
-
     private var waterPlantCard: some View {
-        Button {
+        let daysAgo = NotchPreferences.plantWateredDaysAgo, plantWatered = daysAgo != nil
+        return Button {
             NotchPreferences.togglePlantWatered()
-            plantWatered = NotchPreferences.plantWateredToday
+            state.themeVersion += 1
             NotchSharePicker.performHaptic()
         } label: {
             WidgetGlyphTile(
                 symbol: plantWatered ? "leaf.fill" : "leaf",
                 title: plantWatered ? "Watered" : "Dry",
-                caption: plantWatered ? "Today" : "Water me",
+                caption: daysAgo.map { $0 == 0 ? "Today" : $0 == 1 ? "Yesterday" : "\($0) days ago" } ?? "Water me",
                 tint: plantWatered ? mint : amber
             )
         }
         .buttonStyle(WidgetPressStyle())
-        .help("Tap to toggle today's plant watering")
+        .help("Tap when you watered the plant")
     }
 
     private var stayAwakeCard: some View {
@@ -258,8 +242,6 @@ struct NotchHomeDashboardView: View {
         .buttonStyle(WidgetPressStyle())
         .help("Toggle Keep Awake")
     }
-
-    private var clockCard: some View { WidgetClockTile() }
 
     private var quickNoteCard: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -512,11 +494,11 @@ struct NotchHomeDashboardView: View {
             HStack(spacing: 4) {
                 dialModePill("Focus", selected: state.focusMode == 0) {
                     state.focusMode = 0
-                    if !state.focusRunning { state.focusSelectedMinutes = 10 }
+                    if !state.focusRunning { state.focusSelectedMinutes = WidgetNumber.focusMinutes.value }
                 }
                 dialModePill("Break", selected: state.focusMode == 1) {
                     state.focusMode = 1
-                    if !state.focusRunning { state.focusSelectedMinutes = 5 }
+                    if !state.focusRunning { state.focusSelectedMinutes = WidgetNumber.breakMinutes.value }
                 }
                 let mins = NotchPreferences.focusMinutesToday
                 let streak = NotchPreferences.focusStreakDays
@@ -529,14 +511,15 @@ struct NotchHomeDashboardView: View {
                 }
             }
 
-            // Interactive tick ruler (0–25m)
+            // Interactive tick ruler, up to 25 minutes or the longest time chosen
             GeometryReader { geo in
                 let width = max(1, geo.size.width)
                 let tickCount = 21
+                let longest = max(25, WidgetNumber.focusMinutes.value, WidgetNumber.breakMinutes.value)
                 ZStack(alignment: .bottom) {
                     HStack(alignment: .bottom, spacing: 0) {
                         ForEach(0..<tickCount, id: \.self) { idx in
-                            let selectedIdx = max(0, min(tickCount - 1, Int((Double(state.focusSelectedMinutes) / 25.0 * Double(tickCount - 1)).rounded())))
+                            let selectedIdx = max(0, min(tickCount - 1, Int((Double(state.focusSelectedMinutes) / Double(longest) * Double(tickCount - 1)).rounded())))
                             let isMajor = idx % 5 == 0
                             let isSelected = idx == selectedIdx
                             let isFilled = idx < selectedIdx
@@ -553,7 +536,7 @@ struct NotchHomeDashboardView: View {
                         .onChanged { gesture in
                             guard !state.focusRunning else { return }
                             let frac = min(1, max(0, gesture.location.x / width))
-                            let mins = max(1, min(25, Int((frac * 24 + 1).rounded())))
+                            let mins = max(1, min(longest, Int((frac * Double(longest - 1) + 1).rounded())))
                             if mins != state.focusSelectedMinutes {
                                 state.focusSelectedMinutes = mins
                                 NotchSharePicker.performHaptic()
@@ -627,10 +610,31 @@ struct NotchHomeDashboardView: View {
                 Text("To-dos")
                     .font(.system(size: NotchStyle.caption, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
+                if !state.remindersConnected {
+                    Button("Sync Reminders") { AppDelegate.shared?.notch.reminders.requestAccess() }
+                        .buttonStyle(.plain)
+                        .font(.system(size: NotchStyle.caption, weight: .semibold))
+                        .foregroundStyle(NotchStyle.accent)
+                        .help("Show the tasks from Apple Reminders, also the ones from your iPhone")
+                }
                 Spacer()
                 Text("\(state.todos.filter { !$0.isDone }.count)")
                     .font(.system(size: NotchStyle.caption, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.55))
+                Button {
+                    onFocusTextField()
+                    addingTask = true
+                    taskFieldFocused = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: NotchStyle.caption, weight: .bold))
+                        .foregroundStyle(amber)
+                        .frame(width: 20, height: 20)
+                        .background(amber.opacity(0.18), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Add a task")
+                .accessibilityLabel("Add a task")
             }
 
             ScrollView(.vertical, showsIndicators: false) {
@@ -652,21 +656,32 @@ struct NotchHomeDashboardView: View {
                                 .strikethrough(item.isDone)
                                 .lineLimit(1)
 
+                                .help(item.title)
+
                             Spacer(minLength: 0)
 
-                            Button {
-                                deleteTodo(item.id)
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: NotchStyle.caption, weight: .bold))
-                                    .foregroundStyle(.white.opacity(0.32))
+                            // A reminder can only be completed here; deleting it on every device belongs in Reminders.
+                            if item.reminderID == nil {
+                                Button {
+                                    deleteTodo(item.id)
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: NotchStyle.caption, weight: .bold))
+                                        .foregroundStyle(.white.opacity(0.32))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Delete \(item.title)")
+                            } else if let due = item.due {
+                                Text(Calendar.current.isDateInToday(due) ? "Today" : due.formatted(.dateTime.day().month(.abbreviated)))
+                                    .font(.system(size: 9.5, weight: .semibold))
+                                    .foregroundStyle(item.isOverdue && !Calendar.current.isDateInToday(due) ? JeroxInk.coral : .white.opacity(0.45))
+                                    .fixedSize()
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
             }
-            .frame(maxHeight: 54)
+            .frame(maxHeight: .infinity)
 
             if addingTask {
                 HStack(spacing: 4) {
@@ -683,27 +698,18 @@ struct NotchHomeDashboardView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color.white.opacity(0.08), in: Capsule())
-            } else {
-                Button {
-                    onFocusTextField()
-                    addingTask = true
-                    taskFieldFocused = true
-                } label: {
-                    Label("Add a task", systemImage: "plus")
-                        .font(.system(size: NotchStyle.caption, weight: .semibold))
-                        .foregroundStyle(amber)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4.5)
-                        .background(amber.opacity(0.15), in: Capsule())
-                }
-                .buttonStyle(.plain)
             }
         }
-        .frame(height: 84, alignment: .center)
+        .frame(height: 88, alignment: .top)
     }
 
     private func toggleTodo(_ id: UUID) {
         guard let idx = state.todos.firstIndex(where: { $0.id == id }) else { return }
+        if let reminder = state.todos[idx].reminderID,
+           AppDelegate.shared?.notch.reminders.setDone(reminder, !state.todos[idx].isDone) != true {
+            NSSound.beep()   // Reminders refused, so the check mark would be a lie
+            return
+        }
         if !state.todos[idx].isDone && NotchPreferences.nookAutoDeleteDoneTodos {
             state.todos.remove(at: idx)
         } else {
@@ -722,7 +728,7 @@ struct NotchHomeDashboardView: View {
     private func commitTask() {
         let trimmed = newTaskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
-            state.todos.insert(NotchTodoItem(title: trimmed), at: 0)
+            state.todos.insert(NotchTodoItem(title: trimmed, reminderID: AppDelegate.shared?.notch.reminders.create(trimmed)), at: 0)
             NotchTodoStore.save(state.todos)
             NotchSharePicker.performHaptic()
         }
@@ -750,7 +756,7 @@ struct SparklineView: View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
-            let samples = values.count > 1 ? values : [0, 0]
+            let samples = values.count > 1 ? values : Array(repeating: values.first ?? 0, count: 2)
             let step = w / CGFloat(max(1, samples.count - 1))
 
             Path { path in

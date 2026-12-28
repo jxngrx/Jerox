@@ -33,6 +33,30 @@ enum CustomNotchWidgetStore {
         return idea.isEmpty ? aiPromptTemplate : aiPromptTemplate.replacingOccurrences(of: ideaPlaceholder, with: idea)
     }
 
+    /// Ready to use, and examples of what an AI can make.
+    static let starters: [(widget: CustomNotchWidget, line: String)] = [
+        (.init(name: "World clock", html: """
+        <div style="width:100%;padding:0 12px;font-size:11px;line-height:1.9" id="w"></div><script>
+        const z=[["London","Europe/London"],["New York","America/New_York"],["Tokyo","Asia/Tokyo"]];
+        const f=()=>w.innerHTML=z.map(([n,t])=>`<div style="display:flex;justify-content:space-between"><span style="opacity:.6">${n}</span><b>${new Date().toLocaleTimeString("en-GB",{timeZone:t,hour:"2-digit",minute:"2-digit"})}</b></div>`).join("");
+        f();setInterval(f,5000)</script>
+        """), "Three cities"),
+        (.init(name: "Dice", width: 84, html: """
+        <div id="d" style="font-size:58px;line-height:1;cursor:pointer;transition:transform .5s cubic-bezier(.3,1.6,.5,1);user-select:none">⚄</div><script>
+        let r=0;d.onclick=()=>{r+=360;d.style.transform=`rotate(${r}deg)`;setTimeout(()=>d.textContent="⚀⚁⚂⚃⚄⚅"[Math.random()*6|0],200)}</script>
+        """), "Click to roll"),
+        (.init(name: "Moon", width: 96, html: """
+        <div style="text-align:center"><div id="m" style="font-size:36px;line-height:1.1"></div><div id="n" style="font-size:10px;opacity:.7;margin-top:5px"></div></div><script>
+        const p=((Date.now()/864e5-10962.76)/29.530588%1+1)%1,i=Math.round(p*8)%8;
+        m.textContent=[..."🌑🌒🌓🌔🌕🌖🌗🌘"][i];n.textContent=["New moon","Growing","First quarter","Almost full","Full moon","Shrinking","Last quarter","Almost new"][i]</script>
+        """), "Tonight's phase"),
+        (.init(name: "Year", width: 130, html: """
+        <div style="width:100%;padding:0 13px"><b id="p" style="font-size:22px"></b><div style="font-size:10px;opacity:.6" id="y"></div>
+        <div style="height:7px;border-radius:9px;background:#fff2;margin-top:8px"><div id="b" style="height:100%;border-radius:9px;background:linear-gradient(90deg,#0af,#b5f)"></div></div></div><script>
+        const a=new Date(),s=new Date(a.getFullYear(),0,1),e=new Date(a.getFullYear()+1,0,1),q=(a-s)/(e-s)*100;p.textContent=Math.floor(q)+"%";b.style.width=q+"%";y.textContent="of "+a.getFullYear()+" is over"</script>
+        """), "How much is over"),
+    ]
+
     static func load() -> [CustomNotchWidget] {
         guard let data = UserDefaults.standard.data(forKey: key),
               let decoded = try? JSONDecoder().decode([CustomNotchWidget].self, from: data) else { return [] }
@@ -52,8 +76,10 @@ enum CustomNotchWidgetStore {
             .replacingOccurrences(of: #"^```(?:json|html)?\s*"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s*```$"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        // An AI often writes a sentence around its answer.
+        let json = cleaned.firstIndex(of: "{").flatMap { from in cleaned.lastIndex(of: "}").map { from < $0 ? String(cleaned[from...$0]) : cleaned } } ?? cleaned
 
-        if let data = cleaned.data(using: .utf8),
+        if let data = json.data(using: .utf8),
            let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
            let html = obj["html"] as? String {
             let name = (obj["name"] as? String)?.trimmingCharacters(in: .whitespaces)
@@ -94,8 +120,11 @@ struct NotchCustomWidgetWebView: NSViewRepresentable {
 
     private func wrapped(_ body: String) -> String {
         """
-        <!doctype html><html><head><meta charset="utf-8"><style>
+        <!doctype html><html><head><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">
+        <style>
         html,body{margin:0;padding:0;background:transparent;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden;height:100%;display:flex;align-items:center;justify-content:center;}
+        body{flex:1;min-width:0;}
         *{box-sizing:border-box;}
         </style></head><body>\(body)</body></html>
         """

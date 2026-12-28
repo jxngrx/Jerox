@@ -62,8 +62,8 @@ struct NotchView: View {
         switch state.mode {
         case .closed: return CGFloat(NotchPreferences.closedBottomRadius)
         case .batteryPeek: return 14
-        case .hudPeek: return hudStyle == .compactWing ? 14 : 20
-        case .notificationPeek: return 18
+        case .hudPeek: return 14
+        case .notificationPeek: return state.notificationPeek?.staysUnderPointer == true ? 28 : 18
         case .open: return CGFloat(NotchPreferences.bottomRadius)
         }
     }
@@ -112,6 +112,7 @@ struct NotchView: View {
             // Mode and tab changes are animated where they happen, with one spring from MotionTokens.
             // Activities arrive from several monitors, so their one spring lives here.
             .animation(MotionTokens.compactActivity, value: state.closedWing)
+            .animation(MotionTokens.switchModule, value: LyricsService.shared.isShowing)
             .onChange(of: state.mode) { _, next in
                 if next != .open { state.showControlsOverlay = false }
             }
@@ -147,6 +148,10 @@ struct NotchView: View {
                     hudPeekContent.frame(width: size.width, height: size.height)
                 case .notificationPeek:
                     notificationPeekContent.frame(width: size.width, height: size.height)
+                        .overlay(alignment: .topTrailing) { waitingBadge.padding(.top, (state.geometry.notchHeight - 16) / 2).padding(.trailing, 14 + topRadius) }
+                        // The next message in line slides in over the last one.
+                        .id(state.notificationPeek?.id)
+                        .transition(MotionTokens.shouldReduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                 case .open:
                     EmptyView()
                 }
@@ -241,7 +246,8 @@ struct NotchView: View {
 
     private var closedContent: some View {
         HStack(spacing: 0) {
-            if case .running(_, _, let progress) = state.conversionState {
+            switch state.closedActivity {
+            case .converting(let progress):
                 ProgressView(value: progress)
                     .progressViewStyle(.circular)
                     .controlSize(.mini)
@@ -252,7 +258,22 @@ struct NotchView: View {
                     .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.cyan)
                     .padding(.trailing, 14)
-            } else if state.focusRunning {
+            case .countdown(let item):
+                Image(systemName: item.symbol)
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(item.color)
+                    .padding(.leading, 14)
+                Spacer(minLength: max(40, state.geometry.notchWidth - 22))
+                TimelineView(.periodic(from: item.targetDate ?? .now, by: 1)) { time in
+                    let left = Int(item.remaining(at: time.date).rounded())
+                    Text(CountdownDial.clock(left))
+                        .contentTransition(.numericText(countsDown: true))
+                        .animation(.snappy(duration: 0.3), value: left)
+                }
+                .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(item.color)
+                .padding(.trailing, 14)
+            case .focus:
                 let total = max(1, state.focusTotal)
                 let progress = 1.0 - Double(state.focusRemaining) / Double(total)
                 ZStack {
@@ -269,17 +290,7 @@ struct NotchView: View {
                     .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
                     .padding(.trailing, 14)
-            } else if state.aiSessions.contains(where: \.isActive) {
-                Circle()
-                    .fill(Color.green)
-                    .frame(width: 7, height: 7)
-                    .padding(.leading, 16)
-                Spacer(minLength: max(40, state.geometry.notchWidth - 22))
-                Text("AI")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(.green)
-                    .padding(.trailing, 16)
-            } else if let mins = state.upcomingMeetingMinutes {
+            case .meeting(let mins):
                 Image(systemName: "video.fill")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.green)
@@ -289,7 +300,7 @@ struct NotchView: View {
                     .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.green)
                     .padding(.trailing, 14)
-            } else if state.nowPlaying.isPlaying {
+            case .music:
                 Group {
                     if let art = state.artwork {
                         Image(nsImage: art)
@@ -310,7 +321,7 @@ struct NotchView: View {
                 CuteWaveformBars(active: true, color: state.artworkAccent)
                     .frame(width: 24, height: 13)
                     .padding(.trailing, 14)
-            } else if !state.shelfItems.isEmpty {
+            case .files:
                 Image(systemName: "tray.fill")
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
@@ -322,9 +333,19 @@ struct NotchView: View {
                     .padding(.horizontal, 5).padding(.vertical, 1)
                     .background(Color.white.opacity(0.92), in: Capsule())
                     .padding(.trailing, 14)
-            } else if standbyMode != .minimal {
+            case .standby:
                 standbyWingContent
-            } else {
+            case .ai:
+                Circle()
+                    .fill(Color.green)
+                    .frame(width: 7, height: 7)
+                    .padding(.leading, 16)
+                Spacer(minLength: max(40, state.geometry.notchWidth - 22))
+                Text("AI")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.green)
+                    .padding(.trailing, 16)
+            case .nothing:
                 Spacer()
             }
         }
@@ -408,7 +429,11 @@ struct NotchView: View {
 
     @ViewBuilder
     private var notificationPeekContent: some View {
-        if let peek = state.notificationPeek {
+        if let peek = state.notificationPeek, let kind = peek.reminder {
+            BreakView(kind: kind, state: state).padding(.top, state.geometry.notchHeight).padding(.bottom, 8)
+        } else if let peek = state.notificationPeek, let banner = peek.banner {
+            bannerContent(peek, banner).padding(.top, state.geometry.notchHeight)
+        } else if let peek = state.notificationPeek {
             Button {
                 onOpenNotification(peek)
             } label: {
@@ -419,15 +444,6 @@ struct NotchView: View {
                             .scaledToFill()
                             .frame(width: 26, height: 26)
                             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    } else if peek.symbol == "drop.fill" || peek.symbol == "eye.fill" || peek.symbol == "figure.mind.and.body" {
-                        let emoji = peek.symbol == "drop.fill" ? "💧" : (peek.symbol == "eye.fill" ? "👀" : "🧘")
-                        Text(emoji)
-                            .font(.system(size: 16))
-                            .frame(width: 26, height: 26)
-                            .background(peek.tint.opacity(0.18), in: Circle())
-                            .phaseAnimator(MotionTokens.shouldReduceMotion ? [false] : [false, true]) { view, up in
-                                view.offset(y: up ? -2.5 : 1.5).scaleEffect(up ? 1.12 : 0.96)
-                            } animation: { _ in MotionTokens.switchModule }
                     } else {
                         Image(systemName: peek.symbol)
                             .font(.system(size: 12, weight: .semibold))
@@ -500,60 +516,92 @@ struct NotchView: View {
         }
     }
 
-    // MARK: - Customizable Volume & Brightness HUD Peek
-
-    private var hudPeekContent: some View {
-        let barColor: Color = hudStyle == .accentGlow ? theme.defaultAccent : .white
-        let percent = Int((state.hud.value * 100).rounded())
-
-        return Group {
-            if hudStyle == .compactWing {
-                HStack {
-                    Image(systemName: state.hud.symbol)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(barColor)
-                        .padding(.leading, 16)
-                    Spacer()
-                    Text("\(percent)%")
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.9))
-                        .padding(.trailing, 16)
-                }
-                .frame(height: state.geometry.notchHeight)
-            } else {
-                // NotchView-inspired segmented vertical tick-bar level meter
-                let barCount = 24
-                let filledCount = Int((min(1, max(0, state.hud.value)) * Double(barCount)).rounded())
-                VStack(spacing: 5) {
-                    Spacer().frame(height: state.geometry.notchHeight - 2)
-                    HStack {
-                        Image(systemName: state.hud.symbol)
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(.white)
-                        Spacer()
-                        Text("\(percent)%")
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.92))
-                    }
-                    HStack(spacing: 3) {
-                        ForEach(0..<barCount, id: \.self) { i in
-                            let filled = i < filledCount
-                            let t = Double(i) / Double(max(1, barCount - 1))
-                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                .fill(
-                                    filled
-                                    ? (hudStyle == .accentGlow ? barColor : Color(red: 1.0, green: 0.98 - t * 0.25, blue: 0.95 - t * 0.65))
-                                    : Color.white.opacity(0.16)
-                                )
-                                .frame(maxWidth: .infinity)
-                                .frame(height: filled ? 11 : 9)
+    /// A notification of another app: click it to open it there.
+    private func bannerContent(_ peek: NotchNotificationPeek, _ banner: MacBanner) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { onOpenNotification(peek) } label: {
+                HStack(spacing: 11) {
+                    Group {
+                        if let icon = peek.artwork {
+                            Image(nsImage: icon).resizable().scaledToFit()
+                        } else {
+                            Image(systemName: peek.symbol).font(.system(size: 17, weight: .semibold))
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(NotchStyle.accent.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                         }
                     }
+                    .frame(width: 38, height: 38)
+                    .symbolEffect(.wiggle, options: .repeating, isActive: banner.isCall)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 6) {
+                            Text(banner.title.isEmpty ? banner.app : banner.title).font(.system(size: 13, weight: .semibold))
+                            Spacer(minLength: 0)
+                            if !banner.title.isEmpty { Text(banner.app).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.45)) }
+                        }
+                        .lineLimit(1)
+                        Text([banner.subtitle, banner.body].filter { !$0.isEmpty }.joined(separator: "\n"))
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.white.opacity(0.72))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Open in \(banner.app)")
+            if !banner.actions.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(banner.actions.prefix(3), id: \.self) { action in
+                        Button(action) { AppDelegate.shared?.notch.pressBanner(action, banner) }
+                            .buttonStyle(ChunkyButtonStyle(tint: ["Answer", "Accept", "Join"].contains(action) ? JeroxInk.emerald : action == "Decline" ? JeroxInk.coral : nil))
+                    }
+                }
+                .padding(.leading, 49)
             }
         }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 8)
+        .frame(maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var waitingBadge: some View {
+        if state.waitingPeeks > 0 {
+            Text("+\(state.waitingPeeks)")
+                .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 6).frame(height: 16)
+                .background(.white.opacity(0.18), in: Capsule())
+                .accessibilityLabel("\(state.waitingPeeks) more")
+        }
+    }
+
+    // MARK: - Volume and brightness
+
+    /// Beside the camera, like the iPhone: a symbol on the left, the level on the right, nothing below.
+    private var hudPeekContent: some View {
+        HStack(spacing: 0) {
+            Image(systemName: state.hud.symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 24)
+            Spacer()
+            if hudStyle == .compactWing {
+                Text("\(Int((state.hud.value * 100).rounded()))%")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText(value: state.hud.value))
+            } else {
+                NotchHUDBar(value: state.hud.value, tint: hudStyle == .accentGlow ? theme.defaultAccent : .white).frame(width: 66)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16)
+        .frame(height: state.geometry.notchHeight)
+        .animation(.smooth(duration: 0.22), value: state.hud)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.hud.label)
+        .accessibilityValue("\(Int((state.hud.value * 100).rounded())) percent")
     }
 
     // MARK: - Expanded Surface Content
@@ -993,5 +1041,22 @@ private struct MirrorTileButton: View {
         .contentShape(Rectangle())
         .onHover { hover = $0 }
         .onTapGesture(perform: onPopOut)
+    }
+}
+
+/// A thin level that fills smoothly.
+struct NotchHUDBar: View {
+    var value: Double
+    var tint: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            Capsule().fill(.white.opacity(0.2))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(tint).frame(width: geo.size.width * min(1, max(0, value)))
+                }
+                .clipShape(Capsule())
+        }
+        .frame(height: 6)
     }
 }

@@ -228,7 +228,7 @@ final class NotchYouTubeSubMonitor {
     }
 
     func syncPreferences(forceRefresh: Bool = false) {
-        let enabled = NotchPreferences.nookShowYouTubeSubs
+        let enabled = NookWidget.youtube.isOn
         let channel = NotchPreferences.nookYouTubeChannel.trimmingCharacters(in: .whitespacesAndNewlines)
         let apiKey = NotchPreferences.nookYouTubeAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -263,7 +263,7 @@ final class NotchYouTubeSubMonitor {
     }
 
     func refreshNow(resetDisplay: Bool = false) {
-        guard NotchPreferences.nookShowYouTubeSubs else { return }
+        guard NookWidget.youtube.isOn else { return }
         let rawChannel = NotchPreferences.nookYouTubeChannel.trimmingCharacters(in: .whitespacesAndNewlines)
         let apiKey = NotchPreferences.nookYouTubeAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
 

@@ -50,6 +50,7 @@ enum NotchHarness {
         case "shots": await shots(notch)
         case "tabs": await tabs(notch)
         case "offers": await HarnessWindows.offers(model: model, out: out)
+        case "settings": await HarnessWindows.shots(model: model, out: out, settingsOnly: true)
         case "windows": await HarnessWindows.shots(model: model, out: out)
         case "extras":
             await extras(notch)
@@ -72,8 +73,10 @@ enum NotchHarness {
         s.telemetry.diskTotalGB = 245
         s.telemetry.diskUsedGB = 180
         s.telemetry.diskFreeGB = 65
-        s.cpuHistory = (0..<24).map { 20 + 14 * sin(Double($0) / 3) }
-        s.todos = [NotchTodoItem(title: "Example to-do"), NotchTodoItem(title: "Second example")]
+        s.history = SystemHistory(cpu: (0..<40).map { 24 + 14 * sin(Double($0) / 3) }, memory: (0..<40).map { 55 + 6 * sin(Double($0) / 7) },
+                                  disk: (0..<40).map { 71 + Double($0) / 16 }, battery: (0..<40).map { 95 - Double($0) * 0.6 }, lastSlow: Date())
+        s.todos = [NotchTodoItem(title: "Example reminder", reminderID: "1", due: Date() - 200_000), NotchTodoItem(title: "Second example", reminderID: "2", due: Date()),
+                   NotchTodoItem(title: "Typed in Jerox")]
         s.calendarAuthorized = true
         let start = Calendar.current.date(bySettingHour: 23, minute: 30, second: 0, of: Date())!
         s.events = [
@@ -197,11 +200,67 @@ enum NotchHarness {
         snap(notch, "dots-closed")
     }
 
+    /// Breaks, other apps' notifications in a line, lyrics, and every widget at once.
+    private static func messages(_ notch: NotchWindowController) async {
+        let s = notch.state
+        for kind in WellnessKind.allCases {
+            notch.remind(kind); await pause(0.9); snap(notch, "break-\(kind.rawValue)")
+            BreakView.harnessEarned = 10
+            notch.endPeek(); await pause(0.5)
+            notch.remind(kind); await pause(0.9); snap(notch, "break-\(kind.rawValue)-done")
+            BreakView.harnessEarned = nil
+            notch.endPeek(); await pause(0.5)
+        }
+        func banner(_ app: String, _ title: String, _ body: String, _ actions: [String]) {
+            let b = MacBanner(id: title, app: app, title: title, subtitle: "", body: body, actions: actions)
+            let icon = NSWorkspace.shared.icon(forFile: "/System/Applications/\(app).app")
+            notch.showNotificationPeek(NotchNotificationPeek(symbol: "bell.badge.fill", title: title, subtitle: body, artwork: icon, banner: b),
+                                       duration: b.isCall ? .infinity : 5, first: b.isCall)
+        }
+        banner("Messages", "Example person", "First example message, long enough to need a second line in the notch so wrapping shows.", ["Reply"])
+        banner("Mail", "Example sender", "Second example", [])
+        banner("Calendar", "Example event", "Third example", [])
+        await pause(0.8); snap(notch, "message-1-of-3")
+        banner("FaceTime", "Example caller", "FaceTime Video", ["Answer", "Decline"])
+        await pause(0.8); snap(notch, "message-call-first")
+        var order: [String] = []
+        for _ in 0..<5 {
+            order.append(s.mode == .notificationPeek ? s.notificationPeek?.title ?? "" : "closed")
+            notch.endPeek(); await pause(0.4)
+        }
+        print("queue:", order == ["Example caller", "Example person", "Example sender", "Example event", "closed"] ? "ok" : "WRONG \(order)")
+        banner("Mail", "Example sender", "Interrupted by the volume keys", [])
+        await pause(0.5)
+        s.hud = NotchHUDInfo(value: 0.4)
+        notch.showPeek(.hudPeek, duration: 0.6)
+        await pause(0.3); let during = s.mode
+        await pause(0.9)
+        print("volume over a message:", during == .hudPeek && s.mode == .notificationPeek ? "ok" : "WRONG")
+        notch.open(tab: .home); await pause(0.4)
+        banner("Mail", "Example sender", "Arrives while open", [])
+        await pause(0.3); let open = s.mode
+        LyricsService.shared.harnessFill(LyricsService.harnessSample)
+        await pause(1.0); snap(notch, "lyrics")
+        LyricsService.shared.harnessFill([])
+        await pause(0.8); snap(notch, "lyrics-none")
+        notch.collapse(); await pause(1.2)
+        print("message while open:", open == .open && s.mode == .notificationPeek ? "ok" : "WRONG")
+        notch.endPeek(); await pause(0.5)
+        for widget in NookWidget.allCases { UserDefaults.standard.set(![.media, .focus].contains(widget), forKey: widget.key) }
+        notch.refreshGeometryAndTheme()
+        notch.open(tab: .nook); await pause(1.0)
+        if let view = notch.harnessPanel?.contentView { write(view, to: out.appendingPathComponent("all-widgets.png"), height: 300) }
+        for widget in NookWidget.allCases { UserDefaults.standard.removeObject(forKey: widget.key) }
+        notch.refreshGeometryAndTheme()
+        notch.collapse(); await pause(0.8)
+    }
+
     /// Short messages, the tray with files, and the closed notch with an activity.
     private static func extras(_ notch: NotchWindowController) async {
         let s = notch.state
         s.hud = NotchHUDInfo(value: 0.6)
         s.notificationPeek = NotchNotificationPeek(symbol: "music.note", title: "Example track", subtitle: "Example artist")
+        await messages(notch)
         for (mode, name) in [(NotchMode.batteryPeek, "peek-battery"), (.hudPeek, "peek-volume"), (.notificationPeek, "peek-message")] {
             s.mode = mode
             await pause(0.8)

@@ -68,7 +68,6 @@ final class TrackpadTouchService {
     private var activeSliderZoneID: String?
     private var lastSliderCoord: Double?
     private var lastHUDUpdate: Date = .distantPast
-    private var lastTapAt: Date = .distantPast
     private var trackedSeekSeconds: Double?
 
     private init() {}
@@ -206,6 +205,7 @@ final class TrackpadTouchService {
             guard self.config.enabled, self.isTriggerHeld, state >= 3 && state <= 5 else {
                 self.activeSliderZoneID = nil
                 self.lastSliderCoord = nil
+                self.activeTapZoneID = nil
                 self.activeZoneID = nil
                 return
             }
@@ -234,10 +234,9 @@ final class TrackpadTouchService {
             let zone = config.topZones[slot]
             activeZoneID = zone.id
             guard zone.isEnabled, zone.action != .none else { return }
-            let now = Date()
-            if activeTapZoneID != zone.id || now.timeIntervalSince(lastTapAt) > 0.65 {
+            // One touch, one action, however long the finger rests.
+            if activeTapZoneID == nil {
                 activeTapZoneID = zone.id
-                lastTapAt = now
                 performAction(zone.action, label: zone.label)
             }
             return
@@ -315,7 +314,7 @@ final class TrackpadTouchService {
             AppDelegate.shared?.notch.open(tab: .typewriter)
         case .screenshot:
             let item = NSMenuItem()
-            item.representedObject = "region"
+            item.representedObject = "full"
             AppDelegate.shared?.captureShotAction(item)
         case .showDesktop:
             sendKey(code: 103) // F11 Show Desktop
@@ -364,7 +363,7 @@ final class TrackpadTouchService {
 
     private func showPeek(symbol: String, title: String, tint: Color) {
         guard config.showLiveFeedback, let notch = AppDelegate.shared?.notch else { return }
-        notch.showNotificationPeek(NotchNotificationPeek(symbol: symbol, title: title, tint: tint), duration: 1.5)
+        notch.showNotificationPeek(NotchNotificationPeek(symbol: symbol, title: title, tint: tint), duration: 1.5, key: "trackpad")
     }
 
     private func sendKey(code: CGKeyCode) {

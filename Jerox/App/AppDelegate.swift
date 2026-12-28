@@ -118,8 +118,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         notch.start(model: model)
         MouseCursor.shared.apply()
         TrackpadTouchService.shared.start()
+        FaceID.shared.apply()
         _ = JeroxUpdater.shared
         DispatchQueue.main.async {
+            HelloScreen.shared.show()
             PackStore.shared.restoreEngines()
             self.showWelcomeIfNeeded()
             if UserDefaults.standard.bool(forKey: "didShowWelcome") {
@@ -133,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         notch.stop()
         MouseCursor.shared.stop()
         TrackpadTouchService.shared.stop()
+        FaceID.shared.stop()
         KeepAwakeService.shared.stop()
         WhisperEngine.shared.shutdown()
         LlamaEngine.shared.shutdown()

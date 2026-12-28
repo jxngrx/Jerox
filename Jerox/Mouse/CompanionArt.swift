@@ -26,6 +26,26 @@ enum CompanionArt {
         }
     }
 
+    /// The normal pointer is the system's own, so there is nothing to draw for it.
+    static func drawPointer(_ shape: PointerShape, in ctx: CGContext, at center: CGPoint, squash: CGFloat = 0) {
+        switch shape {
+        case .normal: break
+        case .circle: drawDot(in: ctx, at: center, squash: squash)
+        case .crosshair:
+            let gap = 3 - squash * 1.5, reach = 10.5 - squash * 2
+            for (width, extra, color) in [(4.2, 1.0, cream), (1.8, 0, ink)] {
+                for (x, y) in [(1.0, 0.0), (-1, 0), (0, 1), (0, -1)] {
+                    ctx.move(to: CGPoint(x: center.x + x * (gap - extra), y: center.y + y * (gap - extra)))
+                    ctx.addLine(to: CGPoint(x: center.x + x * (reach + extra), y: center.y + y * (reach + extra)))
+                }
+                ctx.setLineCap(.butt)
+                ctx.setLineWidth(width)
+                ctx.setStrokeColor(color)
+                ctx.strokePath()
+            }
+        }
+    }
+
     /// `ground` is the point under the companion; y is up.
     static func draw(_ companion: Companion, _ frame: CompanionFrame, in ctx: CGContext, ground: CGPoint) {
         var frame = frame
@@ -38,8 +58,9 @@ enum CompanionArt {
 
         var scene = CompanionScene(yaw: frame.yaw + frame.pose.twist)
         companion.build(frame, &scene)
-        shadow(frame.pose, scene, ctx)
         scene.render(in: ctx, outline: cream, crease: companion.crease)
+        shadow(frame.pose, scene, ctx)
+        ctx.setBlendMode(.normal)
 
         if frame.impact > 0 { impactDashes(ctx, frame) }
         if frame.snoring { snore(ctx, frame.time, from: scene.project(frame.pose.head + Vec(0, 0, 14))) }
@@ -221,52 +242,35 @@ struct CompanionScene {
         arc(from, (from + to) / 2, to, color, normal: Vec(1, 0, 0.6), width: 0.7, depthOf: owner)
     }
 
+    /// Expects an empty canvas: blend modes keep creases and markings on the body and put the outline (and then
+    /// the shadow) behind it. Clipping to the body's shape for every part looked the same and cost far more.
     func render(in ctx: CGContext, outline: CGColor, crease: CGColor) {
-        let silhouette = CGMutablePath()
-        for item in items where item.solid { silhouette.addPath(item.path) }
-        ctx.setStrokeColor(outline)
-        ctx.setLineWidth(4.5)
-        ctx.addPath(silhouette)
-        ctx.strokePath()
-
-        // Markings never spill past the body. All solids wind the same way, so nonzero clipping is a union.
-        let painted = CGMutablePath()
+        let softCrease = crease.copy(alpha: 0.55) ?? crease
         // Swift's sort is not promised to be stable; the index keeps markings in paint order.
         let ordered = items.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }
         for (_, item) in ordered {
-            ctx.saveGState()
-            if item.crease, !painted.isEmpty {
-                ctx.saveGState()
-                ctx.addPath(painted)
-                ctx.clip()
-                ctx.setStrokeColor(crease.copy(alpha: 0.55) ?? crease)
-                ctx.setLineWidth(2)
-                ctx.addPath(item.path)
-                ctx.strokePath()
-                ctx.restoreGState()
-            }
-            if !item.solid {
-                ctx.addPath(silhouette)
-                ctx.clip()
-            }
-            ctx.addPath(item.path)
+            if item.crease { stroke(item.path, softCrease, 2, .sourceAtop, ctx) }
             if item.lineWidth > 0 {
-                ctx.setStrokeColor(item.color)
-                ctx.setLineWidth(item.lineWidth)
-                ctx.strokePath()
+                stroke(item.path, item.color, item.lineWidth, .sourceAtop, ctx)
             } else {
+                ctx.setBlendMode(item.solid ? .normal : .sourceAtop)
                 ctx.setFillColor(item.color)
+                ctx.addPath(item.path)
                 ctx.fillPath()
-                if item.sealed {
-                    ctx.addPath(item.path)
-                    ctx.setStrokeColor(item.color)
-                    ctx.setLineWidth(0.6)
-                    ctx.strokePath()
-                }
+                if item.sealed { stroke(item.path, item.color, 0.6, .normal, ctx) }
             }
-            ctx.restoreGState()
-            if item.solid { painted.addPath(item.path) }
         }
+        let silhouette = CGMutablePath()
+        for item in items where item.solid { silhouette.addPath(item.path) }
+        stroke(silhouette, outline, 4.5, .destinationOver, ctx)
+    }
+
+    private func stroke(_ path: CGPath, _ color: CGColor, _ width: CGFloat, _ mode: CGBlendMode, _ ctx: CGContext) {
+        ctx.setBlendMode(mode)
+        ctx.setStrokeColor(color)
+        ctx.setLineWidth(width)
+        ctx.addPath(path)
+        ctx.strokePath()
     }
 }
 
