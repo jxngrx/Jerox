@@ -131,7 +131,7 @@ components:
 
 ## Overview
 
-**Website since 0.3.1:** the page uses pictures of the real app instead of rebuilt panels and film. Scroll stages carry their own ground: dusk (#2b2358 to #f0895a) with paper lanterns, teal for breaks, night violet for face unlock, lantern orange for the pets. Everything between them stays true black. Where the text below describes the film, the waitlist or rebuilt panels, `site/index.html` is the current truth.
+**Website since 0.3.1:** blue (#0a6cff), black (#08090c), grays (#14161b panels, #a3a9b5 text) and one pale ground (#e4e8ee). The artwork is flowing pleated fabric in blue, graphite and pale gray, drawn by the shader in `site/index.html`; the stills are in `site/media/art/`. Pictures of the app are always real. Where the text below describes the film, the waitlist or rebuilt panels, `site/index.html` is the current truth.
 
 **Creative North Star: "The Lit Stage"**
 

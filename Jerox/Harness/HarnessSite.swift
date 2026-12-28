@@ -23,7 +23,9 @@ enum HarnessSite {
 
         notch.collapse(); await NotchHarness.pause(1.2); still("closed", height: 60)
         LyricsService.shared.harnessFill(lyrics)
-        notch.open(tab: .home); await NotchHarness.pause(1.2); still("lyrics")
+        notch.open(tab: .home); await NotchHarness.pause(1.2)
+        for (i, line) in lyrics.enumerated() { s.playbackPosition = line.time + 1; await NotchHarness.pause(0.9); still("lyrics-\(i)") }
+        s.playbackPosition = 61; await NotchHarness.pause(0.9); still("lyrics")
         LyricsService.shared.harnessFill([]); notch.collapse(); await NotchHarness.pause(1)
 
         func banner(_ app: String, _ title: String, _ body: String, _ actions: [String]) {
@@ -35,7 +37,7 @@ enum HarnessSite {
         banner("Mail", "Print shop", "Your posters are ready", [])
         await NotchHarness.pause(0.9); still("message"); notch.endPeek(); await NotchHarness.pause(0.5); notch.endPeek(); await NotchHarness.pause(0.6)
         for kind in WellnessKind.allCases { notch.remind(kind); await NotchHarness.pause(1.4); still("break-\(kind.rawValue)"); notch.endPeek(); await NotchHarness.pause(0.6) }
-        s.hud = NotchHUDInfo(value: 0.6); s.mode = .hudPeek; await NotchHarness.pause(0.8); still("volume", height: 80)
+        for level in [0.2, 0.4, 0.6, 0.8] { s.hud = NotchHUDInfo(value: level); s.mode = .hudPeek; await NotchHarness.pause(0.8); still("volume-\(Int(level * 10))", height: 80) }
         notch.collapse(); await NotchHarness.pause(0.6)
 
         for widget in NookWidget.allCases { UserDefaults.standard.set(![.media, .stats, .focus, .todos, .youtube, .calendar, .note, .plant, .awake].contains(widget), forKey: widget.key) }
@@ -90,6 +92,8 @@ enum HarnessSite {
 
         LyricsService.shared.harnessFill(lyrics)
         await snap(NotchFullscreenPlayerView(state: s, media: notch.media) {}, 1440, 900, "player", wait: 2.5)
+        for (i, line) in lyrics.enumerated().prefix(4) { s.playbackPosition = line.time + 1; await snap(NotchFullscreenPlayerView(state: s, media: notch.media) {}, 1440, 900, "player-\(i)", wait: 1.6) }
+        s.playbackPosition = 61
         await snap(LockScreenPlayerView(state: s, media: notch.media), 1440, 760, "lockscreen", wait: 1.6)
         LyricsService.shared.harnessFill([])
         await snap(HelloView(), 1440, 900, "hello", wait: 3.6)
@@ -123,12 +127,12 @@ enum HarnessSite {
     private static let lyrics = [(44, "We folded every letter small"), (52, "and lit them on the pier"), (60, "Paper lanterns, paper lanterns"), (66, "carry what we couldn't say from here"), (74, "♪"), (82, "Watch them go")]
         .map { LyricLine(time: $0.0, text: $0.1) }
 
-    /// A cover drawn here: dusk, a low sun over water, three lanterns.
+    /// A cover drawn here: blue dusk over water, three paper lanterns.
     private static let cover = NSImage(size: NSSize(width: 900, height: 900), flipped: false) { r in
-        NSGradient(colors: [NSColor(red: 0.98, green: 0.56, blue: 0.35, alpha: 1), NSColor(red: 0.62, green: 0.25, blue: 0.47, alpha: 1), NSColor(red: 0.12, green: 0.10, blue: 0.30, alpha: 1)])!.draw(in: r, angle: 90)
-        NSGradient(colors: [NSColor(red: 0.10, green: 0.08, blue: 0.24, alpha: 1), NSColor(red: 0.45, green: 0.20, blue: 0.40, alpha: 1)])!.draw(in: NSRect(x: 0, y: 0, width: 900, height: 230), angle: 90)
+        NSGradient(colors: [NSColor(red: 0.42, green: 0.66, blue: 1, alpha: 1), NSColor(red: 0.09, green: 0.33, blue: 0.95, alpha: 1), NSColor(red: 0.02, green: 0.05, blue: 0.22, alpha: 1)])!.draw(in: r, angle: 90)
+        NSGradient(colors: [NSColor(red: 0.01, green: 0.03, blue: 0.14, alpha: 1), NSColor(red: 0.07, green: 0.24, blue: 0.70, alpha: 1)])!.draw(in: NSRect(x: 0, y: 0, width: 900, height: 230), angle: 90)
         for (x, y, k) in [(300.0, 520.0, 1.0), (610, 660, 0.62), (690, 390, 0.42)] {
-            let glow = NSColor(red: 1, green: 0.75, blue: 0.4, alpha: 1), middle = NSPoint(x: x, y: y)
+            let glow = NSColor(red: 0.78, green: 0.88, blue: 1, alpha: 1), middle = NSPoint(x: x, y: y)
             NSGradient(colors: [glow.withAlphaComponent(0.5), glow.withAlphaComponent(0.14), glow.withAlphaComponent(0)])!.draw(fromCenter: middle, radius: 0, toCenter: middle, radius: 270 * k, options: [])
             for i in 0..<5 {
                 glow.withAlphaComponent(0.34 - Double(i) * 0.06).setFill()
@@ -139,7 +143,7 @@ enum HarnessSite {
             body.move(to: NSPoint(x: x - 62 * k, y: y - 80 * k)); body.line(to: NSPoint(x: x + 62 * k, y: y - 80 * k))
             body.curve(to: NSPoint(x: x, y: y + 130 * k), controlPoint1: NSPoint(x: x + 120 * k, y: y + 50 * k), controlPoint2: NSPoint(x: x + 90 * k, y: y + 130 * k))
             body.curve(to: NSPoint(x: x - 62 * k, y: y - 80 * k), controlPoint1: NSPoint(x: x - 90 * k, y: y + 130 * k), controlPoint2: NSPoint(x: x - 120 * k, y: y + 50 * k))
-            NSGradient(colors: [NSColor(red: 1, green: 0.95, blue: 0.7, alpha: 1), NSColor(red: 0.96, green: 0.45, blue: 0.25, alpha: 1)])!.draw(in: body, angle: 90)
+            NSGradient(colors: [NSColor(red: 1, green: 1, blue: 1, alpha: 1), NSColor(red: 0.52, green: 0.72, blue: 1, alpha: 1)])!.draw(in: body, angle: 90)
         }
         return true
     }

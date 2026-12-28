@@ -10,7 +10,7 @@ The app works the same as 0.3.0. This release brings the new README and website,
 
 ### Changed
 - New README with pictures of every part of the app.
-- New website: the real notch hangs at the top of the page and opens into the real screens as you scroll. It replaces the screen recording.
+- New website in blue, black and gray: a tilted Mac swings flat as you scroll and its notch opens into the real screens. It replaces the screen recording.
 
 ### Added
 - `scripts/harness.sh site <folder>` takes all pictures for the README and website from the real app with invented content.
