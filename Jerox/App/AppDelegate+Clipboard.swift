@@ -49,19 +49,36 @@ extension AppDelegate {
         let timer = Timer(timeInterval: 0.4, repeats: true) { [weak self] _ in
             self?.pollPasteboard()
         }
+        timer.tolerance = 0.1
         RunLoop.main.add(timer, forMode: .common)
         pollTimer = timer
     }
 
+    /// Opening the folder blocks while macOS asks for permission to it, so never do that on the main thread.
     func watchScreenshotDirectoryIfNeeded() {
-        let dir = screenshotDirectory()
-        if dir.path == watchedShotDir { return }
+        let path = screenshotDirectory().path
+        if path == watchedShotDir || openingShotDir { return }
+        openingShotDir = true
         shotWatch?.cancel()
         shotWatch = nil
-        let fd = open(dir.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        watchedShotDir = dir.path
-        knownShots = Set((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+        DispatchQueue.global(qos: .utility).async {
+            let fd = open(path, O_EVTONLY)
+            let names = fd >= 0 ? (try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [] : []
+            DispatchQueue.main.async { [weak self] in
+                guard let self else {
+                    if fd >= 0 { close(fd) }
+                    return
+                }
+                self.openingShotDir = false
+                guard fd >= 0 else { return }
+                self.watchScreenshots(path: path, fd: fd, existing: names)
+            }
+        }
+    }
+
+    private func watchScreenshots(path: String, fd: Int32, existing: [String]) {
+        watchedShotDir = path
+        knownShots = Set(existing)
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: fd,
             eventMask: .write,

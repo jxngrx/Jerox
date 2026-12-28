@@ -4,6 +4,7 @@
 #   Jerox-<version>.pkg     macOS Installer package (installs to /Applications)
 #   Jerox-<version>.zip     Sparkle update archive
 #   appcast.xml             Sparkle feed (needs SPARKLE_PRIVATE_ED_KEY)
+#   <feature>-<arch>.zip    downloadable features, listed in packs.json, signed in packs.json.sig
 #   Jerox-<version>.sha256  checksums
 #
 # Usage: scripts/release.sh [version]        version defaults to the latest v* git tag
@@ -119,6 +120,10 @@ fi
 step "Sparkle archive"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/$NAME.zip"
 
+step "Downloadable features"
+ARCHS="arm64 x86_64" scripts/packs.sh
+cp build/packs/*.zip build/packs/packs.json "$DIST/"
+
 if [[ -n "${SPARKLE_PRIVATE_ED_KEY:-}" ]]; then
   SPARKLE_TOOLS=build/sparkle-2.10.0
   if [[ ! -x "$SPARKLE_TOOLS/bin/sign_update" ]]; then
@@ -127,6 +132,8 @@ if [[ -n "${SPARKLE_PRIVATE_ED_KEY:-}" ]]; then
     tar -xJf build/Sparkle-2.10.0.tar.xz -C "$SPARKLE_TOOLS"
   fi
   SIG_LINE="$(printf '%s\n' "$SPARKLE_PRIVATE_ED_KEY" | "$SPARKLE_TOOLS/bin/sign_update" --ed-key-file - "$DIST/$NAME.zip" | tr -d '\n')"
+  # Jerox refuses features whose list is not signed with this key.
+  printf '%s\n' "$SPARKLE_PRIVATE_ED_KEY" | "$SPARKLE_TOOLS/bin/sign_update" --ed-key-file - -p "$DIST/packs.json" > "$DIST/packs.json.sig"
   DATE="$(date -u +"%a, %d %b %Y %H:%M:%S +0000")"
   cat > "$DIST/appcast.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
@@ -145,7 +152,7 @@ if [[ -n "${SPARKLE_PRIVATE_ED_KEY:-}" ]]; then
 </rss>
 EOF
 else
-  echo "warning: SPARKLE_PRIVATE_ED_KEY unset; wrote $NAME.zip but skipped appcast.xml" >&2
+  echo "warning: SPARKLE_PRIVATE_ED_KEY unset; wrote $NAME.zip but skipped appcast.xml and packs.json.sig, so features will not download" >&2
 fi
 
 HASHES=("$NAME.dmg" "$NAME.pkg" "$NAME.zip")

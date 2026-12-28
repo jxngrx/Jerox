@@ -1,7 +1,6 @@
 import AVFoundation
 import CryptoKit
 import Foundation
-import whisper
 
 /// A downloadable on-device speech model. Same contract as Handy's catalog:
 /// a pinned Hugging Face revision plus size and sha256, so the bytes on disk
@@ -92,8 +91,9 @@ enum SpeechCatalog {
 
     static var directory: URL { ClipboardHistory.supportURL.appendingPathComponent("Models", isDirectory: true) }
 
-    /// The downloaded model dictation uses. nil means Apple Speech.
+    /// The downloaded model dictation uses. nil means Apple Speech, also while its engine is still missing.
     static var active: SpeechModel? {
+        guard PackStore.shared.isInstalled("whisper") else { return nil }
         let id = UserDefaults.standard.string(forKey: "speechEngine") ?? apple
         return models.first { $0.id == id && $0.isDownloaded }
     }
@@ -188,6 +188,8 @@ final class ModelStore {
         downloads[model.id] = download
         phases[model.id] = .downloading(0)
         download.start()
+        let engine = model.rephrase ? "llama" : "whisper"
+        if !PackStore.shared.isInstalled(engine) { PackStore.shared.install(engine) }
     }
 
     func cancel(_ model: SpeechModel) {
@@ -251,38 +253,15 @@ func fileSHA256(_ url: URL) -> String? {
     return hasher.finalize().map { String(format: "%02x", $0) }.joined()
 }
 
-struct WhisperSegment: Equatable {
-    let start: TimeInterval
-    let end: TimeInterval
-    let text: String
-}
-
-func formatTimestampSRT(_ seconds: TimeInterval, separator: String = ",") -> String {
-    let ms = max(0, Int((seconds * 1000).rounded()))
-    let h = ms / 3_600_000
-    let m = (ms % 3_600_000) / 60_000
-    let s = (ms % 60_000) / 1000
-    let rem = ms % 1000
-    return String(format: "%02d:%02d:%02d%@%03d", h, m, s, separator, rem)
-}
-
-func formatSRT(_ segments: [WhisperSegment]) -> String {
-    segments.enumerated().map { idx, seg in
-        "\(idx + 1)\n\(formatTimestampSRT(seg.start, separator: ",")) --> \(formatTimestampSRT(seg.end, separator: ","))\n\(seg.text)"
-    }.joined(separator: "\n\n")
-}
-
-func formatVTT(_ segments: [WhisperSegment]) -> String {
-    let body = segments.map { seg in
-        "\(formatTimestampSRT(seg.start, separator: ".")) --> \(formatTimestampSRT(seg.end, separator: "."))\n\(seg.text)"
-    }.joined(separator: "\n\n")
-    return body.isEmpty ? "WEBVTT\n" : "WEBVTT\n\n\(body)"
-}
-
 /// whisper.cpp on a private serial queue. Keeps the last model loaded so the next dictation starts fast.
 final class WhisperEngine {
     static let shared = WhisperEngine()
     private let queue = DispatchQueue(label: "com.jxngrx.jerox.whisper", qos: .userInitiated)
+    private var functions: WhisperFunctions?
+    private var engine: WhisperFunctions? {
+        if functions == nil { functions = WhisperFunctions() }
+        return functions
+    }
     private var context: OpaquePointer?
     private var loadedPath: String?
 
@@ -308,7 +287,7 @@ final class WhisperEngine {
     /// Free the model before the process exits: ggml's Metal backend asserts at exit while a context is alive.
     func shutdown() {
         queue.sync {
-            if let context { whisper_free(context) }
+            if let context { functions?.free(context) }
             context = nil
             loadedPath = nil
         }
@@ -317,7 +296,7 @@ final class WhisperEngine {
     func unload(_ file: URL) {
         queue.async {
             guard self.loadedPath == file.path else { return }
-            whisper_free(self.context)
+            if let context = self.context { self.functions?.free(context) }
             self.context = nil
             self.loadedPath = nil
         }
@@ -326,49 +305,45 @@ final class WhisperEngine {
     private func runSegments(_ samples: [Float], path: String, language: String, withTimestamps: Bool) -> [WhisperSegment]? {
         // Under ~0.3 s whisper tends to invent words; treat it as silence.
         guard samples.count > 4_800 else { return [] }
+        guard let engine else { return nil }
         if loadedPath != path {
-            if let context { whisper_free(context) }
-            context = whisper_init_from_file_with_params(path, whisper_context_default_params())
+            if let context { engine.free(context) }
+            context = engine.load(path)
             loadedPath = context == nil ? nil : path
         }
         guard let context else { return nil }
-        var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
-        params.print_progress = false
-        params.print_realtime = false
-        params.print_timestamps = false
-        params.print_special = false
-        params.no_timestamps = !withTimestamps
-        params.suppress_blank = true
-        params.n_threads = Int32(max(1, min(8, ProcessInfo.processInfo.activeProcessorCount - 2)))
-        let status = language.withCString { lang -> Int32 in
-            params.language = lang
-            return samples.withUnsafeBufferPointer { whisper_full(context, params, $0.baseAddress, Int32($0.count)) }
-        }
-        guard status == 0 else { return nil }
-        let count = whisper_full_n_segments(context)
+        let threads = Int32(max(1, min(8, ProcessInfo.processInfo.activeProcessorCount - 2)))
+        let count = engine.run(context, samples, Int32(samples.count), language, withTimestamps ? 1 : 0, threads)
+        guard count >= 0 else { return nil }
         return (0..<count).compactMap { idx in
-            guard let ptr = whisper_full_get_segment_text(context, idx) else { return nil }
+            var start: Int64 = 0, end: Int64 = 0
+            guard let ptr = engine.segment(context, idx, &start, &end) else { return nil }
             let raw = String(cString: ptr).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !raw.isEmpty else { return nil }
             if withTimestamps, let first = raw.first, let last = raw.last, (first == "[" && last == "]") || (first == "(" && last == ")") {
                 return nil
             }
-            let t0 = Double(whisper_full_get_segment_t0(context, idx)) / 100.0
-            let t1 = Double(whisper_full_get_segment_t1(context, idx)) / 100.0
-            return WhisperSegment(start: t0, end: max(t0 + 0.1, t1), text: raw)
+            let t0 = Double(start) / 100
+            return WhisperSegment(start: t0, end: max(t0 + 0.1, Double(end) / 100), text: raw)
         }
     }
 }
 
-/// Joins segments and drops whisper's non-speech markers such as "[BLANK_AUDIO]" or "(music)".
-func whisperText(_ segments: [String]) -> String {
-    segments
-        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .filter { segment in
-            guard let first = segment.first, let last = segment.last else { return false }
-            return !((first == "[" && last == "]") || (first == "(" && last == ")"))
-        }
-        .joined(separator: " ")
+/// The functions of the downloaded speech engine (Packs/whisper/JeroxWhisper.c).
+private struct WhisperFunctions {
+    let load: @convention(c) (UnsafePointer<CChar>) -> OpaquePointer?
+    let free: @convention(c) (OpaquePointer) -> Void
+    let run: @convention(c) (OpaquePointer, UnsafePointer<Float>, Int32, UnsafePointer<CChar>, Int32, Int32) -> Int32
+    let segment: @convention(c) (OpaquePointer, Int32, UnsafeMutablePointer<Int64>, UnsafeMutablePointer<Int64>) -> UnsafePointer<CChar>?
+
+    init?() {
+        guard let load = PackStore.function("jerox_whisper_load", in: "whisper", as: (@convention(c) (UnsafePointer<CChar>) -> OpaquePointer?).self),
+              let free = PackStore.function("jerox_whisper_free", in: "whisper", as: (@convention(c) (OpaquePointer) -> Void).self),
+              let run = PackStore.function("jerox_whisper_run", in: "whisper", as: (@convention(c) (OpaquePointer, UnsafePointer<Float>, Int32, UnsafePointer<CChar>, Int32, Int32) -> Int32).self),
+              let segment = PackStore.function("jerox_whisper_segment", in: "whisper", as: (@convention(c) (OpaquePointer, Int32, UnsafeMutablePointer<Int64>, UnsafeMutablePointer<Int64>) -> UnsafePointer<CChar>?).self)
+        else { return nil }
+        (self.load, self.free, self.run, self.segment) = (load, free, run, segment)
+    }
 }
 
 /// Converts mic buffers to the 16 kHz mono float audio whisper expects. Call from one thread.

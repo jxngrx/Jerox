@@ -131,6 +131,8 @@ components:
 
 ## Overview
 
+**Website since 0.3.1:** blue (#0a6cff), black (#08090c), grays (#14161b panels, #a3a9b5 text) and one pale ground (#e4e8ee). The artwork is flowing pleated fabric in blue, graphite and pale gray, drawn by the shader in `site/index.html`; the stills are in `site/media/art/`. Pictures of the app are always real. Where the text below describes the film, the waitlist or rebuilt panels, `site/index.html` is the current truth.
+
 **Creative North Star: "The Lit Stage"**
 
 A true-black room with one framed stage in it. Everything the visitor needs to believe is on that stage: the Mac app's own panels, rebuilt in the page and running, and a film that plays as they scroll. The page itself stays quiet so the product can perform. Surfaces are graphite on black, separated by hairlines rather than shadows; the only colour with a voice is one blue, and it is almost always a dot.

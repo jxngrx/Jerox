@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// Image 1-inspired AI CLI & app sessions hub with circular status rings, live transcript,
-/// Progress/Usage toggle, and direct reply composer.
+/// AI sessions on this Mac: the conversation, what it used, and a reply field.
 struct NotchAISessionsView: View {
     @Bindable var state: NotchState
     var monitor: AISessionMonitor
     var onFocusTextField: () -> Void
 
+    #if JEROX_HARNESS
+    @State private var showUsage = NotchHarness.page == "Usage"
+    #else
     @State private var showUsage = false
+    #endif
     @State private var replyText = ""
     @FocusState private var composerFocused: Bool
 
@@ -25,10 +28,10 @@ struct NotchAISessionsView: View {
                 // Header
                 HStack(spacing: 8) {
                     Text(session.title)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.title, weight: .semibold))
                         .lineLimit(1)
-                    Text("· \(session.projectName)")
-                        .font(.system(size: 11.5))
+                    Text(session.projectName)
+                        .font(.system(size: NotchStyle.body))
                         .foregroundStyle(.white.opacity(0.46))
                         .lineLimit(1)
 
@@ -38,11 +41,11 @@ struct NotchAISessionsView: View {
                         monitor.openInFinder(session)
                     } label: {
                         HStack(spacing: 3) {
-                            Text("Open")
+                            Text("Open folder")
                             Image(systemName: "arrow.up.right")
-                                .font(.system(size: 8.5, weight: .bold))
+                                .font(.system(size: NotchStyle.caption, weight: .bold))
                         }
-                        .font(.system(size: 9.5, weight: .semibold))
+                        .font(.system(size: NotchStyle.caption, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.75))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -77,22 +80,10 @@ struct NotchAISessionsView: View {
             }
         } else {
             VStack(spacing: 8) {
-                Image(systemName: "bubble.left.and.text.bubble.right")
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.35))
-                Text("No AI CLI sessions detected yet")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.72))
-                Text("Start Claude Code, Codex, or Antigravity to chat & monitor live here.")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.white.opacity(0.42))
-                    .multilineTextAlignment(.center)
-                Button("Rescan") { monitor.refresh() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.10), in: Capsule())
+                NotchMessage(symbol: "bubble.left.and.text.bubble.right", title: "No AI sessions found",
+                             detail: "Start Claude Code, Codex or Antigravity and it appears here.")
+                Button("Look again") { monitor.refresh() }
+                    .buttonStyle(NotchQuietButtonStyle())
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -100,10 +91,10 @@ struct NotchAISessionsView: View {
 
     private func segmentButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button {
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) { action() }
+            withAnimation(MotionTokens.switchModule) { action() }
         } label: {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: NotchStyle.caption, weight: .semibold))
                 .foregroundStyle(active ? .white : .white.opacity(0.48))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 3.5)
@@ -119,7 +110,7 @@ struct NotchAISessionsView: View {
                     let selected = item.id == activeSession?.id
                     let replying = state.aiReplyingSessionID == item.id
                     Button {
-                        withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
+                        withAnimation(MotionTokens.switchModule) {
                             state.selectedAISessionID = item.id
                         }
                         NotchSharePicker.performHaptic()
@@ -135,7 +126,7 @@ struct NotchAISessionsView: View {
                                 .fill(item.provider.accent.opacity(selected ? 0.24 : 0.10))
                                 .frame(width: 24, height: 24)
                             Image(systemName: item.provider.symbol)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: NotchStyle.body, weight: .semibold))
                                 .foregroundStyle(selected ? item.provider.accent : .white.opacity(0.65))
                             if item.isActive || replying {
                                 Circle()
@@ -163,7 +154,7 @@ struct NotchAISessionsView: View {
                             HStack {
                                 Spacer(minLength: 24)
                                 Text(msg.text)
-                                    .font(.system(size: 11))
+                                    .font(.system(size: NotchStyle.body))
                                     .foregroundStyle(.white.opacity(0.92))
                                     .textSelection(.enabled)
                                     .padding(.horizontal, 10)
@@ -176,12 +167,12 @@ struct NotchAISessionsView: View {
                                 if msg.stepCount > 0, let summary = msg.stepSummary {
                                     HStack(spacing: 5) {
                                         Image(systemName: "checkmark.circle.fill")
-                                            .font(.system(size: 9.5))
+                                            .font(.system(size: NotchStyle.caption))
                                             .foregroundStyle(Color.green)
                                         Text("\(msg.stepCount) step\(msg.stepCount == 1 ? "" : "s")")
-                                            .font(.system(size: 9.5, weight: .semibold))
-                                        Text("· \(summary)")
-                                            .font(.system(size: 9.5))
+                                            .font(.system(size: NotchStyle.caption, weight: .semibold))
+                                        Text(summary)
+                                            .font(.system(size: NotchStyle.caption))
                                             .foregroundStyle(.white.opacity(0.55))
                                             .lineLimit(1)
                                     }
@@ -190,7 +181,7 @@ struct NotchAISessionsView: View {
                                     .background(Color.white.opacity(0.06), in: Capsule())
                                 }
                                 Text(msg.text)
-                                    .font(.system(size: 11))
+                                    .font(.system(size: NotchStyle.body))
                                     .foregroundStyle(.white.opacity(0.86))
                                     .textSelection(.enabled)
                             }
@@ -203,7 +194,7 @@ struct NotchAISessionsView: View {
                             ProgressView()
                                 .controlSize(.mini)
                             Text("Thinking…")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: NotchStyle.body, weight: .medium))
                                 .foregroundStyle(session.provider.accent)
                         }
                         .padding(.horizontal, 9)
@@ -226,54 +217,71 @@ struct NotchAISessionsView: View {
     }
 
     private func usageCard(for session: AISession) -> some View {
-        HStack(spacing: 10) {
-            usageTile("STEPS", value: "\(session.totalSteps)", accent: session.provider.accent)
-            usageTile("INPUT", value: formatTokens(session.inputTokens), accent: .cyan)
-            usageTile("OUTPUT", value: formatTokens(session.outputTokens), accent: .green)
-            usageTile("STATUS", value: session.statusLine, accent: session.isActive ? .green : .white.opacity(0.65))
+        // What the sessions found on this Mac used so far.
+        let grouped = AISessionProvider.allCases.map { provider in
+            let sessions = state.aiSessions.filter { $0.provider == provider }
+            let inTok = sessions.reduce(0) { $0 + $1.inputTokens }
+            let outTok = sessions.reduce(0) { $0 + $1.outputTokens }
+            let steps = sessions.reduce(0) { $0 + $1.totalSteps }
+            let active = sessions.contains(where: \.isActive)
+            return (provider: provider, count: sessions.count, inTok: inTok, outTok: outTok, steps: steps, active: active)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        return HStack(spacing: 8) {
+            ForEach(grouped, id: \.provider) { row in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        if let icon = row.provider.appIcon {
+                            Image(nsImage: icon).resizable().frame(width: 15, height: 15).clipShape(RoundedRectangle(cornerRadius: 4))
+                        } else {
+                            Image(systemName: row.provider.symbol).font(.system(size: NotchStyle.body)).foregroundStyle(row.provider.accent)
+                        }
+                        Text(row.provider.rawValue)
+                            .font(.system(size: NotchStyle.body, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Text(row.active ? "Active" : row.count > 0 ? "Idle" : "")
+                            .font(.system(size: NotchStyle.caption, weight: .semibold))
+                            .foregroundStyle(row.active ? .green : .white.opacity(0.45))
+                    }
+                    if row.count > 0 {
+                        usageRow("Tokens", formatTokens(row.inTok + row.outTok))
+                        usageRow("Steps", "\(row.steps)")
+                        usageRow("Sessions", "\(row.count)")
+                    } else {
+                        Text("No sessions found")
+                            .font(.system(size: NotchStyle.body))
+                            .foregroundStyle(NotchStyle.secondary)
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
+            }
+        }
     }
 
-    private func usageTile(_ label: String, value: String, accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(label)
-                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.45))
-            Text(value)
-                .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(accent)
-                .lineLimit(1)
+    /// Plain counts from the local session files. There is no known limit, so there is no bar.
+    private func usageRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).foregroundStyle(NotchStyle.secondary)
+            Spacer(minLength: 4)
+            Text(value).fontWeight(.semibold).foregroundStyle(NotchStyle.primary).monospacedDigit()
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6))
+        .font(.system(size: NotchStyle.body))
     }
 
     private func composerBar(for session: AISession) -> some View {
         HStack(spacing: 8) {
-            Button {
-                monitor.openInFinder(session)
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .frame(width: 26, height: 26)
-                    .background(Color.white.opacity(0.08), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .help("Open session folder")
-
             HStack(spacing: 6) {
                 TextField(
                     session.provider.canReplyDirectly
-                        ? "Reply to \(session.provider.rawValue)..."
+                        ? "Reply to \(session.provider.rawValue)"
                         : "Open in \(session.provider.rawValue) to reply",
                     text: $replyText
                 )
                 .textFieldStyle(.plain)
-                .font(.system(size: 11.5))
+                .font(.system(size: NotchStyle.body))
                 .foregroundStyle(.white)
                 .focused($composerFocused)
                 .disabled(!session.provider.canReplyDirectly || state.aiReplyingSessionID == session.id)
@@ -294,13 +302,13 @@ struct NotchAISessionsView: View {
                 submitReply(for: session)
             } label: {
                 Image(systemName: "paperplane.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: NotchStyle.body, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 26, height: 26)
                     .background(
                         replyText.trimmingCharacters(in: .whitespaces).isEmpty || !session.provider.canReplyDirectly
                             ? Color.white.opacity(0.14)
-                            : Color(red: 0.14, green: 0.50, blue: 0.96),
+                            : NotchStyle.button,
                         in: Circle()
                     )
             }

@@ -18,6 +18,9 @@ enum APIKey {
     }
 
     static func read(_ account: String) -> String {
+        #if JEROX_HARNESS
+        return ""   // test mode never looks at the real Keychain
+        #else
         var lookup = query(account)
         lookup[kSecReturnData as String] = true
         lookup[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -26,9 +29,11 @@ enum APIKey {
               let data = item as? Data,
               let key = String(data: data, encoding: .utf8) else { return "" }
         return key
+        #endif
     }
 
     static func write(_ account: String, _ value: String) {
+        #if !JEROX_HARNESS
         let query = query(account)
         SecItemDelete(query as CFDictionary)
         let value = cleanAPIKey(value)
@@ -40,5 +45,6 @@ enum APIKey {
         if status != errSecSuccess {
             log.error("keychain write failed (\(status))")
         }
+        #endif
     }
 }

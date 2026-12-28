@@ -14,7 +14,12 @@ final class JeroxUpdater: NSObject, SPUUpdaterDelegate {
 
     private override init() {
         super.init()
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
+        #if JEROX_HARNESS
+        let start = false
+        #else
+        let start = true
+        #endif
+        controller = SPUStandardUpdaterController(startingUpdater: start, updaterDelegate: self, userDriverDelegate: nil)
     }
 
     @objc func checkForUpdates(_ sender: Any?) {

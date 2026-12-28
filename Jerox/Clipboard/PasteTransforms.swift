@@ -38,17 +38,6 @@ struct PasteOptions: Equatable {
     }
 }
 
-enum Retention {
-    static func limit() -> Int {
-        (UserDefaults.standard.object(forKey: "historyLimit") as? Int) ?? ClipboardHistory.defaultLimit
-    }
-
-    static func maxAge() -> TimeInterval {
-        let days = (UserDefaults.standard.object(forKey: "historyDays") as? Int) ?? 14
-        return TimeInterval(max(1, days)) * 24 * 60 * 60
-    }
-}
-
 func transformPaste(_ text: String, _ options: PasteOptions) -> String {
     var result = text
     if options.trim { result = result.trimmingCharacters(in: .whitespacesAndNewlines) }

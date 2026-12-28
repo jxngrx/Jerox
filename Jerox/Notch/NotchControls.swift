@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import AudioToolbox
 import CoreAudio
 import CoreGraphics
 import Foundation
@@ -47,6 +48,19 @@ enum SystemAudioControl {
 
         // Unmute automatically when user drags slider above 0
         if vol > 0.01 && isMuted() { setMuted(false) }
+
+        var virtualMain = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var virtualSettable: DarwinBoolean = false
+        if AudioObjectHasProperty(deviceID, &virtualMain),
+           AudioObjectIsPropertySettable(deviceID, &virtualMain, &virtualSettable) == noErr,
+           virtualSettable.boolValue {
+            AudioObjectSetPropertyData(deviceID, &virtualMain, 0, nil, size, &vol)
+            return
+        }
 
         var master = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyVolumeScalar,

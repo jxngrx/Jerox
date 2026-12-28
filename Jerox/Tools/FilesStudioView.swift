@@ -26,8 +26,8 @@ struct FilesStudioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ToolHeader(
-                    title: "Files & System Studio",
-                    subtitle: "ZIP archives, bulk renamer, duplicate finder, checksums, tree, disk, keep awake & ports.",
+                    title: "Files",
+                    subtitle: "Archive, rename, find duplicates and check what uses space.",
                     symbol: ToolCategory.files.symbol,
                     color: ToolCategory.files.color
                 )
@@ -69,7 +69,7 @@ struct FilesStudioView: View {
         switch selectedTool {
         case .fileArchive:
             VStack(alignment: .leading, spacing: 12) {
-                StudioDropZone(title: "Drop files or a .zip archive", subtitle: "Creates clean macOS archives via ditto or extracts ZIP files.", symbol: "archivebox.fill", accent: ToolCategory.files.color) { urls in
+                StudioDropZone(title: "Drop files or a .zip archive", subtitle: "Make a ZIP, or open one.", symbol: "archivebox.fill", accent: ToolCategory.files.color) { urls in
                     files = urls
                 }
                 HStack {
@@ -94,7 +94,7 @@ struct FilesStudioView: View {
         case .fileBulkRename:
             let previews = previewRename(names: files.map(\.lastPathComponent), rule: renameRule)
             VStack(alignment: .leading, spacing: 12) {
-                StudioDropZone(title: "Drop files to batch rename", subtitle: "Live preview before anything on disk changes.", symbol: "pencil.and.list.clipboard", accent: ToolCategory.files.color) { urls in
+                StudioDropZone(title: "Drop files to rename", subtitle: "You see the new names before anything changes.", symbol: "pencil.and.list.clipboard", accent: ToolCategory.files.color) { urls in
                     files = urls
                 }
                 HStack(spacing: 8) {
@@ -162,7 +162,7 @@ struct FilesStudioView: View {
 
         case .fileChecksum:
             VStack(alignment: .leading, spacing: 12) {
-                StudioDropZone(title: checksumURL?.lastPathComponent ?? "Drop any file to verify checksums", subtitle: "Computes MD5, SHA-1, SHA-256 & SHA-512 locally.", symbol: "checkmark.shield.fill", accent: ToolCategory.files.color) { urls in
+                StudioDropZone(title: checksumURL?.lastPathComponent ?? "Drop a file to check it", subtitle: "MD5, SHA-1, SHA-256 and SHA-512", symbol: "checkmark.shield.fill", accent: ToolCategory.files.color) { urls in
                     guard let first = urls.first else { return }
                     checksumURL = first
                     busy = true
@@ -258,14 +258,14 @@ struct FilesStudioView: View {
 
         case .dropShelf:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Open the always-on-top Floating Drop Shelf to collect files or snippets while moving between apps and Spaces.").foregroundStyle(.secondary)
+                Text("The shelf stays on top while you switch apps, so you can collect files on it.").foregroundStyle(.secondary)
                 Button("Toggle Floating Drop Shelf") { AppDelegate.shared?.toggleShelf() }
                     .buttonStyle(PrimaryGlassButtonStyle(color: ToolCategory.files.color))
             }.glassCard()
 
         case .clipboardStack:
             VStack(alignment: .leading, spacing: 10) {
-                Text("Recent Clipboard Items (click to copy)").font(.headline)
+                Text("Recent clips (click to copy)").font(.headline)
                 ForEach(Array(model.history.items.prefix(25).enumerated()), id: \.element.id) { idx, clip in
                     HStack {
                         Text("\(idx + 1).").font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 24)
@@ -280,7 +280,7 @@ struct FilesStudioView: View {
         case .devPorts:
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("\(ports.count) listening TCP port(s)").font(.headline)
+                    Text("\(ports.count) open \(ports.count == 1 ? "port" : "ports")").font(.headline)
                     Spacer()
                     Button("Refresh") { ports = listListeningPorts() }.buttonStyle(.bordered).controlSize(.small)
                 }

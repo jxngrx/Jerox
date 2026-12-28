@@ -7,16 +7,22 @@ LOGIC := Jerox/Clipboard/Clip.swift Jerox/Clipboard/ClipboardHistory.swift \
          Jerox/Clipboard/PasteTransforms.swift Jerox/Clipboard/ClipClassifier.swift \
          Jerox/Rephrase/RephrasePrompts.swift Jerox/Rephrase/AIProviders.swift \
          Jerox/Rephrase/HuggingFace.swift Jerox/Rephrase/APIKey.swift \
-         Jerox/Dictation/DictationText.swift Jerox/ScreenText/ScreenTextLayout.swift
+         Jerox/Rephrase/JeroxProxy.swift \
+         Jerox/Dictation/DictationText.swift Jerox/ScreenText/ScreenTextLayout.swift \
+         Jerox/Notch/NotchLayout.swift Jerox/Notch/PeekQueue.swift Jerox/Notch/Wellness.swift Jerox/Notch/MacBanner.swift \
+         Jerox/FaceID/FaceMatch.swift \
+         Jerox/Notch/NotchCalculator.swift Jerox/Notch/ShellRunner.swift Packs/finance/MarketData.swift
 
-.PHONY: build run test ci dmg clean
+.PHONY: build packs run test ci dmg clean
 
 build:
 	$(XCODE) build
 
-run: build
+run: build packs
 	-pkill -x Jerox
-	open $(APP)
+	@# open fails with -600 while the old copy is still quitting
+	@for i in $$(seq 50); do pgrep -x Jerox >/dev/null || break; sleep 0.1; done
+	open $(APP) || { sleep 1; open $(APP); }
 
 test:
 	@mkdir -p build
@@ -32,3 +38,7 @@ dmg:
 
 clean:
 	rm -rf build dist
+
+# Downloadable features. Debug builds install them from build/packs.
+packs:
+	scripts/packs.sh

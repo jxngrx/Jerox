@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 
@@ -25,10 +26,23 @@ enum AISessionProvider: String, CaseIterable, Identifiable, Sendable {
     }
 
     var canReplyDirectly: Bool {
+        true
+    }
+
+    var appIcon: NSImage? {
+        let candidates: [String]
         switch self {
-        case .claude, .codex: true
-        case .antigravity: false
+        case .claude:
+            candidates = ["/Applications/Claude.app", "\(NSHomeDirectory())/Applications/Claude.app"]
+        case .codex:
+            candidates = ["/Applications/Codex.app", "/Applications/ChatGPT.app", "\(NSHomeDirectory())/Applications/Codex.app"]
+        case .antigravity:
+            candidates = ["/Applications/Antigravity.app", "\(NSHomeDirectory())/Applications/Antigravity.app"]
         }
+        guard let path = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
+            return nil
+        }
+        return NSWorkspace.shared.icon(forFile: path)
     }
 }
 

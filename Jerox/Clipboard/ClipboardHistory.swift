@@ -1,6 +1,17 @@
 import CoreGraphics
 import Foundation
 
+enum Retention {
+    static func limit() -> Int {
+        (UserDefaults.standard.object(forKey: "historyLimit") as? Int) ?? ClipboardHistory.defaultLimit
+    }
+
+    static func maxAge() -> TimeInterval {
+        let days = (UserDefaults.standard.object(forKey: "historyDays") as? Int) ?? 14
+        return TimeInterval(max(1, days)) * 24 * 60 * 60
+    }
+}
+
 struct ClipboardHistory {
     private(set) var items: [Clip]
     private(set) var query = ""
@@ -20,11 +31,7 @@ struct ClipboardHistory {
         supportURL.appendingPathComponent("blobs", isDirectory: true)
     }
 
-    static var supportURL: URL {
-        FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Jerox", isDirectory: true)
-    }
+    static var supportURL: URL { jeroxSupportURL }
 
     init(
         items: [Clip] = [],
@@ -518,6 +525,20 @@ struct HistoryCheckMain {
     static func main() {
         ClipboardHistory.selfCheck()
         HuggingFaceCheck.run()
+        JeroxProxyCheck.run()
+        NotchLayout.selfCheck()
+        PeekQueueCheck.selfCheck()
+        Wellness.selfCheck()
+        FaceMatch.selfCheck()
+        FaceLesson.selfCheck()
+        MacBanner.selfCheck()
+        calculatorSelfCheck()
+        MarketQuote.selfCheck()
+        ShellRunner.selfCheck()
+        // A circle 400 pt from the top left of a second screen above and left of the main one.
+        let second = CGRect(x: -94, y: 1107, width: 1920, height: 1080)
+        req(globalRect(fromTopLeft: CGRect(x: 380, y: 320, width: 240, height: 160), on: second)
+            == CGRect(x: 286, y: 1707, width: 240, height: 160), "circle on the second screen")
     }
 }
 #endif

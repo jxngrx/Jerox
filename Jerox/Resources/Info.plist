@@ -11,11 +11,13 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Jerox turns your speech into text on this Mac. The audio stays on this Mac.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Jerox uses your camera only while the Notch Quick Mirror is open so you can check your video before a call.</string>
+	<string>Jerox uses your camera while the Notch Quick Mirror is open, and for a few seconds when Face ID looks for your face. Pictures are never saved or sent.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Jerox shows upcoming events and meeting join links inside the Notch Calendar tab.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Jerox shows your reminders in the notch, adds the ones you type there and completes the ones you check. It never deletes a reminder.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Jerox displays and controls what is playing in Apple Music or Spotify inside the Notch.</string>
+	<string>Jerox displays and controls what is playing in Apple Music or Spotify inside the Notch, and asks Terminal which tab is in front when Face ID answers sudo.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/jxngrx/Jerox/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>

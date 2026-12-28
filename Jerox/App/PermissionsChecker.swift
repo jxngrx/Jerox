@@ -26,6 +26,7 @@ final class PermissionsChecker: NSObject, NSWindowDelegate {
     var screenGranted = false
     var cameraGranted = false
     var calendarGranted = false
+    var remindersGranted = false
 
     private var window: NSWindow?
     private var eventStore = EKEventStore()
@@ -38,6 +39,7 @@ final class PermissionsChecker: NSObject, NSWindowDelegate {
         cameraGranted = (AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
         let calStatus = EKEventStore.authorizationStatus(for: .event)
         calendarGranted = (calStatus == .fullAccess)
+        remindersGranted = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
     }
 
     var allRequiredGranted: Bool {
@@ -103,6 +105,7 @@ final class PermissionsChecker: NSObject, NSWindowDelegate {
         if !screenGranted { requestScreen() }
         if !cameraGranted { requestCamera() }
         if !calendarGranted { requestCalendar() }
+        if !remindersGranted { requestReminders() }
     }
 
     func requestAX() {
@@ -160,6 +163,8 @@ final class PermissionsChecker: NSObject, NSWindowDelegate {
         }
     }
 
+    func requestReminders() { AppDelegate.shared?.notch.reminders.requestAccess() }
+
     func openPrivacyPane(_ pane: String) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
             NSWorkspace.shared.open(url)
@@ -195,8 +200,9 @@ struct PermissionsWindowView: View {
                         permRow("Microphone", "Dictation & Whisper speech recording", "mic.fill", .purple, checker.micGranted) { checker.requestMic() }
                         permRow("Speech Recognition", "Live Apple Speech dictation", "waveform", .indigo, checker.speechGranted) { checker.requestSpeech() }
                         permRow("Screen Recording", "Read screen text (OCR) & screenshots", "rectangle.dashed.badge.record", .cyan, checker.screenGranted) { checker.requestScreen() }
-                        permRow("Camera", "Notch Quick Mirror & Pop-Out Mirror", "video.fill", .green, checker.cameraGranted) { checker.requestCamera() }
+                        permRow("Camera", "Mirror & Face ID", "video.fill", .green, checker.cameraGranted) { checker.requestCamera() }
                         permRow("Calendar", "Notch schedule & meeting join links", "calendar", .orange, checker.calendarGranted) { checker.requestCalendar() }
+                        permRow("Reminders", "Your Apple Reminders in the notch to-do list", "checklist", .pink, checker.remindersGranted) { checker.requestReminders() }
                     }
                 }
 
@@ -258,27 +264,28 @@ struct EmbeddedPermissionsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(checker.allRequiredGranted ? "All core permissions are granted." : "Some permissions still need access.")
+                Text(checker.allRequiredGranted ? "Jerox has the access it needs." : "Some features still need your permission.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(checker.allRequiredGranted ? .green : .orange)
                 Spacer()
                 if !checker.allRequiredGranted {
-                    Button("Request All Missing") { checker.requestAllMissing() }
+                    Button("Allow all…") { checker.requestAllMissing() }
                         .buttonStyle(PrimaryGlassButtonStyle(color: JeroxInk.emerald))
                 }
             }
             .glassCard(radius: 12)
 
             VStack(spacing: 8) {
-                row("Accessibility", "Paste-back, rephrase & media keys", "hand.raised.fill", JeroxInk.accent, checker.axGranted) { checker.requestAX() }
-                row("Microphone", "Dictation & Whisper speech recording", "mic.fill", JeroxInk.violet, checker.micGranted) { checker.requestMic() }
-                row("Speech Recognition", "Live Apple Speech dictation", "waveform", .indigo, checker.speechGranted) { checker.requestSpeech() }
-                row("Screen Recording", "Read screen text (OCR) & screenshots", "rectangle.dashed.badge.record", JeroxInk.cyan, checker.screenGranted) { checker.requestScreen() }
-                row("Camera", "Notch Mirror & Pop-Out Mirror", "video.fill", JeroxInk.emerald, checker.cameraGranted) { checker.requestCamera() }
-                row("Calendar", "Notch schedule & meeting join links", "calendar", JeroxInk.amber, checker.calendarGranted) { checker.requestCalendar() }
+                row("Accessibility", "Paste, rephrase, media keys, Mac notifications and Face ID", "hand.raised.fill", JeroxInk.accent, checker.axGranted) { checker.requestAX() }
+                row("Microphone", "Dictation", "mic.fill", JeroxInk.violet, checker.micGranted) { checker.requestMic() }
+                row("Speech recognition", "Live text while you dictate", "waveform", .indigo, checker.speechGranted) { checker.requestSpeech() }
+                row("Screen recording", "Read text on screen and take screenshots", "rectangle.dashed.badge.record", JeroxInk.cyan, checker.screenGranted) { checker.requestScreen() }
+                row("Camera", "Mirror and Face ID", "video.fill", JeroxInk.emerald, checker.cameraGranted) { checker.requestCamera() }
+                row("Calendar", "Events and meeting links in the notch", "calendar", JeroxInk.amber, checker.calendarGranted) { checker.requestCalendar() }
+                row("Reminders", "Your Apple Reminders in the to-do list", "checklist", JeroxInk.magenta, checker.remindersGranted) { checker.requestReminders() }
             }
 
-            Toggle("Don't auto-prompt permissions on launch", isOn: $suppressOnLaunch)
+            Toggle("Do not show this when Jerox starts", isOn: $suppressOnLaunch)
                 .font(.system(size: 12.5))
                 .padding(.top, 4)
         }

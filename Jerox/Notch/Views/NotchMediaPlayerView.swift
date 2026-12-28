@@ -12,6 +12,17 @@ struct NotchMediaPlayerView: View {
     @State private var outputDevices: [NotchAudioOutputDevice] = []
 
     var body: some View {
+        HStack(spacing: 18) {
+            player
+            if LyricsService.shared.isShowing {
+                NotchLyricsView(state: state, media: media)
+                    .frame(width: NotchLayout.lyricsWidth - 18)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var player: some View {
         VStack(spacing: 12) {
             // Top row: artwork + title/artist + live waveform
             HStack(spacing: 14) {
@@ -40,27 +51,27 @@ struct NotchMediaPlayerView: View {
                 .help("Open playing app")
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.nowPlaying.hasTrack ? state.nowPlaying.title : "Ready to Play")
+                    Text(state.nowPlaying.hasTrack ? state.nowPlaying.title : "Nothing playing")
                         .font(.system(size: 16, weight: .bold))
                         .tracking(-0.2)
                         .lineLimit(1)
 
                     if state.nowPlaying.hasTrack {
-                        Text(state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist)
-                            .font(.system(size: 12.5, weight: .medium))
+                        Text([state.nowPlaying.artist.isEmpty ? state.nowPlaying.source : state.nowPlaying.artist, LyricsService.shared.note].compactMap(\.self).joined(separator: " · "))
+                            .font(.system(size: NotchStyle.title, weight: .medium))
                             .foregroundStyle(state.artworkAccent)
                             .lineLimit(1)
                     } else if !state.mediaHint.isEmpty {
                         Button { media.poll() } label: {
                             Text(state.mediaHint)
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: NotchStyle.body, weight: .medium))
                                 .foregroundStyle(.orange)
                                 .lineLimit(1)
                         }
                         .buttonStyle(.plain)
                     } else {
                         Text("Apple Music · Spotify · Chrome · Arc · Safari")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: NotchStyle.body))
                             .foregroundStyle(.white.opacity(0.45))
                             .lineLimit(1)
                     }
@@ -68,11 +79,13 @@ struct NotchMediaPlayerView: View {
 
                 Spacer()
 
+                if state.nowPlaying.hasTrack { LyricsButton(tint: state.artworkAccent) }
+
                 Button {
                     NotchFullscreenPlayerController.shared.toggle(state: state, media: media)
                 } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: NotchStyle.body, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 .buttonStyle(.plain)
@@ -84,10 +97,10 @@ struct NotchMediaPlayerView: View {
 
             // Middle row: inline elapsed / scrub bar / remaining
             if state.nowPlaying.duration > 0 {
-                let progress = min(1, max(0, state.nowPlaying.position / state.nowPlaying.duration))
+                let progress = min(1, max(0, state.playbackPosition / state.nowPlaying.duration))
                 HStack(spacing: 12) {
-                    Text(formatClock(state.nowPlaying.position))
-                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text(formatClock(state.playbackPosition))
+                        .font(.system(size: NotchStyle.body, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(state.artworkAccent.opacity(0.9))
                         .frame(width: 34, alignment: .leading)
 
@@ -106,7 +119,7 @@ struct NotchMediaPlayerView: View {
                                     guard state.nowPlaying.canSeek else { return }
                                     isScrubbing = true
                                     let frac = min(1, max(0, gesture.location.x / width))
-                                    state.nowPlaying.position = frac * state.nowPlaying.duration
+                                    state.playbackPosition = frac * state.nowPlaying.duration
                                 }
                                 .onEnded { gesture in
                                     guard state.nowPlaying.canSeek else { return }
@@ -119,8 +132,8 @@ struct NotchMediaPlayerView: View {
                     .frame(height: isScrubbing ? 7 : 5)
                     .animation(.easeOut(duration: 0.12), value: isScrubbing)
 
-                    Text("-\(formatClock(max(0, state.nowPlaying.duration - state.nowPlaying.position)))")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text("-\(formatClock(max(0, state.nowPlaying.duration - state.playbackPosition)))")
+                        .font(.system(size: NotchStyle.body, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(state.artworkAccent.opacity(0.9))
                         .frame(width: 40, alignment: .trailing)
                 }
@@ -130,7 +143,7 @@ struct NotchMediaPlayerView: View {
             HStack(spacing: 32) {
                 Button { media.poll() } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: NotchStyle.title, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.55))
                 }
                 .buttonStyle(.plain)
@@ -180,7 +193,7 @@ struct NotchMediaPlayerView: View {
                 .popover(isPresented: $showOutputPicker, arrowEdge: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Audio Output")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .font(.system(size: NotchStyle.caption, weight: .bold, design: .monospaced))
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 8)
                             .padding(.top, 4)
@@ -200,11 +213,11 @@ struct NotchMediaPlayerView: View {
                                     Spacer()
                                     if dev.isDefault {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 10, weight: .bold))
+                                            .font(.system(size: NotchStyle.caption, weight: .bold))
                                             .foregroundStyle(.green)
                                     }
                                 }
-                                .font(.system(size: 11.5))
+                                .font(.system(size: NotchStyle.body))
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
                                 .frame(minWidth: 200, alignment: .leading)

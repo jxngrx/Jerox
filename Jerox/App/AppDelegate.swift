@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var statusDropView: StatusDropView?
     var shotWatch: DispatchSourceFileSystemObject?
     var watchedShotDir: String?
+    var openingShotDir = false
     var knownShots: Set<String> = []
 
     override init() {
@@ -102,6 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ClipboardHistory.selfCheck()
         ModelsSelfCheck.run()
         ToolsSelfCheck.run()
+        CompanionMotion.selfCheck()
+        PackStore.selfCheck()
+        MusicArtwork.selfCheck()
         #endif
         model.loadFromDisk()
         applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "system")
@@ -112,8 +116,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startPolling()
         watchScreenshotDirectoryIfNeeded()
         notch.start(model: model)
+        MouseCursor.shared.apply()
+        TrackpadTouchService.shared.start()
+        FaceID.shared.apply()
         _ = JeroxUpdater.shared
         DispatchQueue.main.async {
+            HelloScreen.shared.show()
+            PackStore.shared.restoreEngines()
             self.showWelcomeIfNeeded()
             if UserDefaults.standard.bool(forKey: "didShowWelcome") {
                 self.showWhatsNewIfNeeded()
@@ -124,6 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         notch.stop()
+        MouseCursor.shared.stop()
+        TrackpadTouchService.shared.stop()
+        FaceID.shared.stop()
         KeepAwakeService.shared.stop()
         WhisperEngine.shared.shutdown()
         LlamaEngine.shared.shutdown()
@@ -200,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.title = "Jerox Settings"
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
-            window.isMovableByWindowBackground = true
+            window.isMovableByWindowBackground = false
             window.minSize = NSSize(width: 640, height: 420)
             window.appearance = NSAppearance(named: .darkAqua)
             window.backgroundColor = NSColor(red: 0.032, green: 0.036, blue: 0.048, alpha: 1)
