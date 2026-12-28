@@ -97,8 +97,8 @@ kbd { font: 500 13px/1 var(--mono); background: rgba(255,255,255,.1); border-rad
 .live .menubar { display: flex; justify-content: space-between; align-items: center; position: absolute; inset: 0 0 auto; height: 32px; padding: 0 18px; font-size: 13px; font-weight: 500; background: rgba(0,6,34,.28); }
 .live .menubar b { margin-right: 16px; font-weight: 700; }
 .live .notch { position: absolute; z-index: 3; top: 0; left: 50%; width: 0; }
-.notch i { position: absolute; top: -30px; background: #000; }
-.notch img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 50% 0; opacity: 0; will-change: transform, opacity; }
+.notch i, .opener i { position: absolute; top: -30px; background: #000; }
+.notch img, .opener img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 50% 0; opacity: 0; will-change: transform, opacity; }
 .live .steps { position: absolute; z-index: 4; inset: min(47%, 400px) 0 auto; padding: 0 24px; }
 .live .step { grid-area: 1 / 1; opacity: var(--o, 0); translate: 0 calc((1 - var(--o, 0)) * 24px * var(--dir, 1)); visibility: hidden; }
 .live .step.on { visibility: visible; }
@@ -117,7 +117,21 @@ kbd { font: 500 13px/1 var(--mono); background: rgba(255,255,255,.1); border-rad
 .stage img { margin-inline: auto; } .stage img + img { display: none; }
 .stage figcaption { padding: 30px 24px 0; text-shadow: 0 1px 12px rgba(0,8,40,.9); }
 .stage b { font-weight: 600; }
-.live .stage { display: block; position: relative; height: clamp(360px, 46vw, 580px); border-radius: var(--r); overflow: hidden; background: #02061c; }
+.says { display: none; }
+/* Scroll moves through the tabs. At the last one the card grows to the whole window (--e) and the site's own notch opens. */
+.live #camera { padding: 0; height: 560svh; }
+.live #camera .pin { position: sticky; top: 0; height: 100svh; padding-top: clamp(84px, 11svh, 110px); }
+.live #camera .top { opacity: calc(1 - var(--e, 0) * 2.5); }
+.live .stage { --u: calc(1 - var(--e, 0)); display: block; position: absolute; z-index: 2; margin: 0; inset: calc(var(--t, 290px) * var(--u)) calc(max(20px, (100vw - 1240px) / 2) * var(--u)) calc(36px * var(--u)); border-radius: calc(var(--r) * var(--u)); overflow: hidden; background: #02061c; }
+.live .stage .face { background: linear-gradient(rgba(0,5,28,.1), rgba(0,5,28,.72) 55%); }
+.live .stage .face > img, .live .stage .face figcaption { display: none; }
+.live .opener { position: absolute; top: 0; left: 50%; width: 0; filter: drop-shadow(0 0 1px #6b7486) drop-shadow(0 18px 34px rgba(0,0,0,.4)); }
+.live .stage .opener img { left: 0; max-width: none; transition: none; clip-path: inset(0 6.6%); }
+.live .says { display: block; position: absolute; inset: max(52%, 400px) 24px auto; }
+.live .says li { position: absolute; inset: 0 0 auto; display: grid; justify-items: center; text-align: center; opacity: var(--o, 0); translate: 0 calc((1 - var(--o, 0)) * 24px * var(--dir, 1)); }
+.says h3 { font-size: clamp(40px, 6.6vw, 96px); letter-spacing: -.038em; line-height: 1.03; }
+.says p { max-width: 46ch; margin-top: 16px; font-size: clamp(16px, 1.45vw, 20px); text-wrap: balance; text-shadow: 0 1px 14px rgba(0,8,40,.8); }
+.bar.join { filter: none; }
 .live .stage::before { content: ""; position: absolute; inset: 0; background: url(media/art/stage.webp) center / cover; transform: scale(1.12) translateX(calc((var(--p, .5) - .5) * -7%)); }
 .live .stage figure { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0,5,28,.85)); padding: 0; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
 .live .stage figure.on { opacity: 1; visibility: visible; }
@@ -171,7 +185,7 @@ kbd { font: 500 13px/1 var(--mono); background: rgba(255,255,255,.1); border-rad
 #runner { display: none; } .live #runner { display: block; position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; } .live .zoo { display: none; }
 
 /* Studio */
-#typing, #privacy { scroll-margin-top: 40px; }
+#privacy { scroll-margin-top: 40px; }
 .studio { overflow: hidden; }
 .shot { margin-top: 60px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line), 0 50px 90px -40px rgba(10,108,255,.55); }
 .live .shot { transform: perspective(1700px) rotateX(calc((1 - var(--p, 1)) * 18deg)) scale(calc(.92 + var(--p, 1) * .08)); transform-origin: 50% 100%; }
@@ -214,7 +228,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; } footer span { m
   .live .steps { inset: 40% 0 auto; }
   .lid { border-radius: 26px; padding: 8px; } .screen { border-radius: 19px; }
   .bento > * { grid-column: 1 / -1; } .cell { padding: 26px; min-height: 0; } .cell img { margin-top: 26px; }
-  .live .stage { height: 430px; } .live .stage figcaption { padding: 0 22px 24px; }
+  .live .stage figcaption { padding: 0 22px 24px; }
   .film .head { padding: 0 20px; } .live .film { height: 260svh; } .live .film .mac { margin-top: 60px; }
   .two, .light .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .light .grid { gap: 60px; } .two > div { padding: 28px 24px; }
   .all > div { columns: 1; } .row figure { height: 220px; } .pet { width: 160px; }
@@ -259,18 +273,20 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; } footer span { m
   </section>
 
   <section id="camera" data-name="Around the camera">
-    <div class="wrap">
+    <div class="pin"><div class="wrap">
       <div class="top"><h2>Small news lands<br>around the camera.</h2><div class="tabs" role="tablist" aria-label="Notch alerts"></div></div>
-      <div class="stage" data-p>
+      <div class="stage">
         <figure data-tab="Volume" style="--w:620px"><img src="media/ui/volume-2.webp" width="399" height="34" alt="A thin volume bar beside the camera."><img src="media/ui/volume-4.webp" width="399" height="34" alt=""><img src="media/ui/volume-6.webp" width="399" height="34" alt=""><img src="media/ui/volume-8.webp" width="399" height="34" alt=""><figcaption><b>Volume and brightness.</b> A thin line beside the camera instead of a square in the middle of your film.</figcaption></figure>
         <figure data-tab="Messages" style="--w:680px"><img src="media/ui/message.webp" width="400" height="138" alt="A message from Mia with a reply button."><figcaption><b>One message at a time.</b> Notifications wait in line here instead of covering your work. Their text stays on your Mac.</figcaption></figure>
         <figure data-tab="Breaks" style="--w:680px"><img src="media/ui/posture.webp" width="420" height="162" alt="A pink figure slumped on a stool: Un-shrimp yourself."><img src="media/ui/eyes.webp" width="420" height="162" alt=""><img src="media/ui/water.webp" width="420" height="162" alt=""><img src="media/ui/breathe.webp" width="420" height="162" alt=""><figcaption><b>Sit up. Look away. Drink. Breathe.</b> Short reminders on a timer. Each one you take earns points and keeps a streak.</figcaption></figure>
-        <figure data-tab="Face unlock" style="--w:330px"><img src="media/ui/look.webp" width="201" height="136" alt="A face outline while the camera looks."><img src="media/ui/blink.webp" width="201" height="174" alt=""><img src="media/ui/known.webp" width="201" height="136" alt=""><figcaption><b>Look, blink, you’re in.</b> For the lock screen, password windows and sudo. Off until you set it up. It uses the normal camera, so it’s less secure than Touch ID.</figcaption></figure>
+        <figure class="face" data-tab="Face unlock"><img src="media/ui/look.webp" width="201" height="136" alt="A face outline while the camera looks."><img src="media/ui/blink.webp" width="201" height="174" alt=""><img src="media/ui/known.webp" width="201" height="136" alt=""><figcaption><b>Look, blink, you’re in.</b> For the lock screen, password windows and sudo. Off until you set it up. It uses the normal camera, so it’s less secure than Touch ID.</figcaption>
+          <div class="opener" id="opener" aria-hidden="true"><i></i></div>
+          <ol class="says"><li><h3>Look at your Mac.</h3><p>Click the notch, or let it start by itself.</p></li><li><h3>Blink.</h3><p>A printed photo can’t do that.</p></li><li><h3>You’re in.</h3><p>For the lock screen, password windows and sudo in Terminal. It’s off until you set it up. It uses the normal camera, so it’s less secure than Touch ID.</p></li></ol></figure>
       </div>
-    </div>
+    </div></div>
   </section>
 
-  <section id="typing" data-name="Where you type" style="padding-top:0">
+  <section id="typing" data-name="Where you type">
     <div class="wrap">
       <h2>It opens where you’re typing.</h2>
       <p class="lede">Press a shortcut in any app. The result lands at your cursor.</p>
@@ -400,25 +416,59 @@ void main(){
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
   const smooth = (t, a = 0, b = 1) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t) }
   const hero = id("hero"), intro = id("intro"), mac = id("mac"), notch = id("notch"), bar = id("bar"), film = id("film"), shot = id("shot")
-  const screen = mac.querySelector(".screen"), body = notch.firstElementChild, steps = all(".step"), names = ["closed", ...steps.map((s) => s.dataset.pic)]
+  const screen = mac.querySelector(".screen"), steps = all(".step"), names = ["closed", ...steps.map((s) => s.dataset.pic)]
   const sections = all("[data-name]"), films = all(".screen img", film), rows = all("#names p"), passing = all("[data-p]")
 
   // Width, height and black body height of each notch picture, in points.
-  const SIZE = { closed: [299, 34, 33.5], nook: [1005, 238, 197], lyrics: [770, 252, 211], ai: [780, 254, 213], tray: [780, 254, 213], countdowns: [780, 274, 233] }
-  const pics = Object.fromEntries(names.map((n) => {
-    const im = new Image(SIZE[n][0], SIZE[n][1]); im.src = `media/ui/${n}.webp`; im.alt = ""; im.style.marginLeft = -SIZE[n][0] / 2 + "px"; notch.append(im); return [n, im]
-  }))
-  const fit = (n) => n === "closed" ? (innerWidth < 900 ? .7 : 1) : Math.min(1.25, (screen.clientWidth - (innerWidth < 900 ? 16 : 190)) / SIZE[n][0], screen.clientHeight * .42 / SIZE[n][2])
-  function draw(a, b, t) {   // the black body changes size while the pictures trade places on it
-    const [wa, , ha] = SIZE[a], [wb, , hb] = SIZE[b], fa = fit(a), fb = fit(b), m = smooth(t)
-    const w = wa * fa + (wb * fb - wa * fa) * m, h = ha * fa + (hb * fb - ha * fa) * m
-    const inner = w - 26 * (w / (wa + (wb - wa) * m)), r = Math.min(26, h / 2.6)
-    body.style.cssText = `width:${inner}px;height:${h + 29}px;margin-left:${-inner / 2}px;border-radius:0 0 ${r}px ${r}px`
-    for (const n in pics) {
-      pics[n].style.opacity = a === b ? +(n === a) : n === a ? 1 - smooth(t, 0, .5) : n === b ? smooth(t, .4, .9) : 0
-      pics[n].style.transform = `scale(${w / SIZE[n][0]})`
+  const SIZE = { closed: [299, 34, 33.5], nook: [1005, 238, 197], lyrics: [770, 252, 211], ai: [780, 254, 213], tray: [780, 254, 213], countdowns: [780, 274, 233], look: [201, 136, 136], blink: [201, 174, 174], known: [201, 136, 136] }
+  // Fills a holder with pictures and returns draw(a, b, t): the black body changes size while they trade places on it.
+  function morph(holder, names, fit, drop = 0) {
+    const body = holder.firstElementChild
+    const pics = Object.fromEntries(names.map((n) => {
+      const im = new Image(SIZE[n][0], SIZE[n][1]); im.src = `media/ui/${n}.webp`; im.alt = ""; im.style.width = SIZE[n][0] + "px"; im.style.marginLeft = -SIZE[n][0] / 2 + "px"; holder.append(im); return [n, im]
+    }))
+    return (a, b, t, least = 0) => {
+      const [wa, , ha] = SIZE[a], [wb, , hb] = SIZE[b], fa = fit(a), fb = fit(b), m = smooth(t)
+      const w = wa * fa + (wb * fb - wa * fa) * m, h = ha * fa + (hb * fb - ha * fa) * m
+      const inner = Math.max(least, w - 26 * (w / (wa + (wb - wa) * m))), r = Math.min(26, h / 2.6)
+      body.style.cssText = `top:${-30 - drop}px;width:${inner}px;height:${h + 29 + drop}px;margin-left:${-inner / 2}px;border-radius:0 0 ${r}px ${r}px`
+      for (const n in pics) {
+        pics[n].style.opacity = a === b ? +(n === a) : n === a ? 1 - smooth(t, 0, .5) : n === b ? smooth(t, .4, .9) : 0
+        pics[n].style.transform = `scale(${w / SIZE[n][0]})`
+      }
     }
   }
+  const draw = morph(notch, names, (n) => n === "closed" ? (innerWidth < 900 ? .7 : 1) : Math.min(1.25, (screen.clientWidth - (innerWidth < 900 ? 16 : 190)) / SIZE[n][0], screen.clientHeight * .42 / SIZE[n][2]))
+
+  // Around the camera: each tab gets a stretch of scroll, split between its pictures.
+  const camera = id("camera"), stage = camera.querySelector(".stage"), list = camera.querySelector(".tabs"), figures = all("figure", stage), says = all(".says li")
+  const LONG = [1, 1, 1.5, 3.4], START = LONG.map((_, i) => LONG.slice(0, i).reduce((a, b) => a + b, 0)), TOTAL = LONG.reduce((a, b) => a + b)
+  const FACES = ["look", "blink", "known"], opener = id("opener"), faceDraw = morph(opener, FACES, () => Math.min(2.2, (innerWidth - 20) / 201, innerHeight * .4 / 174), 60)
+  let faceAt = 0
+  function around(vh) {
+    const r = camera.getBoundingClientRect()
+    if (r.top > vh || r.bottom < 0) return bar.classList.remove("join"), false
+    const p = clamp(-r.top / (r.height - vh)) * TOTAL, tab = START.findLastIndex((s) => p >= s), into = p - START[tab]
+    figures.forEach((f, n) => { f.classList.toggle("on", n === tab); const ims = all(":scope > img", f), k = Math.min(ims.length - 1, Math.floor(into / LONG[tab] * ims.length)); ims.forEach((im, j) => im.classList.toggle("on", n === tab && j === k)) })
+    ;[...list.children].forEach((b, n) => { b.setAttribute("aria-selected", n === tab); b.tabIndex = n === tab ? 0 : -1 })
+    const head = camera.querySelector(".top"), face = tab === 3, goal = face ? into : 0
+    faceAt += (goal - faceAt) * .18; if (Math.abs(goal - faceAt) < .002) faceAt = goal
+    const e = smooth(faceAt, 0, .8), q = clamp(faceAt - .9, 0, 2), i = Math.min(1, Math.floor(q)), t = smooth(q - i, .25, .7)
+    stage.style.setProperty("--t", head.offsetTop + head.offsetHeight + 32 + "px"); stage.style.setProperty("--p", (p / TOTAL).toFixed(4))
+    camera.style.setProperty("--e", e.toFixed(4)); head.style.visibility = e > .5 ? "hidden" : ""
+    opener.style.transform = `translateY(${46 * e - (1 - smooth(faceAt, .1, .8)) * 420}px)`
+    faceDraw(FACES[i], FACES[i + 1], t, bar.offsetWidth * smooth(e, .5, 1))
+    says.forEach((el, n) => { const o = (n === i ? 1 - smooth(t, 0, .4) : n === i + 1 ? smooth(t, .5, 1) : 0) * smooth(e, .55, 1); el.style.setProperty("--o", o.toFixed(3)); el.style.setProperty("--dir", n === i && t ? -1 : 1) })
+    bar.classList.toggle("join", e > .9 && r.bottom > vh * .4)
+    return faceAt !== goal
+  }
+  figures.forEach((f, n) => {
+    f.id = "tab-" + n; f.setAttribute("role", "tabpanel"); f.setAttribute("aria-label", f.dataset.tab)
+    const b = document.createElement("button"); b.type = "button"; b.textContent = f.dataset.tab; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", f.id)
+    b.onclick = () => scrollTo({ top: camera.offsetTop + (camera.offsetHeight - innerHeight) * (START[n] + (n === 3 ? .95 : .1)) / TOTAL, behavior: "smooth" })
+    list.append(b)
+  })
+  list.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const b = list.children[([...list.children].indexOf(e.target) + d + figures.length) % figures.length]; b.click(); b.focus({ preventScroll: true }) } }
 
   let at = 0, last = "", open = 0, born = 0   // the notch opens by itself shortly after the page does
   function frame() {
@@ -435,6 +485,7 @@ void main(){
         el.classList.toggle("on", o > .01); el.style.setProperty("--o", o.toFixed(3)); el.style.setProperty("--dir", n === i && t ? -1 : 1)
       })
     }
+    const moving = around(vh)
     const f = film.getBoundingClientRect(), fp = clamp(-f.top / (f.height - vh))
     film.style.setProperty("--k", smooth(fp + clamp(1 - f.top / vh) * .25, .1, .6).toFixed(4))
     films.forEach((el, n) => el.classList.toggle("on", n === Math.min(films.length - 1, Math.floor(fp * films.length))))
@@ -444,35 +495,14 @@ void main(){
     if (n.top < vh && n.bottom > 0) rows.forEach((p, j) => { const x = (p.scrollWidth - innerWidth) * (.2 + np * .5); p.style.transform = `translateX(${j % 2 ? x - p.scrollWidth + innerWidth : -x}px)` })
     bar.classList.toggle("small", scrollY > vh * .6)
     id("here").textContent = sections.findLast((s) => s.getBoundingClientRect().top < vh * .5)?.dataset.name ?? "In the notch"
-    if (at !== goal || open < 1) ask()
+    if (bar.classList.contains("join")) id("here").textContent = "Face unlock"
+    if (at !== goal || open < 1 || moving) ask()
   }
   let waiting = false
   const ask = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; frame() }) } }
   addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); frame()
 
   const seen = (el, change) => new IntersectionObserver(([e]) => change(e.isIntersecting)).observe(el)
-
-  // Tabs over the stage; each tab plays its few pictures.
-  const stage = document.querySelector(".stage"), list = document.querySelector("#camera .tabs"), figures = all("figure", stage)
-  let tab = 0, shotAt = 0, visible = false, asked = false
-  const show = () => {
-    figures.forEach((f, n) => { f.classList.toggle("on", n === tab); all("img", f).forEach((im, j) => im.classList.toggle("on", n === tab && j === shotAt)) })
-    ;[...list.children].forEach((b, n) => { b.setAttribute("aria-selected", n === tab); b.tabIndex = n === tab ? 0 : -1 })
-  }
-  figures.forEach((f, n) => {
-    f.id = "tab-" + n; f.setAttribute("role", "tabpanel"); f.setAttribute("aria-label", f.dataset.tab)
-    const b = document.createElement("button"); b.type = "button"; b.textContent = f.dataset.tab; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", f.id)
-    b.onclick = () => { tab = n; shotAt = 0; asked = true; show() }
-    list.append(b)
-  })
-  list.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const b = list.children[(tab + d + figures.length) % figures.length]; b.click(); b.focus() } }
-  show(); seen(stage, (v) => visible = v)
-  setInterval(() => {   // moves on by itself until someone picks a tab
-    if (!visible || document.hidden) return
-    if (++shotAt >= Math.max(2, figures[tab].querySelectorAll("img").length)) { shotAt = 0; if (!asked) tab = (tab + 1) % figures.length }
-    if (!figures[tab].querySelectorAll("img")[shotAt]) return
-    show()
-  }, 1500)
 
   const row = id("row"), [prev, next] = all(".arrows button")
   prev.onclick = () => row.scrollBy({ left: -580, behavior: "smooth" }); next.onclick = () => row.scrollBy({ left: 580, behavior: "smooth" })
