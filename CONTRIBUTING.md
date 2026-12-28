@@ -24,7 +24,7 @@ Sources live in `Jerox/`, one folder per feature (see the layout in the README).
 
 ## Testing onboarding
 
-In a Debug build, open Settings → Advanced → Developer and press **Open** next to `__dev__ Onboarding`. To render every page to PNGs without clicking through, run the Debug binary with `JEROX_SNAPSHOT_ONBOARDING=<folder>`.
+Open Settings → Advanced → **Welcome tour** to see the first-run tour. To take a picture of every page, run `scripts/harness.sh build` and then `scripts/harness.sh tour <folder>`.
 
 ## Style
 

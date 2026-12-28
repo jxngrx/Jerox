@@ -57,10 +57,29 @@ enum NotchHarness {
             await HarnessWindows.extras(notch: notch, model: model, out: out)
         case "film": await film(notch)
         case "film2": await filmPicker(model); await filmFace()
+        case "tour": await tour()
         case "site": await HarnessSite.run(notch, model, out)
         case "circle": await NotchCircleAskController.shared.harnessCheck(out: out, label: label)
         default: await measure(notch)
         }
+    }
+
+    /// Every step and picture of the first-run tour, and the first page of "What's new".
+    private static func tour() async {
+        func snap(_ view: OnboardingView, _ name: String) async {
+            let (window, host) = offscreen(view, OnboardingView.size.width, OnboardingView.size.height)
+            await pause(name.contains("face") ? 1.4 : 0.4)
+            write(host, to: out.appendingPathComponent("\(name).png"))
+            window.close()
+        }
+        for (i, step) in TourStep.allCases.enumerated() {
+            for shot in 0..<max(1, step.shots.count) { await snap(OnboardingView(step: i, shot: shot, still: true) {}, "tour-\(i)-\(step)-\(shot)") }
+        }
+        await snap(OnboardingView(steps: TourStep.whatsNew, version: "9.9.9", still: true) {}, "whats-new")
+        // The tour running by itself.
+        let (window, host) = offscreen(OnboardingView(step: 4) {}, OnboardingView.size.width, OnboardingView.size.height)
+        for i in 0..<60 { await pause(0.15); write(host, to: out.appendingPathComponent(String(format: "live-%02d.png", i))) }
+        window.close()
     }
 
     static func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }

@@ -1,783 +1,476 @@
-import ApplicationServices
-import AVFoundation
-import CoreGraphics
-import Speech
+import ServiceManagement
 import SwiftUI
 
-/// Native SwiftUI recreation of `jerox-onboarding.html` — obsidian glass aesthetic,
-/// 7 interactive animated slides with spring physics, plus a dedicated Update Slides mode.
-struct OnboardingView: View {
-    static let pageCount = 7
+/// One thing the tour shows: pictures of the real app, or the live Face ID drawing.
+struct TourShot {
+    enum Place { case notch, panel, face(FaceID.Phase) }
+    var label: String
+    var text: String
+    var frames: [String] = []
+    var place = Place.notch
+}
 
-    var onDone: () -> Void
-    var start: Int = 0
-    var still: Bool = false
-    var isUpdateMode: Bool = false
-    var version: String = ""
+enum TourStep: CaseIterable {
+    case welcome, music, news, day, work, typing, face, pets, access, ready
 
-    @State private var index: Int
-    @State private var replayKey: Int = 0
-    @State private var axGranted: Bool = AXIsProcessTrusted()
-    @State private var micGranted: Bool = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-    @State private var speechGranted: Bool = SFSpeechRecognizer.authorizationStatus() == .authorized
-    @State private var screenGranted: Bool = CGPreflightScreenCaptureAccess()
-    @State private var keyMonitor: Any?
+    /// Shown after an update; the rest is for new people.
+    static let whatsNew: [TourStep] = [.music, .news, .day, .face, .pets, .ready]
 
-    // Interactive slide states
-    @State private var welcomeExpanded = false
-    @State private var mediaPlaying = true
-    @State private var hudPreview: String? = nil // "vol" | "bri"
-    @State private var nookStyle = 0 // 0 graph, 1 ring
-    @State private var nookCPU = true
-    @State private var nookBat = true
-    @State private var nookDisk = true
-    @State private var nookRAM = false
-    @State private var nookNet = false
-    @State private var aiReply = ""
-    @State private var aiSentMessage: String? = nil
-    @State private var trayConverted: String? = nil
-    @State private var showWaterPeek = false
-
-    private struct SlideMeta {
-        let id: String
-        let eyebrow: String
-        let title: String
-        let desc: String
-        let accent: Color
-    }
-
-    private let onboardingSlides: [SlideMeta] = [
-        SlideMeta(
-            id: "welcome",
-            eyebrow: "macOS 26 Tahoe · Menu Bar & Notch",
-            title: "Welcome to Jerox",
-            desc: "A native command hub sculpted into your MacBook notch—instant media, widgets, AI replies, and clipboard tools without leaving your flow.",
-            accent: Color(hex: 0x0A84FF)
-        ),
-        SlideMeta(
-            id: "media",
-            eyebrow: "Now Playing & HUD",
-            title: "Live Media & Fullscreen Player",
-            desc: "Album art glides straight from the notch with real-time waveform bars. Click Volume or Brightness to preview the notch-only HUD pill.",
-            accent: Color(hex: 0xFF375F)
-        ),
-        SlideMeta(
-            id: "nook",
-            eyebrow: "Modular Telemetry",
-            title: "Nook Dashboard & Widgets",
-            desc: "Toggle live system chips and switch between sparkline Graph and circular Ring views—watch the notch adapt its width with spring physics.",
-            accent: Color(hex: 0x64D2FF)
-        ),
-        SlideMeta(
-            id: "ai",
-            eyebrow: "Agentic Bridge",
-            title: "AI Sessions & Instant Replies",
-            desc: "Keep Claude, Codex, and Antigravity sessions alive inside a single notch pill. Read status updates and send inline replies on the spot.",
-            accent: Color(hex: 0x7C6CFF)
-        ),
-        SlideMeta(
-            id: "clipboard",
-            eyebrow: "Smart Shelf",
-            title: "Clipboard & Smart Tray",
-            desc: "Drag a file onto the notch tray to fan out instant format converters, or skim image-rich clipboard history with one keypress.",
-            accent: Color(hex: 0xFF9F0A)
-        ),
-        SlideMeta(
-            id: "analytics",
-            eyebrow: "Health & Wellness",
-            title: "System Analytics & Wellness",
-            desc: "Monitor CPU, RAM, and Storage rings alongside a live Wi-Fi ticker—balanced by gentle, non-intrusive peek reminders like hydration.",
-            accent: Color(hex: 0x30D158)
-        ),
-        SlideMeta(
-            id: "launch",
-            eyebrow: "Final Step",
-            title: "Ready to Launch",
-            desc: "Grant the native macOS permissions Jerox needs to stay fast and local. Automatic OTA updates keep every release effortless.",
-            accent: Color(hex: 0x0A84FF)
-        ),
-    ]
-
-    private var updateSlides: [SlideMeta] {
-        let ver = version.isEmpty ? "New Release" : "v\(version)"
-        return [
-            SlideMeta(
-                id: "nook",
-                eyebrow: "Updated · \(ver)",
-                title: "Unified Nook System Monitor",
-                desc: "CPU, Battery, Storage, RAM, and Network now live in one customizable widget with live Graph & Ring styles and auto-sizing width.",
-                accent: Color(hex: 0x64D2FF)
-            ),
-            SlideMeta(
-                id: "analytics",
-                eyebrow: "What's New · \(ver)",
-                title: "System Analytics & Live Peeks",
-                desc: "Redesigned Pulse tab with 3-column CPU/RAM/Storage rings, live Wi-Fi speed, and Bluetooth/Wi-Fi connect notifications.",
-                accent: Color(hex: 0x30D158)
-            ),
-            SlideMeta(
-                id: "media",
-                eyebrow: "What's New · \(ver)",
-                title: "Notch-Only Volume & Brightness HUD",
-                desc: "Hardware volume, mute, and brightness keys now drive Jerox's Notch HUD instead of the macOS overlay.",
-                accent: Color(hex: 0xFF375F)
-            ),
-            SlideMeta(
-                id: "launch",
-                eyebrow: "Automatic OTA · \(ver)",
-                title: "You're All Up to Date",
-                desc: "Jerox is powered by signed Sparkle 2 updates. Check anytime from Settings → Advanced or the menu bar.",
-                accent: Color(hex: 0x0A84FF)
-            ),
-        ]
-    }
-
-    private var activeSlides: [SlideMeta] { isUpdateMode ? updateSlides : onboardingSlides }
-    private var current: SlideMeta { activeSlides[max(0, min(activeSlides.count - 1, index))] }
-    private var isLast: Bool { index >= activeSlides.count - 1 }
-
-    init(onDone: @escaping () -> Void, start: Int = 0, still: Bool = false, isUpdateMode: Bool = false, version: String = "") {
-        self.onDone = onDone
-        self.start = start
-        self.still = still
-        self.isUpdateMode = isUpdateMode
-        self.version = version
-        _index = State(initialValue: start)
-        _welcomeExpanded = State(initialValue: still)
-    }
-
-    var body: some View {
-        ZStack {
-            // Obsidian glass background + per-slide ambient radial glow
-            Color(hex: 0x080A0F)
-            RadialGradient(
-                colors: [current.accent.opacity(0.22), .clear],
-                center: .top,
-                startRadius: 20,
-                endRadius: 420
-            )
-            .animation(.spring(response: 0.55, dampingFraction: 0.85), value: index)
-
-            VStack(spacing: 0) {
-                // Top bar
-                HStack {
-                    HStack(spacing: 8) {
-                        jeroxMark
-                        Text(isUpdateMode ? "What's New" : "Jerox")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.9))
-                        if isUpdateMode && !version.isEmpty {
-                            Text("v\(version)")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(current.accent)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(current.accent.opacity(0.16), in: Capsule())
-                        }
-                    }
-                    Spacer()
-                    Button {
-                        replayKey += 1
-                        triggerSlideIntro()
-                    } label: {
-                        Label("Replay", systemImage: "arrow.counterclockwise")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.58))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, 10)
-
-                    if !isLast {
-                        Button("Skip", action: onDone)
-                            .buttonStyle(.plain)
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.45))
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 14)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.7)
-                }
-
-                // Live interactive preview stage
-                ZStack {
-                    previewFor(current.id)
-                        .id("\(current.id)-\(replayKey)")
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .offset(y: 8)),
-                            removal: .opacity.combined(with: .scale(scale: 0.98))
-                        ))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 24)
-                .animation(.spring(response: 0.42, dampingFraction: 0.80), value: index)
-
-                // Copy area
-                VStack(spacing: 8) {
-                    Text(current.eyebrow.uppercased())
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(current.accent)
-                        .tracking(0.8)
-                    Text(current.title)
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(.white)
-                    Text(current.desc)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.white.opacity(0.62))
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(2)
-                        .frame(maxWidth: 520)
-                }
-                .padding(.horizontal, 28)
-                .padding(.bottom, 18)
-                .animation(.easeOut(duration: 0.25), value: index)
-
-                // Bottom nav bar
-                HStack {
-                    Button {
-                        go(index - 1)
-                    } label: {
-                        Label("Back", systemImage: "arrow.left")
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(index == 0 ? .white.opacity(0.22) : .white.opacity(0.75))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Color.white.opacity(index == 0 ? 0.02 : 0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(index == 0)
-
-                    Spacer()
-
-                    // Morphing progress dots
-                    HStack(spacing: 6) {
-                        ForEach(0..<activeSlides.count, id: \.self) { i in
-                            Capsule()
-                                .fill(i == index ? current.accent : Color.white.opacity(0.2))
-                                .frame(width: i == index ? 22 : 6, height: 6)
-                                .animation(.spring(response: 0.34, dampingFraction: 0.78), value: index)
-                                .onTapGesture { go(i) }
-                        }
-                    }
-
-                    Spacer()
-
-                    Button {
-                        if isLast { onDone() } else { go(index + 1) }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(isLast ? (isUpdateMode ? "Got It" : "Start Using Jerox") : "Next")
-                            Image(systemName: isLast ? "checkmark" : "arrow.right")
-                        }
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(current.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .shadow(color: current.accent.opacity(0.45), radius: 14, y: 4)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 14)
-                .overlay(alignment: .top) {
-                    Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.7)
-                }
-            }
-        }
-        .frame(width: 720, height: 560)
-        .preferredColorScheme(.dark)
-        .onAppear {
-            refreshPermissions()
-            triggerSlideIntro()
-            installKeys()
-        }
-        .onDisappear {
-            if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-            keyMonitor = nil
+    var title: String {
+        switch self {
+        case .welcome: "Meet your notch"
+        case .music: "Music, with the words"
+        case .news: "Small news lands around the camera"
+        case .day: "Your day, one glance away"
+        case .work: "Files, agents and tools"
+        case .typing: "Copy, talk, circle, done"
+        case .face: "Unlock with your face"
+        case .pets: "Pick a friend for your pointer"
+        case .access: "Choose what Jerox may use"
+        case .ready: "You're ready"
         }
     }
 
-    private func go(_ next: Int) {
-        let clamped = max(0, min(activeSlides.count - 1, next))
-        guard clamped != index else { return }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.80)) {
-            index = clamped
-        }
-        triggerSlideIntro()
-    }
-
-    private func triggerSlideIntro() {
-        hudPreview = nil
-        trayConverted = nil
-        showWaterPeek = false
-        if current.id == "welcome" {
-            welcomeExpanded = still
-            if !still {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                    withAnimation(.spring(response: 0.46, dampingFraction: 0.78)) {
-                        welcomeExpanded = true
-                    }
-                }
-            }
-        }
-        if current.id == "analytics" && !still {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
-                    showWaterPeek = true
-                }
-            }
-        }
-    }
-
-    private func installKeys() {
-        guard keyMonitor == nil else { return }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { ev in
-            switch ev.keyCode {
-            case 123: go(index - 1); return nil // Left
-            case 124: go(index + 1); return nil // Right
-            case 36: // Return
-                if isLast { onDone() } else { go(index + 1) }
-                return nil
-            default:
-                return ev
-            }
+    var shots: [TourShot] {
+        switch self {
+        case .welcome: [
+            TourShot(label: "Closed", text: "Point at it to open it.", frames: ["closed"]),
+            TourShot(label: "Open", text: "Music, your Mac, a focus timer and your to-dos. Move the pointer away and it closes again.", frames: ["nook"])]
+        case .music: [
+            TourShot(label: "Lyrics", text: "The notch grows and follows the song. Click a line to jump to it.", frames: ["lyrics"]),
+            TourShot(label: "Full screen", text: "The player fills the screen, and can stay on the lock screen while music plays.", frames: ["player-0", "player-1", "player-2", "player-3"], place: .panel),
+            TourShot(label: "Sound and display", text: "Volume and brightness sit in the notch too.", frames: ["sound"])]
+        case .news: [
+            TourShot(label: "Messages", text: "Notifications open under the camera, and you can answer right there.", frames: ["message"]),
+            TourShot(label: "Volume", text: "The volume and brightness keys move a thin bar beside the camera.", frames: ["volume-2", "volume-4", "volume-6", "volume-8"]),
+            TourShot(label: "Breaks", text: "Friendly nudges to sit up, drink, rest your eyes and breathe.", frames: ["posture", "water", "eyes", "breathe"])]
+        case .day: [
+            TourShot(label: "Countdowns", text: "Tea in four minutes, a flight in sixteen days. Both keep counting in the closed notch.", frames: ["countdowns"]),
+            TourShot(label: "Calendar", text: "Today's events, with a button to join the call.", frames: ["calendar"]),
+            TourShot(label: "Widgets", text: "Tap a widget and it lands in the notch. To-dos sync with Apple Reminders.", frames: ["gallery"], place: .panel),
+            TourShot(label: "Your Mac", text: "Processor, memory, disk, network and battery, live.", frames: ["system"])]
+        case .work: [
+            TourShot(label: "Tray", text: "Drop files on the notch, change their format, and drag them out anywhere.", frames: ["tray"]),
+            TourShot(label: "AI sessions", text: "See what your coding agents are doing and reply without switching windows.", frames: ["ai"]),
+            TourShot(label: "Studio", text: "Tools for images, PDFs, video, text and code. Each group is a small download from Settings.", frames: ["studio"], place: .panel)]
+        case .typing: [
+            TourShot(label: "Clipboard", text: "Everything you copied, searchable. Press a number to paste.", frames: ["clipboard"], place: .panel),
+            TourShot(label: "Rewrite", text: "Select text anywhere and pick a tone.", frames: ["rewrite"], place: .panel),
+            TourShot(label: "Dictate", text: "Speak, and the words appear where you were typing.", frames: ["dictate"], place: .panel),
+            TourShot(label: "Circle to ask", text: "Hold Control and Option, draw around anything on the screen, and ask about it.", frames: ["circle"], place: .panel)]
+        case .face: [
+            TourShot(label: "Look", text: "Jerox finds your face with the Mac's own camera. Pictures never leave this Mac.", place: .face(.looking)),
+            TourShot(label: "Blink", text: "A blink shows it's you and not a photo.", place: .face(.blink)),
+            TourShot(label: "You're in", text: "Works on the lock screen and for password prompts. Add your face later in Settings, Face ID.", place: .face(.known("")))]
+        case .pets, .access, .ready: []
         }
     }
 
-    private func refreshPermissions() {
-        axGranted = AXIsProcessTrusted()
-        micGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        speechGranted = SFSpeechRecognizer.authorizationStatus() == .authorized
-        screenGranted = CGPreflightScreenCaptureAccess()
-    }
-
-    private var jeroxMark: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(Color(hex: 0x23262F))
-                .frame(width: 15, height: 11)
-                .offset(x: 2, y: 2)
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex: 0xF5F7FB), Color(hex: 0xA2AAB8)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 15, height: 11)
-                .overlay(alignment: .trailing) {
-                    Circle().fill(Color(hex: 0x0A84FF)).frame(width: 3.5, height: 3.5).padding(.trailing, 3)
-                }
-                .offset(x: -1, y: -1)
+    /// For steps without pictures.
+    var text: String {
+        switch self {
+        case .pets: "It runs after the pointer, taps when you click, jumps on a middle click and naps when you stop. Your choice starts right away."
+        case .access: "All optional. macOS asks you to confirm each one."
+        case .ready: "Point at the notch whenever you want. These keys work everywhere."
+        default: ""
         }
-        .frame(width: 22, height: 22)
-    }
-
-    // MARK: - Slide Previews
-
-    @ViewBuilder
-    private func previewFor(_ id: String) -> some View {
-        switch id {
-        case "welcome": welcomePreview
-        case "media": mediaPreview
-        case "nook": nookPreview
-        case "ai": aiPreview
-        case "clipboard": clipboardPreview
-        case "analytics": analyticsPreview
-        default: launchPreview
-        }
-    }
-
-    private var welcomePreview: some View {
-        ZStack {
-            // Subtle mock menu bar + morphing notch at top
-            VStack(spacing: 0) {
-                HStack {
-                    Text("  Finder").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.65))
-                    Spacer()
-                    Text("Wi-Fi · 98%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.45))
-                }
-                .padding(.horizontal, 16)
-                .frame(height: 26)
-                .background(Color.black.opacity(0.4))
-                .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.7) }
-
-                Button {
-                    withAnimation(.spring(response: 0.46, dampingFraction: 0.78)) {
-                        welcomeExpanded.toggle()
-                    }
-                } label: {
-                    ZStack {
-                        if welcomeExpanded {
-                            HStack(spacing: 12) {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(Color.white.opacity(0.07))
-                                    .frame(width: 38, height: 38)
-                                    .overlay(jeroxMark)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text("Jerox Hub").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                                        Circle().fill(Color(hex: 0x0A84FF)).frame(width: 6, height: 6)
-                                    }
-                                    Text("Ready · ⌘⌥⌃J").font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
-                                }
-                                Spacer()
-                                Text("Live")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(Color(hex: 0x5DB0FF))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color(hex: 0x0A84FF).opacity(0.16), in: Capsule())
-                            }
-                            .padding(.horizontal, 16)
-                            .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                        } else {
-                            Circle()
-                                .fill(Color(hex: 0x151A26))
-                                .frame(width: 8, height: 8)
-                                .overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 0.6))
-                        }
-                    }
-                    .frame(width: welcomeExpanded ? 310 : 138, height: welcomeExpanded ? 86 : 28)
-                    .background(Color(hex: 0x020305), in: UnevenRoundedRectangle(bottomLeadingRadius: welcomeExpanded ? 24 : 14, bottomTrailingRadius: welcomeExpanded ? 24 : 14))
-                    .overlay(
-                        UnevenRoundedRectangle(bottomLeadingRadius: welcomeExpanded ? 24 : 14, bottomTrailingRadius: welcomeExpanded ? 24 : 14)
-                            .strokeBorder(welcomeExpanded ? Color(hex: 0x0A84FF).opacity(0.45) : Color.white.opacity(0.10), lineWidth: 0.9)
-                    )
-                    .shadow(color: welcomeExpanded ? Color(hex: 0x0A84FF).opacity(0.32) : .black.opacity(0.7), radius: 24, y: 10)
-                }
-                .buttonStyle(.plain)
-
-                Spacer()
-            }
-
-            // Orbiting satellites
-            satelliteChip("Media", icon: "music.note", tint: Color(hex: 0xFF375F), x: -190, y: 16)
-            satelliteChip("AI Bridge", icon: "sparkles", tint: Color(hex: 0x7C6CFF), x: 190, y: 12)
-            satelliteChip("Tray", icon: "tray.fill", tint: Color(hex: 0xFF9F0A), x: -145, y: 86)
-            satelliteChip("Nook", icon: "cpu", tint: Color(hex: 0x64D2FF), x: 145, y: 82)
-        }
-        .frame(maxWidth: .infinity, maxHeight: 250)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.7))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func satelliteChip(_ title: String, icon: String, tint: Color, x: CGFloat, y: CGFloat) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 10, weight: .semibold)).foregroundStyle(tint)
-            Text(title).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.82))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color(hex: 0x121620).opacity(0.9), in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.10), lineWidth: 0.7))
-        .offset(x: welcomeExpanded ? x : 0, y: welcomeExpanded ? y : -24)
-        .scaleEffect(welcomeExpanded ? 1 : 0.6)
-        .opacity(welcomeExpanded ? 1 : 0)
-        .animation(.spring(response: 0.52, dampingFraction: 0.76), value: welcomeExpanded)
-    }
-
-    private var mediaPreview: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 14) {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(hex: 0xFF375F), Color(hex: 0x7C6CFF)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 64, height: 64)
-                    .overlay(Image(systemName: "music.note").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Midnight City").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                    Text("M83 · Apple Music").font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55))
-                    HStack(spacing: 3) {
-                        ForEach(0..<10, id: \.self) { i in
-                            Capsule()
-                                .fill(Color(hex: 0xFF375F))
-                                .frame(width: 3, height: mediaPlaying ? CGFloat([8, 16, 12, 20, 10, 18, 14, 9, 15, 7][i]) : 4)
-                                .animation(.spring(response: 0.35, dampingFraction: 0.7), value: mediaPlaying)
-                        }
-                    }
-                    .padding(.top, 2)
-                }
-                Spacer()
-                Button { mediaPlaying.toggle() } label: {
-                    Image(systemName: mediaPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Color.white.opacity(0.12), in: Circle())
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(16)
-            .frame(width: 400)
-            .background(Color(hex: 0x05070C), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 0.8))
-
-            HStack(spacing: 10) {
-                Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { hudPreview = "vol" }
-                } label: {
-                    Label("Preview Volume HUD", systemImage: "speaker.wave.2.fill")
-                        .font(.system(size: 11.5, weight: .medium))
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Color.white.opacity(0.08), in: Capsule())
-                }.buttonStyle(.plain)
-                Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { hudPreview = "bri" }
-                } label: {
-                    Label("Preview Brightness HUD", systemImage: "sun.max.fill")
-                        .font(.system(size: 11.5, weight: .medium))
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Color.white.opacity(0.08), in: Capsule())
-                }.buttonStyle(.plain)
-            }
-            .foregroundStyle(.white.opacity(0.82))
-
-            if let hudPreview {
-                HStack(spacing: 10) {
-                    Image(systemName: hudPreview == "vol" ? "speaker.wave.3.fill" : "sun.max.fill")
-                        .foregroundStyle(hudPreview == "vol" ? Color(hex: 0xFF375F) : Color(hex: 0xFF9F0A))
-                    Capsule().fill(.white.opacity(0.15)).frame(width: 140, height: 5)
-                        .overlay(alignment: .leading) {
-                            Capsule().fill(hudPreview == "vol" ? Color(hex: 0xFF375F) : Color(hex: 0xFF9F0A))
-                                .frame(width: hudPreview == "vol" ? 96 : 112, height: 5)
-                        }
-                    Text(hudPreview == "vol" ? "68%" : "80%")
-                        .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(Color(hex: 0x05070C), in: Capsule())
-                .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.7))
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-    }
-
-    private var nookPreview: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 8) {
-                if nookCPU { nookMetric("CPU", 22, .green, "cpu") }
-                if nookBat { nookMetric("BAT", 88, .orange, "battery.100") }
-                if nookDisk { nookMetric("DISK", 64, .yellow, "internaldrive") }
-                if nookRAM { nookMetric("RAM", 58, .red, "memorychip") }
-                if nookNet { nookMetric("NET", 100, .cyan, "wifi", text: "14K/s") }
-            }
-            .padding(14)
-            .background(Color(hex: 0x05070C), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.8))
-            .animation(.spring(response: 0.36, dampingFraction: 0.78), value: "\(nookStyle)\(nookCPU)\(nookBat)\(nookDisk)\(nookRAM)\(nookNet)")
-
-            HStack(spacing: 6) {
-                toggleChip("CPU", isOn: $nookCPU, tint: .green)
-                toggleChip("Battery", isOn: $nookBat, tint: .orange)
-                toggleChip("Storage", isOn: $nookDisk, tint: .yellow)
-                toggleChip("RAM", isOn: $nookRAM, tint: .red)
-                toggleChip("Net", isOn: $nookNet, tint: .cyan)
-                Picker("", selection: $nookStyle) {
-                    Text("Graph").tag(0)
-                    Text("Ring").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 112)
-            }
-        }
-    }
-
-    private func nookMetric(_ label: String, _ pct: Double, _ tint: Color, _ icon: String, text: String? = nil) -> some View {
-        VStack(spacing: 5) {
-            if nookStyle == 1 {
-                ZStack {
-                    Circle().stroke(tint.opacity(0.2), lineWidth: 3)
-                    Circle().trim(from: 0, to: pct / 100).stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text(text ?? "\(Int(pct))%").font(.system(size: 9.5, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(.white)
-                }
-                .frame(width: 40, height: 40)
-            } else {
-                Image(systemName: icon).font(.system(size: 16)).foregroundStyle(tint)
-                Text(text ?? "\(Int(pct))%").font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(tint)
-            }
-            Text(label).font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white.opacity(0.55))
-        }
-        .frame(width: 68, height: 78)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
-    }
-
-    private func toggleChip(_ title: String, isOn: Binding<Bool>, tint: Color) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
-            Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(isOn.wrappedValue ? .black : .white.opacity(0.65))
-                .padding(.horizontal, 9).padding(.vertical, 4)
-                .background(isOn.wrappedValue ? tint : Color.white.opacity(0.08), in: Capsule())
-        }.buttonStyle(.plain)
-    }
-
-    private var aiPreview: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Circle().fill(Color(hex: 0x30D158)).frame(width: 7, height: 7)
-                Text("Claude Code · Jerox").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                Spacer()
-                Text("Active").font(.system(size: 10, design: .monospaced)).foregroundStyle(Color(hex: 0x7C6CFF))
-            }
-            Text("Updated OnboardingView with obsidian spring animations and Sparkle 2 OTA.")
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.78))
-            if let aiSentMessage {
-                Text("You: \(aiSentMessage)")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Color(hex: 0x64D2FF))
-                    .padding(8)
-                    .background(Color(hex: 0x64D2FF).opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-            }
-            HStack(spacing: 8) {
-                TextField("Reply directly from the Notch…", text: $aiReply)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 11.5))
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Color.white.opacity(0.07), in: Capsule())
-                    .onSubmit {
-                        if !aiReply.isEmpty { aiSentMessage = aiReply; aiReply = "" }
-                    }
-                Button {
-                    if !aiReply.isEmpty { aiSentMessage = aiReply; aiReply = "" }
-                } label: {
-                    Image(systemName: "paperplane.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color(hex: 0x7C6CFF), in: Circle())
-                }.buttonStyle(.plain)
-            }
-        }
-        .padding(16)
-        .frame(width: 420)
-        .background(Color(hex: 0x05070C), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 0.8))
-    }
-
-    private var clipboardPreview: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                Image(systemName: "photo.fill").font(.system(size: 18)).foregroundStyle(Color(hex: 0xFF9F0A))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(trayConverted ?? "hero-shot.heic").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
-                    Text("2.4 MB · Dragged to Tray").font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
-                }
-                Spacer()
-                ForEach(["PNG", "PDF", "GIF"], id: \.self) { fmt in
-                    Button(fmt) {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
-                            trayConverted = "hero-shot.\(fmt.lowercased())"
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Color(hex: 0xFF9F0A).opacity(0.24), in: Capsule())
-                }
-            }
-            .padding(14)
-            .frame(width: 420)
-            .background(Color(hex: 0x05070C), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 0.8))
-        }
-    }
-
-    private var analyticsPreview: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 24) {
-                analyticsRing("CPU", 17, Color(hex: 0x30D158))
-                analyticsRing("RAM", 68, Color(hex: 0xFF453A))
-                analyticsRing("DISK", 74, Color(hex: 0xFF9F0A))
-            }
-            .padding(18)
-            .background(Color(hex: 0x05070C), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 0.8))
-
-            if showWaterPeek {
-                HStack(spacing: 8) {
-                    Text("💧")
-                    Text("Time to drink water").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                    Text("Take a sip ✨").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
-                }
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(Color(hex: 0x05070C), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color(hex: 0x64D2FF).opacity(0.35), lineWidth: 0.8))
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-    }
-
-    private func analyticsRing(_ label: String, _ pct: Double, _ tint: Color) -> some View {
-        VStack(spacing: 6) {
-            ZStack {
-                Circle().stroke(tint.opacity(0.18), lineWidth: 4.5)
-                Circle().trim(from: 0, to: pct / 100).stroke(tint, style: StrokeStyle(lineWidth: 4.5, lineCap: .round)).rotationEffect(.degrees(-90))
-                Text("\(Int(pct))%").font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(.white)
-            }
-            .frame(width: 58, height: 58)
-            Text(label).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.65))
-        }
-    }
-
-    private var launchPreview: some View {
-        VStack(spacing: 9) {
-            permRow("Accessibility (Shortcuts & Media Keys)", granted: axGranted) {
-                let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-                _ = AXIsProcessTrustedWithOptions(opts)
-                refreshPermissions()
-            }
-            permRow("Microphone (Local Dictation)", granted: micGranted) {
-                AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { refreshPermissions() } }
-            }
-            permRow("Speech Recognition", granted: speechGranted) {
-                SFSpeechRecognizer.requestAuthorization { _ in DispatchQueue.main.async { refreshPermissions() } }
-            }
-            permRow("Screen Recording (OCR)", granted: screenGranted) {
-                CGRequestScreenCaptureAccess()
-                refreshPermissions()
-            }
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.2.circlepath.circle.fill").foregroundStyle(Color(hex: 0x30D158))
-                Text("Automatic signed OTA updates enabled (Sparkle 2)").font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.8))
-                Spacer()
-                Text("⌘⌥⌃J").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Color(hex: 0x30D158).opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(hex: 0x30D158).opacity(0.28), lineWidth: 0.7))
-        }
-        .frame(width: 440)
-    }
-
-    private func permRow(_ title: String, granted: Bool, action: @escaping () -> Void) -> some View {
-        HStack {
-            Image(systemName: granted ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(granted ? Color(hex: 0x30D158) : .white.opacity(0.35))
-            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.86))
-            Spacer()
-            if !granted {
-                Button("Allow", action: action)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.mini)
-            } else {
-                Text("Ready").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Color(hex: 0x30D158))
-            }
-        }
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.6))
     }
 }
 
-private extension Color {
-    init(hex: UInt32) {
-        self.init(
-            red: Double((hex >> 16) & 0xFF) / 255.0,
-            green: Double((hex >> 8) & 0xFF) / 255.0,
-            blue: Double(hex & 0xFF) / 255.0
-        )
+/// The first-run tour, and "What's new" after an update. The window is a small Mac: one notch
+/// stays at the top edge and changes shape from step to step.
+struct OnboardingView: View {
+    static let size = CGSize(width: 980, height: 680)
+    /// macOS restarts an app to give it screen recording; the tour continues from here.
+    static let stepKey = "welcomeStep"
+
+    var steps = TourStep.allCases
+    var version: String?
+    var still = false
+    var onDone: () -> Void
+
+    @State private var index: Int
+    @State private var shot: Int
+    @State private var frame = 0
+    /// Stops moving on by itself once someone picks a picture.
+    @State private var picked = false
+    @State private var loginItem = SMAppService.mainApp.status == .enabled
+    @AppStorage(MouseCursorStyle.key) private var pet = MouseCursorStyle.system.rawValue
+    private var access = PermissionsChecker.shared
+    private let poll = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
+
+    init(steps: [TourStep] = TourStep.allCases, version: String? = nil, step: Int = 0, shot: Int = 0, still: Bool = false, onDone: @escaping () -> Void) {
+        (self.steps, self.version, self.still, self.onDone) = (steps, version, still, onDone)
+        _index = State(initialValue: steps.indices.contains(step) ? step : 0)
+        _shot = State(initialValue: shot)
+    }
+
+    private var step: TourStep { steps[index] }
+    private var current: TourShot? { step.shots.indices.contains(shot) ? step.shots[shot] : nil }
+    private var picture: String? { current.flatMap { $0.frames.isEmpty ? nil : $0.frames[frame % $0.frames.count] } }
+    private var isLast: Bool { index == steps.count - 1 }
+    private var calm: Bool { still || MotionTokens.shouldReduceMotion }
+    private var flow: Animation { calm ? .easeOut(duration: 0.15) : .spring(response: 0.55, dampingFraction: 0.8) }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            wallpaper
+            stage
+            notch
+            VStack(spacing: 0) {
+                Spacer()
+                if step != .welcome, step.shots.count > 1 { chips.padding(.bottom, 20).transition(.opacity) }
+                words
+                footer
+            }
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background(.black)
+        .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
+        .task(id: [index, shot]) { await play() }
+        .onAppear { access.refreshAll() }
+        .onReceive(poll) { _ in if step == .access { access.refreshAll() } }
+    }
+
+    /// The old one is gone before the notch has changed shape.
+    private func swap(_ arrive: AnyTransition) -> AnyTransition {
+        calm ? .opacity : .asymmetric(insertion: arrive, removal: .opacity.animation(.easeOut(duration: 0.12)))
+    }
+
+    // MARK: Moving through it
+
+    private func go(_ next: Int) {
+        guard steps.indices.contains(next) else { return }
+        withAnimation(flow) { (index, shot, frame, picked) = (next, 0, 0, false) }
+        if version == nil { UserDefaults.standard.set(next, forKey: Self.stepKey) }
+    }
+
+    private func pick(_ next: Int) { withAnimation(flow) { (shot, frame, picked) = (next, 0, true) } }
+
+    private func finish() {
+        if version == nil { UserDefaults.standard.removeObject(forKey: Self.stepKey) }
+        onDone()
+    }
+
+    /// Plays the pictures of one shot, then the next shot, around and around.
+    private func play() async {
+        guard !calm, let current else { return }
+        let count = max(1, current.frames.count)
+        let pace = count > 1 ? (step == .news && shot == 1 ? 0.55 : 1.5) : step == .welcome ? 4.5 : step == .face ? 2.6 : 4
+        while !Task.isCancelled {
+            for next in 1...count {
+                try? await Task.sleep(for: .seconds(pace))
+                if Task.isCancelled { return }
+                if next < count { withAnimation(flow) { frame = next } }
+            }
+            if picked || step == .welcome && shot == 1 {
+                if count == 1 { return }
+                withAnimation(flow) { frame = 0 }
+            } else {
+                withAnimation(flow) { (shot, frame) = ((shot + 1) % step.shots.count, 0) }
+                return
+            }
+        }
+    }
+
+    // MARK: The small Mac
+
+    private var wallpaper: some View {
+        Group { if let wall = Self.image("wall") { Image(nsImage: wall).resizable().aspectRatio(contentMode: .fill) } }
+            .frame(width: Self.size.width * 1.3, height: 620)
+            .offset(x: Self.size.width * (0.13 - 0.26 * Double(index) / Double(max(1, steps.count - 1))))
+            .animation(calm ? nil : .spring(response: 1.3, dampingFraction: 0.95), value: index)
+            .frame(width: Self.size.width, height: 620)
+            .overlay(LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black.opacity(0.35), location: 0.45), .init(color: .black, location: 0.72)], startPoint: .top, endPoint: .bottom))
+            .clipped()
+            .accessibilityHidden(true)
+    }
+
+    /// Size of the black shape for what it holds; pictures are twice their size on screen.
+    private var notchSize: CGSize {
+        if case .face(let phase)? = current?.place { return CGSize(width: 200, height: phase == .blink ? 176 : 142) }
+        guard case .notch? = current?.place, let picture, let image = Self.image(picture) else { return CGSize(width: 190, height: 34) }
+        let scale = Self.scale(image)
+        // Open tabs carry their tab bar under the notch; the black shape ends above it.
+        return CGSize(width: image.size.width * scale - 4, height: (image.size.height - (image.size.width > 1500 ? 83 : 2)) * scale)
+    }
+
+    private static func scale(_ image: NSImage) -> CGFloat { min(0.5, 800 / image.size.width) }
+
+    private var notch: some View {
+        let size = notchSize
+        return ZStack(alignment: .top) {
+            NotchShape(topCornerRadius: 9, bottomCornerRadius: size.height > 60 ? 28 : 11)
+                .fill(.black)
+                .frame(width: size.width, height: size.height)
+                .shadow(color: .black.opacity(0.5), radius: 22, y: 12)
+            if case .notch? = current?.place, let picture, let image = Self.image(picture) {
+                Image(nsImage: image).resizable()
+                    .frame(width: image.size.width * Self.scale(image), height: image.size.height * Self.scale(image))
+                    .id(picture)
+                    .transition(swap(AnyTransition(.blurReplace).combined(with: .scale(scale: 0.9, anchor: .top))))
+            }
+            if case .face(let phase)? = current?.place {
+                VStack(spacing: 12) {
+                    FaceMark(phase: phase).frame(width: 72, height: 72)
+                    if phase == .blink { Text("Now blink").font(.system(size: 13, weight: .medium)).transition(.opacity) }
+                }
+                .padding(.top, 42)
+                .transition(.opacity)
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { if step == .welcome, shot != ($0 ? 1 : 0) { pick($0 ? 1 : 0) } }
+        .onTapGesture { if step == .welcome { pick(1 - shot) } }
+        .accessibilityElement()
+        .accessibilityLabel(current.map { "Example: \($0.label)" } ?? "Notch")
+        .accessibilityAction { if step == .welcome { pick(1 - shot) } }
+    }
+
+    @ViewBuilder private var stage: some View {
+        ZStack {
+            if case .panel? = current?.place, let picture, let image = Self.image(picture) {
+                let scale = min(0.5, 620 / image.size.width, 350 / image.size.height)
+                Image(nsImage: image).resizable()
+                    .frame(width: image.size.width * scale, height: image.size.height * scale)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.7))
+                    .shadow(color: .black.opacity(0.55), radius: 30, y: 18)
+                    .id(current?.label)
+                    // Out of the notch, and back into it.
+                    .transition(calm ? .opacity : .scale(scale: 0.25, anchor: .top).combined(with: .offset(y: -60)).combined(with: .opacity))
+                    .accessibilityHidden(true)
+            }
+            switch step {
+            case .welcome where shot == 0:
+                Image(systemName: "chevron.compact.up").font(.system(size: 44, weight: .light)).foregroundStyle(.white.opacity(0.85))
+                    .symbolEffect(.wiggle.up, options: .repeating, isActive: !calm)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .transition(.opacity).accessibilityHidden(true)
+            case .pets: pets.transition(.blurReplace)
+            case .access: permissions.transition(.blurReplace)
+            case .ready: keys.transition(.blurReplace)
+            default: EmptyView()
+            }
+        }
+        .frame(height: 360)
+        .padding(.top, 52)
+    }
+
+    // MARK: Steps you can use
+
+    private var pets: some View {
+        HStack(spacing: 14) {
+            ForEach(MouseCursorStyle.allCases) { style in
+                let on = pet == style.rawValue
+                Button {
+                    pet = style.rawValue
+                    MouseCursor.shared.apply()
+                } label: {
+                    VStack(spacing: 10) {
+                        Group {
+                            if let companion = style.companion { turning(companion) } else { Image(systemName: "cursorarrow").font(.system(size: 40)) }
+                        }
+                        .frame(width: 130, height: 130)
+                        Text(style.title).font(.system(size: 13, weight: .semibold))
+                    }
+                    .padding(.vertical, 16)
+                    .frame(width: 156)
+                    .background(on ? AnyShapeStyle(Color(red: 0.03, green: 0.16, blue: 0.4)) : AnyShapeStyle(.black.opacity(0.78)), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(on ? FaceMark.blue : .white.opacity(0.12), lineWidth: on ? 2 : 0.7))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(TourPress())
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .animation(flow, value: pet)
+    }
+
+    private func turning(_ companion: Companion) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: calm)) { time in
+            Canvas { context, size in
+                context.withCGContext { ctx in
+                    // CompanionArt draws with y up.
+                    ctx.translateBy(x: size.width / 2, y: size.height * 0.74)
+                    ctx.scaleBy(x: 1.45, y: -1.45)
+                    var frame = CompanionFrame(pose: companion.stand)
+                    if !calm {
+                        frame.time = time.date.timeIntervalSinceReferenceDate
+                        frame.yaw = frame.time * 0.9
+                    }
+                    CompanionArt.draw(companion, frame, in: ctx, ground: .zero)
+                }
+            }
+        }
+    }
+
+    private var permissions: some View {
+        LazyVGrid(columns: [GridItem(.fixed(390), spacing: 12), GridItem(.fixed(390))], spacing: 12) {
+            row("Accessibility", "Paste, media keys, notifications", "hand.raised.fill", access.axGranted, access.requestAX)
+            row("Screen recording", "Circle to ask, read text on screen", "rectangle.dashed.badge.record", access.screenGranted, access.requestScreen)
+            row("Microphone", "Dictation", "mic.fill", access.micGranted, access.requestMic)
+            row("Speech recognition", "Live text while you talk", "waveform", access.speechGranted, access.requestSpeech)
+            row("Camera", "Face ID and the mirror", "video.fill", access.cameraGranted, access.requestCamera)
+            row("Calendar", "Events and call links", "calendar", access.calendarGranted, access.requestCalendar)
+            row("Reminders", "Your to-dos in the notch", "checklist", access.remindersGranted, access.requestReminders)
+        }
+    }
+
+    private func row(_ title: String, _ detail: String, _ symbol: String, _ allowed: Bool, _ ask: @escaping () -> Void) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+            }
+            Spacer()
+            if allowed {
+                Label("Allowed", systemImage: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(FaceMark.blue)
+                    .transition(.blurReplace)
+            } else {
+                Button("Allow", action: ask).buttonStyle(TourPill()).accessibilityLabel("Allow \(title)")
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 62)
+        .background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .animation(flow, value: allowed)
+    }
+
+    private var keys: some View {
+        VStack(spacing: 0) {
+            key("Clipboard history", "show", ShortcutDefaults.showCode, ShortcutDefaults.showMods)
+            key("Rewrite selected text", "rephrase", ShortcutDefaults.rephraseCode, ShortcutDefaults.rephraseMods)
+            key("Dictate", "dictate", ShortcutDefaults.dictateCode, ShortcutDefaults.dictateMods)
+            key("Read text on screen", "read", ShortcutDefaults.readCode, ShortcutDefaults.readMods)
+            key("Open Studio", "studio", ShortcutDefaults.studioCode, ShortcutDefaults.studioMods)
+            line("Circle to ask") { Text("Hold").foregroundStyle(.white.opacity(0.7)); caps(["⌃", "⌥"]) }
+            line("Open Jerox when you log in") {
+                Toggle("Open Jerox when you log in", isOn: $loginItem).labelsHidden().toggleStyle(.switch).tint(FaceMark.blue)
+                    .onChange(of: loginItem) { _, on in
+                        do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }
+                        catch { loginItem = SMAppService.mainApp.status == .enabled }
+                    }
+            }
+        }
+        .padding(.horizontal, 22).padding(.vertical, 8)
+        .frame(width: 480)
+        .background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func key(_ title: String, _ name: String, _ code: Int, _ mods: Int) -> some View {
+        let saved = UserDefaults.standard
+        return line(title) {
+            caps(shortcutParts(code: saved.object(forKey: "hotkey.\(name).code") as? Int ?? code, mods: saved.object(forKey: "hotkey.\(name).mods") as? Int ?? mods))
+        }
+    }
+
+    private func line(_ title: String, @ViewBuilder _ trailing: () -> some View) -> some View {
+        HStack(spacing: 6) { Text(title); Spacer(); trailing() }.font(.system(size: 13, weight: .medium)).frame(height: 44)
+    }
+
+    private func caps(_ parts: [String]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(parts, id: \.self) { part in
+                Text(part).font(.system(size: 13, weight: .medium)).padding(.horizontal, 6).frame(minWidth: 26, minHeight: 26)
+                    .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            }
+        }
+    }
+
+    // MARK: Words and buttons
+
+    private var chips: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(step.shots.enumerated()), id: \.offset) { i, item in
+                Button(item.label) { pick(i) }
+                    .buttonStyle(TourPill(on: i == shot))
+                    .accessibilityAddTraits(i == shot ? .isSelected : [])
+            }
+        }
+    }
+
+    private var words: some View {
+        VStack(spacing: 10) {
+            Text(step.title).font(.system(size: 34, weight: .semibold)).tracking(-0.7)
+                .id(step).transition(swap(AnyTransition(.blurReplace)))
+                .accessibilityAddTraits(.isHeader)
+            let text = current?.text ?? step.text
+            Text(text).font(.system(size: 15)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center).lineSpacing(3)
+                .frame(width: 640, height: 46, alignment: .top)
+                .id(text).transition(swap(AnyTransition(.blurReplace)))
+        }
+        .foregroundStyle(.white)
+    }
+
+    private var footer: some View {
+        ZStack {
+            HStack(spacing: 7) {
+                ForEach(steps.indices, id: \.self) { i in
+                    Button { go(i) } label: {
+                        Capsule().fill(i == index ? FaceMark.blue : .white.opacity(0.25)).frame(width: i == index ? 26 : 7, height: 7)
+                            .padding(.vertical, 8).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Step \(i + 1) of \(steps.count): \(steps[i].title)")
+                }
+            }
+            HStack {
+                if index > 0 {
+                    Button("Back") { go(index - 1) }.buttonStyle(TourPill(large: true)).keyboardShortcut(.leftArrow, modifiers: [])
+                } else if let version {
+                    Text("New in Jerox \(version)").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                } else {
+                    Button("Skip the tour", action: finish).buttonStyle(TourPill(large: true))
+                }
+                Spacer()
+                // The right arrow goes on too, but never closes the window.
+                if !isLast { Button("") { go(index + 1) }.keyboardShortcut(.rightArrow, modifiers: []).opacity(0).frame(width: 0).accessibilityHidden(true) }
+                Button(isLast ? version == nil ? "Start using Jerox" : "Done" : "Continue") { isLast ? finish() : go(index + 1) }
+                    .buttonStyle(TourPill(on: true, large: true)).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 14).padding(.bottom, 24)
+    }
+
+    // MARK: Pictures
+
+    private static var images: [String: NSImage] = [:]
+    /// `size` is in pixels.
+    private static func image(_ name: String) -> NSImage? {
+        if let known = images[name] { return known }
+        guard let url = Bundle.main.url(forResource: "tour-\(name)", withExtension: "webp"), let image = NSImage(contentsOf: url), let rep = image.representations.first else { return nil }
+        image.size = NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
+        images[name] = image
+        return image
+    }
+    /// The tour is seen once; its pictures should not stay in memory.
+    static func forgetPictures() { images = [:] }
+}
+
+private struct TourPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.96 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+private struct TourPill: ButtonStyle {
+    var on = false
+    var large = false
+    @State private var isOver = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: large ? 14 : 12.5, weight: .semibold))
+            .foregroundStyle(on ? .black : .white)
+            .padding(.horizontal, large ? 20 : 13).frame(height: large ? 38 : 28)
+            .background(.white.opacity(on ? (isOver ? 0.88 : 1) : (isOver ? 0.24 : 0.14)), in: Capsule())
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+            .onHover { isOver = $0 }
     }
 }
