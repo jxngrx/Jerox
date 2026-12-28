@@ -217,6 +217,9 @@ struct FaceLessonView: View {
             }
         }
         .onDisappear { camera.stop() }
+        #if JEROX_HARNESS
+        .onReceive(NotificationCenter.default.publisher(for: .init("harnessFace"))) { if let frame = $0.object as? FaceFrame { lesson.add(frame) } }
+        #endif
     }
 
     private func save() {

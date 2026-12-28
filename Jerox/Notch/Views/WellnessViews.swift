@@ -252,6 +252,7 @@ struct BreakView: View {
         .overlay { if let earned, earned > 0, !MotionTokens.shouldReduceMotion { Confetti() } }
         #if JEROX_HARNESS
         .onAppear { earned = Self.harnessEarned }
+        .onReceive(NotificationCenter.default.publisher(for: .init("harnessTakeBreak"))) { _ in kind.seconds > 0 ? count() : finish() }
         #endif
     }
 

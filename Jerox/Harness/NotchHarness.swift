@@ -55,6 +55,9 @@ enum NotchHarness {
         case "extras":
             await extras(notch)
             await HarnessWindows.extras(notch: notch, model: model, out: out)
+        case "film": await film(notch)
+        case "film2": await filmPicker(model); await filmFace()
+        case "site": await HarnessSite.run(notch, model, out)
         case "circle": await NotchCircleAskController.shared.harnessCheck(out: out, label: label)
         default: await measure(notch)
         }
@@ -290,11 +293,111 @@ enum NotchHarness {
         write(view, to: out.appendingPathComponent("\(name).png"), width: 1100, height: 400)
     }
 
+    /// The real break reminders, frame by frame, for videos. Sample points only.
+    private static func film(_ notch: NotchWindowController) async {
+        let yesterday = Date().addingTimeInterval(-86_400).timeIntervalSinceReferenceDate
+        let sample = Data("{\"total\":290,\"today\":20,\"streak\":6,\"day\":\(yesterday),\"last\":{}}".utf8)
+        if let wellness = try? JSONDecoder().decode(Wellness.self, from: sample) { NotchPreferences.wellness = wellness; notch.state.wellness = wellness }
+        guard let view = notch.harnessPanel?.contentView else { return }
+        let tile = NSHostingView(rootView: FilmPoints(state: notch.state))
+        let window = NSWindow(contentRect: NSRect(x: -9000, y: -9000, width: 520, height: 420), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false; window.isOpaque = false; window.backgroundColor = .clear; window.contentView = tile; window.orderBack(nil)
+        await pause(0.5)
+        await record(tile, "points", seconds: 3, width: 520, height: 420) { await pause(0.8); notch.finish(.breathe) }
+        window.close()
+        for (kind, wait, tail) in [(WellnessKind.posture, 2.4, 3.0), (.eyes, 2.0, 5.0), (.water, 2.0, 3.0)] {
+            await record(view, "\(kind)", seconds: 0.3 + wait + tail, width: 560, height: 230) {
+                await pause(0.3); notch.remind(kind)
+                await pause(wait); NotificationCenter.default.post(name: .init("harnessTakeBreak"), object: nil)
+            }
+            notch.collapse(); await pause(1.5)
+        }
+    }
+
+    static func offscreen(_ view: some View, _ width: CGFloat, _ height: CGFloat) -> (NSWindow, NSView) {
+        let window = NSWindow(contentRect: NSRect(x: -9000, y: -9000, width: width, height: height), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false; window.isOpaque = false; window.backgroundColor = .clear
+        window.appearance = NSAppearance(named: .darkAqua)
+        let host = NSHostingView(rootView: view)
+        host.sizingOptions = []
+        window.contentView = host; window.orderBack(nil)
+        return (window, host)
+    }
+
+    /// The real clipboard list with invented copies: open, type two letters, one left.
+    private static func filmPicker(_ model: AppModel) async {
+        model.history = ClipboardHistory()
+        for text in ["npm run build", "Invoice 2041 is due on Friday", "14 Lake View Road, Pune 411001", "Meeting moved to 4 pm", "https://example.com/brief"] {
+            model.add(Captured(clip: Clip(text, kind: classifyText(text))))
+        }
+        if let cat = try? Data(contentsOf: out.deletingLastPathComponent().appendingPathComponent("cat.png")) {
+            model.add(Captured(clip: Clip("", kind: .image, blobExt: "png", hash: sha256Hex(cat)), payload: cat, thumb: thumbnailPNG(cat)))
+        }
+        let (window, view) = offscreen(PickerView(model: model, onPaste: { _, _ in }), PickerMetrics.width, PickerMetrics.height)
+        await pause(0.8)
+        await record(view, "list", seconds: 3.2, width: PickerMetrics.width, height: PickerMetrics.height) {
+            await pause(1.0); model.history.setQuery("l")
+            await pause(0.25); model.history.setQuery("la")
+        }
+        window.close()
+    }
+
+    /// Learning a face and the scan, driven by numbers. The camera stays off.
+    private static func filmFace() async {
+        FaceLessonView.harnessLesson = FaceLesson()
+        let (lesson, ring) = offscreen(FaceLessonView(), 400, 440)
+        await pause(0.8)
+        await record(ring, "learn", seconds: 2.6, width: 400, height: 326) {
+            func show(_ times: Int, yaw: Double = 0, pitch: Double = 0, eyes: Double = 0.3) async {
+                for _ in 0..<times { NotificationCenter.default.post(name: .init("harnessFace"), object: FaceFrame(time: 0, print: [1, 0], eyes: eyes, yaw: yaw, pitch: pitch)); await pause(0.045) }
+            }
+            await pause(0.3)
+            await show(6); await show(4, yaw: 0.4); await show(4, yaw: -0.4); await show(4, pitch: 0.2)
+            for _ in 0..<3 { await show(1, eyes: 0.1); await show(1) }
+        }
+        lesson.close()
+        FaceID.shared.harness(faces: [], password: true, phase: .looking)
+        let (drop, view) = offscreen(FaceNotchView(face: .shared, top: 32), 201, 182)
+        await record(view, "scan", seconds: 4.2, width: 201, height: 182) {
+            await pause(1.3); FaceID.shared.harness(faces: [], password: true, phase: .blink)
+            await pause(1.0); FaceID.shared.harness(faces: [], password: true, phase: .known("Sam"))
+        }
+        drop.close()
+    }
+
+    private struct FilmPoints: View {
+        var state: NotchState
+        var body: some View {
+            PointsTile(wellness: state.wellness).frame(width: 120).environment(\.colorScheme, .dark)
+                .animation(.spring(response: 0.6), value: state.wellness.total)
+                .scaleEffect(4).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private static func record(_ view: NSView, _ name: String, seconds: Double, width: CGFloat, height: CGFloat, _ act: @escaping @MainActor () async -> Void) async {
+        let folder = out.appendingPathComponent(name)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let b = view.bounds, rect = NSRect(x: b.midX - width / 2, y: view.isFlipped ? b.minY : b.maxY - height, width: width, height: height)
+        var frames: [(Double, NSBitmapImageRep)] = []
+        let start = Date()
+        Task { await act() }
+        while Date().timeIntervalSince(start) < seconds {
+            if let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(width * 3), pixelsHigh: Int(height * 3), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = rect.size
+                view.cacheDisplay(in: rect, to: rep); frames.append((Date().timeIntervalSince(start), rep))
+            }
+            await pause(max(0.002, Double(frames.count) / 30 - Date().timeIntervalSince(start)))
+        }
+        for (time, rep) in frames { try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(String(format: "%06.3f.png", time))) }
+        print("\(name): \(frames.count) frames in \(seconds) s")
+    }
+
     static func write(_ view: NSView, to url: URL, width: CGFloat? = nil, height: CGFloat? = nil) {
         let b = view.bounds
         let w = min(width ?? b.width, b.width), h = min(height ?? b.height, b.height)
         let rect = NSRect(x: b.midX - w / 2, y: view.isFlipped ? b.minY : b.maxY - h, width: w, height: h)
-        guard let rep = view.bitmapImageRepForCachingDisplay(in: rect) else { return }
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(w * 2), pixelsHigh: Int(h * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        rep.size = rect.size
         view.cacheDisplay(in: rect, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }

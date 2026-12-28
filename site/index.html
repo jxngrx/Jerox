@@ -3,1134 +3,431 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jerox — Supercharged Dynamic Notch for Mac</title>
-<meta name="description" content="Jerox brings Dynamic Notch widgets, live media HUD, AI session replies, smart file tray, clipboard history, rewrite, dictation, and screen OCR to your Mac.">
-<meta property="og:title" content="Jerox — Supercharged Dynamic Notch for Mac">
-<meta property="og:description" content="Dynamic Notch, clipboard history, rewrite, dictation, and screen text reading. Local-first and open source.">
-<meta property="og:image" content="media/app-icon.png">
-<meta name="theme-color" content="#000000">
+<title>Jerox: your Mac’s notch, with a job</title>
+<meta name="description" content="Jerox is a free, open source Mac app: a notch with music, messages, AI sessions and files, plus clipboard history, rewriting, dictation and 81 offline tools.">
+<link rel="canonical" href="https://jerox.jxngrx.com/">
+<meta property="og:title" content="Jerox: your Mac’s notch, with a job">
+<meta property="og:description" content="Music, messages, AI sessions, files and everything you copy, at the top of your Mac. Free and open source.">
+<meta property="og:image" content="https://jerox.jxngrx.com/media/ui/og.jpg">
+<meta property="og:url" content="https://jerox.jxngrx.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2358">
 <link rel="icon" type="image/png" href="media/favicon.png">
 <link rel="preload" href="media/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="media/hero-poster.jpg" as="image">
+<link rel="preload" href="media/ui/closed.webp" as="image">
+<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("live")</script>
 <style>
 @font-face { font-family: "Inter"; src: url("media/fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("media/fonts/jetbrainsmono.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-
 :root {
-  --bg: #000000;
-  --surface: #0b0b12;
-  --card: #11121c;
-  --line: rgba(255,255,255,.09);
-  --line-2: rgba(255,255,255,.16);
-  --fg: #f5f6fa;
-  --muted: #9a9cae;
-  --faint: #6c6f82;
-  --blue: #1a2cff;
-  --blue-btn: #101cf5;
-  --blue-hi: #3948ff;
-  --peri: #b3b5f9;
-  --lav: #e9ebff;
-  --lav-bg: #f4f5fc;
-  --ink: #111111;
-  --ink-muted: #6e6e73;
-  --green: #30d158;
-  --amber: #ff9f0a;
-  --red: #ff453a;
-  --rose: #ff375f;
-  --cyan: #64d2ff;
-  --violet: #7c6cff;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --spring: cubic-bezier(.2, .65, .3, 1);
+  --night: #000; --panel: #0c0c0e; --line: rgba(255,255,255,.14);
+  --fg: #f4f4f5; --muted: #a9a9b3;
+  --blue: #0a84ff; --btn: #0068d6; --btn-hi: #0071e3;
+  --dusk: linear-gradient(#2b2358 0%, #5a3170 34%, #b04d6b 66%, #f0895a 86%);
+  --ember: #f0895a; --plum: #2a1230;
   --ease: cubic-bezier(.16, 1, .3, 1);
-  color-scheme: dark;
+  --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark; accent-color: var(--blue); scrollbar-color: #55555e #000;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-padding-top: 70px; -webkit-text-size-adjust: 100%; }
+body { background: var(--night); color: var(--fg); font: 400 17px/1.55 var(--sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--blue); color: #fff; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+ol, ul { list-style: none; padding: 0; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
+h1, h2 { font-weight: 600; letter-spacing: -.035em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: clamp(44px, 7vw, 96px); max-width: 11ch; }
+h2 { font-size: clamp(34px, 4.6vw, 60px); max-width: 17ch; }
+h3 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.lede { color: var(--muted); font-size: clamp(17px, 1.5vw, 20px); max-width: 56ch; margin-top: 16px; text-wrap: pretty; }
+section { padding-block: clamp(100px, 13vw, 170px); }
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 999px; background: var(--btn); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; transition: background .2s, transform .2s var(--ease); }
+.btn:hover { background: var(--btn-hi); } .btn:active { transform: scale(.97); }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 60; background: #fff; color: #000; padding: 10px 16px; border-radius: 10px; }
+.skip:focus { top: 12px; }
+kbd { font: 500 13px/1 var(--mono); background: #1c1c21; border: 1px solid #2c2c33; border-bottom-width: 2px; border-radius: 7px; padding: 7px 9px; color: #e3e3e8; white-space: nowrap; }
+
+/* The menu bar is the site's navigation, and the notch hangs in the middle of it. */
+.bar { position: fixed; inset: 0 0 auto; height: 38px; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13.5px; background: rgba(10,8,22,.62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.bar nav { display: flex; gap: 20px; align-items: center; }
+.bar a { text-decoration: none; padding: 8px 0; } .bar nav a:hover { text-decoration: underline; }
+.brand { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.notch { display: none; }
+.live .notch { display: block; position: fixed; top: 0; left: 50%; z-index: 40; width: 0; pointer-events: none; }
+.notch i { position: absolute; top: -30px; left: 0; background: #000; }
+.notch img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 50% 0; opacity: 0; will-change: transform, opacity; }
+
+/* Without motion every step is a plain picture with its text. */
+.stage { padding: 0; position: relative; }
+.pin { position: relative; overflow: hidden; background: var(--dusk); padding: 80px 20px; }
+.steps { display: grid; gap: 90px; position: relative; z-index: 2; }
+.step > img { margin: 0 auto 28px; }
+.say { text-align: center; display: grid; justify-items: center; gap: 16px; }
+.say p { font-size: clamp(17px, 1.5vw, 20px); max-width: 46ch; text-wrap: pretty; }
+.say .acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 24px; margin-top: 8px; }
+.say .fine { font-size: 15px; }
+.live .stage { height: calc(100svh + (var(--n) - 1) * 78svh); }
+.live .pin { position: sticky; top: 0; height: 100svh; padding: 0; }
+.live .step > img { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.live .steps { position: absolute; inset: 0; }
+.live .say { position: absolute; inset: max(330px, 42svh) 0 auto; padding: 0 20px; opacity: var(--o, 0); transform: translateY(calc((1 - var(--o, 0)) * 26px * var(--dir, 1))); visibility: hidden; }
+.live .first .say { top: 46%; translate: 0 -50%; }
+.live .step.on .say { visibility: visible; }
+
+.sky, .water { position: absolute; inset: 0; }
+.water { inset: 82% 0 0; background: linear-gradient(#a24a63, #241638 85%); }
+.lantern { position: absolute; left: var(--x); top: var(--y); width: calc(clamp(110px, 17vw, 240px) * var(--s)); transform: translate(-50%, calc(var(--p, 0) * var(--d) * -46vh)); overflow: visible; will-change: transform; }
+.night .pin { background: linear-gradient(#141233, #3b2560 60%, #7b3a68); }
+.ember .pin { background: linear-gradient(#0d2b33, #17505a 62%, #3f8f86); }
+
+html:not(.live) .pin { background: linear-gradient(#2b2358, #5a3170 60%, #7d3a66); } html:not(.live) .pin .sky { display: none; }
+
+/* Where you type */
+.type { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 60px; margin-top: 70px; }
+.job { padding: 26px 0; }
+.job h3 { font-size: clamp(24px, 2.4vw, 32px); letter-spacing: -.025em; line-height: 1.15; margin-bottom: 10px; }
+.job p { color: var(--muted); max-width: 44ch; margin-bottom: 14px; }
+.job img { margin: 22px 0 0; }
+.desk { display: none; }
+@media (min-width: 900px) {
+  .live .job { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; opacity: .38; transition: opacity .5s; align-items: flex-start; }
+  .live .job.on { opacity: 1; }
+  .live .job img { display: none; }
+  .live .desk { display: block; position: sticky; top: calc(50vh - 260px); height: 520px; border-radius: 28px; overflow: hidden; background: var(--dusk); }
+  .desk img { position: absolute; inset: 0; margin: auto; opacity: 0; transform: translateY(24px) scale(.97); transition: opacity .45s, transform .8s var(--ease); filter: drop-shadow(0 24px 40px rgba(0,0,0,.4)); }
+  .desk img.on { opacity: 1; transform: none; }
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--bg); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; }
-a { color: inherit; text-decoration: none; }
-button, input { font-family: inherit; }
-img { display: block; max-width: 100%; }
-.tab-num { font-variant-numeric: tabular-nums; }
-.wrap { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
-.center { text-align: center; }
+/* Player: grows to the edges */
+.player { padding-bottom: 0; }
+.grow { margin-top: 60px; }
+.grow img { width: 100%; }
+.live .grow { height: 190vh; }
+.live .grow div { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.live .grow img { width: 100%; height: 100%; object-fit: cover; clip-path: inset(calc((1 - var(--p, 0)) * 14%) calc((1 - var(--p, 0)) * 20%) round calc((1 - var(--p, 0)) * 34px)); transform: scale(calc(.82 + var(--p, 0) * .18)); }
 
-/* ── typography ── */
-h1, h2, h3 { font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
-h1 { font-size: clamp(44px, 6.8vw, 84px); line-height: 1.02; }
-h2 { font-size: clamp(32px, 4.8vw, 56px); line-height: 1.06; }
-h2 .dim, h3 .dim { color: var(--muted); font-weight: 600; }
-.light-sec h2 .dim { color: var(--ink-muted); }
-.sub { font-size: clamp(16px, 1.55vw, 20px); color: var(--muted); max-width: 60ch; margin: 16px auto 0; text-wrap: pretty; }
-.grad-text { background: linear-gradient(120deg, #e5e7ff 0%, #8f96ff 42%, #1a2cff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.kbd { display: inline-flex; gap: 4px; align-items: center; }
-.kbd kbd { font-family: var(--mono); font-size: 11px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: rgba(255,255,255,.07); border: 1px solid var(--line-2); color: #e4e6f0; display: inline-flex; align-items: center; justify-content: center; }
+/* Widgets */
+.strip { overflow: hidden; margin-top: 60px; }
+.strip img { width: 1100px; max-width: none; margin-inline: auto; }
+.live .strip img { transform: translateX(calc((.5 - var(--p, .5)) * 34vw)); }
+.gallery { display: grid; grid-template-columns: 7fr 5fr; gap: 50px; align-items: center; margin-top: 60px; }
+.gallery img { border-radius: 17px; }
+.gallery p + p { margin-top: 16px; } .gallery p { color: var(--muted); max-width: 48ch; } .gallery b { color: var(--fg); font-weight: 600; }
 
-/* ── buttons ── */
-.pill { height: 44px; padding: 0 22px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14.5px; font-weight: 600; border: 0; cursor: pointer; white-space: nowrap; transition: transform .22s var(--spring), background .2s, box-shadow .25s, color .2s; }
-.pill:active { transform: scale(.96); }
-.pill-blue { background: var(--blue-btn); color: #fff; box-shadow: 0 10px 28px -8px rgba(16,28,245,.65); }
-.pill-blue:hover { background: var(--blue-hi); }
-.pill-lav { background: var(--lav); color: #0c104a; }
-.pill-lav:hover { background: #fff; }
-.pill-white { background: #fff; color: #0a0b10; }
-.pill-white:hover { background: var(--lav); }
-.pill-dark { background: #0b0e36; color: #fff; border: 1px solid rgba(255,255,255,.16); }
-.pill-dark:hover { background: #141956; }
-.pill-sm { height: 34px; padding: 0 15px; font-size: 13px; }
-.arrow-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.06); color: #fff; display: grid; place-items: center; cursor: pointer; font-size: 16px; transition: background .2s, transform .2s var(--spring), border-color .2s; }
-.arrow-btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
-.arrow-btn:active { transform: scale(.92); }
-.light-sec .arrow-btn { background: #eef0fb; border-color: rgba(17,17,17,.12); color: #111; }
-.light-sec .arrow-btn:hover { background: #e1e4f8; }
+/* Pets */
+.pets { background: var(--ember); color: var(--plum); padding-block: clamp(80px, 10vw, 130px); }
+.pets .lede { color: #4a1c33; }
+.zoo { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 50px; }
+.zoo li { text-align: center; font-weight: 600; }
+.pet { width: 200px; max-width: 100%; aspect-ratio: 1; margin: 0 auto 4px; background: var(--img) 0 0 / 2400% 100%; }
 
-/* ── persistent navs ── */
-.gnav { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 56px; padding: 0 clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,.62); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border-bottom: 1px solid rgba(255,255,255,.07); transition: opacity .35s, transform .35s var(--ease); }
-.gnav.hidden { opacity: 0; transform: translateY(-100%); pointer-events: none; }
-.gnav-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-.gnav-links { display: flex; gap: 24px; font-size: 13px; color: rgba(255,255,255,.72); }
-.gnav-links a:hover { color: #fff; }
-.gnav-right { display: flex; align-items: center; gap: 10px; }
+/* Studio */
+.studio-shot { margin-top: 60px; border-radius: 17px; border: 1px solid var(--line); }
+.live .studio-shot { transform: perspective(1600px) rotateX(calc((1 - var(--p, 1)) * 16deg)) scale(calc(.94 + var(--p, 1) * .06)); transform-origin: 50% 100%; }
+.tools { columns: 3; column-gap: 40px; margin-top: 60px; }
+.tools div { break-inside: avoid; padding-bottom: 30px; }
+.tools p { color: var(--muted); font-size: 15px; margin-top: 6px; }
 
-.lnav { position: fixed; inset: 0 0 auto 0; z-index: 70; height: 54px; padding: 0 clamp(16px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; background: rgba(10,10,16,.78); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border-bottom: 1px solid rgba(255,255,255,.09); transform: translateY(-105%); opacity: 0; transition: transform .35s var(--spring), opacity .3s, background .35s, color .35s, border-color .35s; }
-.lnav.show { transform: translateY(0); opacity: 1; }
-.lnav.light { background: rgba(255,255,255,.86); color: var(--ink); border-bottom-color: rgba(17,17,17,.08); }
-.lnav-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-.lnav-right { display: flex; align-items: center; gap: 14px; font-size: 13px; }
-.lnav-meta { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.lnav.light .lnav-meta { color: var(--ink-muted); }
-
-.float-pill { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); z-index: 65; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 16px; border-radius: 9999px; background: rgba(15,16,26,.86); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 20px 50px -10px rgba(0,0,0,.78); opacity: 0; transition: transform .4s var(--spring), opacity .3s; white-space: nowrap; }
-.float-pill.show { transform: translate(-50%, 0); opacity: 1; }
-.float-pill span { font-size: 13px; color: #e4e6f2; font-weight: 500; }
-
-/* ── scroll reveal ── */
-.rv { opacity: 0; transform: translateY(20px); transition: opacity .65s var(--spring), transform .65s var(--spring); }
-.rv.in { opacity: 1; transform: none; }
-
-/* ── section spacing ── */
-.sec { padding: clamp(78px, 10vw, 132px) 0; position: relative; }
-.sec-head { text-align: center; max-width: 780px; margin: 0 auto clamp(34px, 5vw, 56px); }
-
-/* ── 1. HERO (minimalist scroll-triggered recording) ── */
-.hero-scroll { position: relative; height: 280vh; background: #000; }
-.hero-sticky { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 84px 0 36px; text-align: center; background: radial-gradient(720px 380px at 50% 18%, rgba(26,44,255,.18), transparent 70%), #000; }
-.hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #d6d9ec; margin-bottom: 18px; }
-.hero-eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--blue-hi); box-shadow: 0 0 10px var(--blue-hi); }
-.hero-ctas { margin-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.hero-trust { margin-top: 12px; font-size: 12px; color: var(--faint); font-family: var(--mono); }
-.hero-clip { margin: 28px auto 0; width: min(1040px, 100%); padding: 8px; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border: 1px solid var(--line-2); box-shadow: 0 40px 110px -24px rgba(0,0,0,.92), 0 0 80px -36px rgba(26,44,255,.5); }
-.hero-clip video { width: 100%; aspect-ratio: 2088 / 658; border-radius: 15px; display: block; background: #05060a; object-fit: cover; }
-.clip-bar { display: flex; align-items: center; gap: 12px; padding: 10px 8px 2px; font-family: var(--mono); font-size: 11px; color: var(--faint); }
-.clip-track { flex: 1; height: 2px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
-.clip-track b { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--blue-hi), var(--cyan)); transform-origin: left; transform: scaleX(0); }
-.clip-btn { border: 1px solid var(--line-2); background: rgba(255,255,255,.05); color: #eef0fa; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: background .2s, border-color .2s; }
-.clip-btn:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); }
-.hero-notch { background: #020305; border: 1px solid rgba(255,255,255,.14); border-top: 0; border-radius: 0 0 24px 24px; padding: 14px 18px; width: min(500px, 90%); box-shadow: 0 22px 54px -10px rgba(0,0,0,.95), 0 0 40px -10px rgba(26,44,255,.35); transition: width .45s var(--spring), border-color .3s; }
-.hn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.hn-w { border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); padding: 10px; text-align: left; }
-.hn-w small { display: block; font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; }
-.hn-w strong { display: block; font-size: 14px; color: #fff; margin-top: 3px; font-variant-numeric: tabular-nums; }
-
-/* ── 2. PROOF / HIGHLIGHTS ── */
-.proof { padding: 48px 0 64px; border-bottom: 1px solid var(--line); }
-.proof-quote { font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; letter-spacing: -0.02em; max-width: 28ch; margin: 0 auto; color: #f5f6fa; min-height: 2.8em; transition: opacity .3s; }
-.proof-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 40px; }
-.proof-tabs button { height: 32px; padding: 0 13px; border-radius: 9999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; transition: all .22s var(--spring); }
-.proof-tabs button.on { background: #fff; color: #0b0b12; border-color: #fff; font-weight: 600; }
-.stat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; border-top: 1px solid var(--line); padding-top: 30px; }
-.stat-bar b { display: block; font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.stat-bar span { font-size: 13px; color: var(--muted); }
-
-/* ── 3. HORIZONTAL CAROUSELS ── */
-.carousel-track { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 4px max(20px, calc((100vw - 1160px) / 2)) 12px; scrollbar-width: none; }
-.carousel-track::-webkit-scrollbar { display: none; }
-.c-slide { flex: 0 0 min(820px, 86vw); scroll-snap-align: center; border-radius: 28px; background: var(--card); border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; }
-.c-visual { height: 340px; position: relative; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(480px circle at 50% 15%, var(--g, rgba(26,44,255,.22)), transparent 65%), #07080e; }
-.c-cap { padding: 20px 26px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 1px solid var(--line); }
-.c-cap h3 { font-size: 20px; letter-spacing: -0.02em; }
-.c-cap p { font-size: 14px; color: var(--muted); margin-top: 2px; }
-.c-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
-.c-dots { display: flex; gap: 6px; padding: 8px 12px; border-radius: 9999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
-.c-dots button { height: 7px; width: 7px; border-radius: 999px; border: 0; background: rgba(255,255,255,.26); cursor: pointer; transition: width .32s var(--spring), background .25s; }
-.c-dots button.on { width: 24px; background: #fff; }
-.c-arrows { display: flex; gap: 8px; }
-
-/* ── 4. FILE TRAY / SEGMENTED SHOWCASE ── */
-.seg-wrap { display: inline-grid; grid-template-columns: 1fr 1fr; position: relative; padding: 4px; border-radius: 9999px; background: rgba(255,255,255,.07); border: 1px solid var(--line-2); margin-bottom: 26px; }
-.seg-wrap button { position: relative; z-index: 2; border: 0; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; padding: 9px 22px; border-radius: 9999px; cursor: pointer; white-space: nowrap; text-align: center; transition: color .25s; }
-.seg-wrap button.on { color: #0a0b12; }
-.seg-thumb { position: absolute; z-index: 1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9999px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.28); transition: transform .35s var(--spring), left .35s var(--spring), width .35s var(--spring); }
-
-/* ── custom notch widget builder ── */
-.cw-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: stretch; }
-.cw-card { border-radius: 24px; background: var(--card); border: 1px solid var(--line); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
-.cw-notch { background: #020305; border: 1px solid rgba(255,255,255,.14); border-top: 0; border-radius: 0 0 24px 24px; padding: 14px 18px; min-height: 112px; display: flex; align-items: center; justify-content: center; box-shadow: 0 24px 60px -12px rgba(0,0,0,.92); transition: width .35s var(--spring); margin: 0 auto; }
-.cw-stage { flex: 1; min-height: 210px; border-radius: 18px; background: radial-gradient(360px circle at 50% 0%, rgba(26,44,255,.22), transparent 65%), #07080e; border: 1px solid var(--line); padding: 0 18px 22px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
-.cw-code { width: 100%; min-height: 152px; resize: vertical; border-radius: 14px; border: 1px solid var(--line-2); background: #07080e; color: #dbe2ff; padding: 12px 14px; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; outline: none; }
-.cw-code:focus { border-color: rgba(100,130,255,.7); }
-@media (max-width: 900px) { .cw-grid { grid-template-columns: 1fr; } }
-
-/* ── real Jerox Studio UI (mirrors StudioView.swift) ── */
-.studio-shell { display: grid; grid-template-columns: 238px 1fr; border-radius: 26px; background: linear-gradient(180deg, rgba(16,18,26,.96), rgba(9,10,16,.98)); border: 1px solid var(--line-2); box-shadow: 0 40px 110px -24px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.1); overflow: hidden; min-height: 500px; text-align: left; }
-.st-side { padding: 16px 12px; background: rgba(6,7,12,.72); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
-.st-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 6px; }
-.st-brand strong { display: block; font-size: 13.5px; letter-spacing: -0.015em; }
-.st-brand span { display: block; font-size: 10.5px; color: var(--faint); font-family: var(--mono); }
-.st-search { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,.055); border: 1px solid var(--line); }
-.st-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: #fff; font-size: 12px; outline: none; }
-.st-search input::placeholder { color: var(--faint); }
-.st-search kbd { font-family: var(--mono); font-size: 9.5px; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.08); color: var(--muted); }
-.st-cats { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
-.st-cat { width: 100%; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 7px 8px; border-radius: 10px; display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 500; cursor: pointer; text-align: left; transition: background .2s, border-color .2s, color .2s; }
-.st-cat:hover { background: rgba(255,255,255,.05); color: #fff; }
-.st-cat.on { color: #fff; font-weight: 600; background: color-mix(in srgb, var(--cc, #0a84ff) 18%, transparent); border-color: color-mix(in srgb, var(--cc, #0a84ff) 38%, transparent); }
-.st-dot { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; background: var(--cc, #0a84ff); flex: none; }
-.st-cnt { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
-.st-main { padding: 24px 26px; background: radial-gradient(500px circle at 90% 0%, color-mix(in srgb, var(--st-acc, #0a84ff) 16%, transparent), transparent 65%); display: flex; flex-direction: column; gap: 18px; }
-.st-head h3 { font-size: 24px; letter-spacing: -0.03em; }
-.st-head p { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
-.st-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.st-tool { border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); padding: 13px 14px; transition: border-color .2s, background .2s, transform .25s var(--spring); }
-.st-tool:hover { border-color: color-mix(in srgb, var(--cc, #0a84ff) 50%, transparent); background: rgba(255,255,255,.065); transform: translateY(-2px); }
-.st-tool strong { display: block; font-size: 13px; color: #fff; letter-spacing: -0.01em; }
-.st-tool span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
-.st-tool small { display: inline-block; margin-top: 7px; font-family: var(--mono); font-size: 9.5px; color: var(--cc, #8caeff); text-transform: uppercase; letter-spacing: .05em; }
-@media (max-width: 900px) { .studio-shell { grid-template-columns: 1fr; } .st-side { border-right: 0; border-bottom: 1px solid var(--line); } .st-cats { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .st-cat { width: auto; flex: none; } .st-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px) { .st-grid { grid-template-columns: 1fr; } }
-.stage-card { border-radius: 28px; background: var(--card); border: 1px solid var(--line); padding: clamp(20px, 4vw, 38px); min-height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background-image: radial-gradient(500px circle at 50% 0%, rgba(255,159,10,.14), transparent 65%); }
-.feat-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 26px; }
-.fg-item { padding: 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
-.fg-item h3 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.015em; }
-.fg-item p { font-size: 13.5px; color: var(--muted); }
-
-/* ── 5. LIVE MEDIA TABS ── */
-.media-stage { border-radius: 28px; background: radial-gradient(520px circle at 50% 10%, rgba(255,55,95,.22), transparent 65%), #090a11; border: 1px solid var(--line); min-height: 340px; padding: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-.tab-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
-.tab-line button { border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; padding: 9px 16px; border-radius: 9999px; cursor: pointer; transition: all .25s var(--spring); }
-.tab-line button.on { background: var(--blue-btn); border-color: var(--blue-btn); color: #fff; }
-.tab-desc { text-align: center; margin-top: 14px; font-size: 14.5px; color: var(--muted); min-height: 1.5em; }
-
-/* ── 7a. ASYMMETRIC BENTO ── */
-.bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
-.bt { grid-column: span 4; border-radius: 24px; background: var(--card); border: 1px solid var(--line); padding: 24px; min-height: 230px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; transition: transform .35s var(--spring), border-color .3s; }
-.bt:hover { transform: translateY(-3px); border-color: var(--line-2); }
-.bt.s8 { grid-column: span 8; } .bt.s6 { grid-column: span 6; }
-.bt::before { content: ""; position: absolute; inset: 0; background: radial-gradient(320px circle at 85% 15%, var(--g, rgba(26,44,255,.16)), transparent 65%); pointer-events: none; }
-.bt h3 { font-size: 20px; letter-spacing: -0.02em; position: relative; }
-.bt p { font-size: 13.5px; color: var(--muted); margin-top: 6px; position: relative; max-width: 38ch; }
-.bt-tag { display: inline-flex; width: fit-content; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--line); font-family: var(--mono); font-size: 10.5px; color: #e4e6f2; }
-
-/* ── 7b. INTERACTIVE DYNAMIC ISLAND STAGE ── */
-.island-stage { border-radius: 30px; background: radial-gradient(560px circle at 50% 45%, rgba(26,44,255,.22), transparent 65%), #06070c; border: 1px solid var(--line); padding: 64px 20px 44px; display: flex; flex-direction: column; align-items: center; gap: 28px; }
-.big-island { background: #020305; border: 1px solid rgba(255,255,255,.16); border-radius: 9999px; padding: 14px 22px; min-width: min(440px, 92%); display: flex; align-items: center; justify-content: space-between; gap: 18px; box-shadow: 0 30px 80px -10px rgba(0,0,0,.95), 0 0 60px -16px rgba(26,44,255,.5); transition: all .4s var(--spring); }
-.bi-time { font-family: var(--mono); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; }
-.bi-switch { display: flex; gap: 6px; padding: 5px; border-radius: 9999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
-.bi-switch button { height: 34px; padding: 0 16px; border-radius: 9999px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .25s var(--spring); }
-.bi-switch button.on { background: #fff; color: #0b0b12; }
-
-/* ── 8. DEEP BLUE SKY BAND (#modules) ── */
-.sky-band { background: linear-gradient(180deg, #000 0%, #b3b5f9 8%, #2d33ee 20%, #1016c8 44%, #0c11a4 64%, #1219ed 82%, #6c70f3 92%, #000 100%); padding: 120px 0; color: #fff; }
-.sky-switch { display: inline-flex; width: 64px; height: 34px; border-radius: 999px; background: rgba(255,255,255,.28); padding: 4px; vertical-align: middle; margin-left: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,.35); transition: background .25s; }
-.sky-switch.on { background: #30d158; }
-.sky-switch i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .35s var(--spring); }
-.sky-switch.on i { transform: translateX(30px); }
-.marquee { overflow: hidden; margin: 40px 0 36px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-.mq-row { display: flex; gap: 14px; width: max-content; animation: mq 28s linear infinite; margin-bottom: 14px; }
-.mq-row.rev { animation-direction: reverse; animation-duration: 32s; }
-@keyframes mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.mq-pill { padding: 12px 18px; border-radius: 16px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(12px); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
-.sky-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
-.sky-card { border-radius: 22px; background: rgba(6,10,60,.48); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(18px); padding: 22px; }
-.sky-card h3 { font-size: 18px; margin-bottom: 6px; }
-.sky-card p { font-size: 13.5px; color: rgba(255,255,255,.8); }
-
-/* ── 9. SPLIT CUSTOMIZE (#customize) ── */
-.split-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: center; }
-.acc-list { display: flex; flex-direction: column; gap: 10px; }
-.acc-item { border-radius: 18px; border: 1px solid var(--line); background: var(--surface); padding: 18px 20px; text-align: left; cursor: pointer; color: #fff; transition: border-color .25s, background .25s; }
-.acc-item.on { border-color: rgba(26,44,255,.65); background: rgba(26,44,255,.1); }
-.acc-item strong { display: block; font-size: 17px; letter-spacing: -0.015em; }
-.acc-item p { font-size: 13.5px; color: var(--muted); margin-top: 6px; display: none; }
-.acc-item.on p { display: block; }
-.custom-preview { border-radius: 26px; background: radial-gradient(400px circle at 50% 0%, rgba(100,210,255,.18), transparent 65%), #090a11; border: 1px solid var(--line); padding: 34px 20px; min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
-
-/* ── 10. LIGHT ON YOUR MAC ── */
-.bat-card { max-width: 760px; margin: 0 auto; border-radius: 30px; background: var(--card); border: 1px solid var(--line); padding: clamp(38px, 6vw, 68px) clamp(24px, 5vw, 56px); text-align: center; }
-.bat-icon { width: 64px; height: 34px; margin: 0 auto 24px; border-radius: 9px; border: 2px solid var(--green); padding: 4px; position: relative; box-shadow: 0 0 40px rgba(48,209,88,.45); }
-.bat-icon::after { content: ""; position: absolute; right: -7px; top: 9px; width: 4px; height: 12px; border-radius: 0 3px 3px 0; background: var(--green); }
-.bat-icon b { display: block; height: 100%; width: 78%; border-radius: 4px; background: var(--green); }
-.bat-card p { font-size: clamp(18px, 2.2vw, 24px); color: var(--muted); margin-top: 18px; line-height: 1.4; }
-.bat-card p em { color: #fff; font-style: normal; font-weight: 600; }
-
-/* ── 11. TRY FREE COBALT CARD ── */
-.try-card { border-radius: 32px; background: radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px) 0 0/16px 16px, linear-gradient(145deg, #2533ff 0%, #101cf5 55%, #0b13b8 100%); padding: clamp(48px, 7vw, 84px) 24px; text-align: center; color: #fff; box-shadow: 0 40px 100px -24px rgba(16,28,245,.55); }
-.try-card img { width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
-.try-card p { color: rgba(255,255,255,.85); margin-top: 10px; font-size: 17px; }
-
-/* ── 12. LIGHT MODE ARC (#get-jerox, #faq, .outro, footer) ── */
-.light-sec { background: #ffffff; color: var(--ink); }
-.trust-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
-.trust-pills span { padding: 7px 14px; border-radius: 999px; background: var(--lav-bg); color: #2b3268; font-size: 13px; font-weight: 500; }
-.get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 40px; align-items: stretch; }
-.get-dark { border-radius: 30px; background: #07080e; color: #fff; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 460px; }
-.get-lav { border-radius: 30px; background: var(--lav-bg); color: var(--ink); padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; }
-.get-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; border-radius: 999px; background: #e3e6f7; }
-.get-seg button { border: 0; background: transparent; color: #404668; border-radius: 999px; padding: 10px 8px; cursor: pointer; font-size: 12.5px; line-height: 1.25; transition: background .25s, color .2s; }
-.get-seg button strong { display: block; font-size: 13.5px; color: var(--ink); }
-.get-seg button.on { background: var(--blue-btn); color: rgba(255,255,255,.88); }
-.get-seg button.on strong { color: #fff; }
-.range-slider { width: 100%; accent-color: var(--blue-btn); cursor: pointer; height: 6px; }
-.check-list { list-style: none; display: grid; gap: 9px; font-size: 14px; color: #2a2c38; }
-.check-list li { display: flex; align-items: center; gap: 9px; }
-.check-list i { width: 18px; height: 18px; border-radius: 50%; background: var(--blue-btn); color: #fff; display: grid; place-items: center; font-size: 11px; font-style: normal; flex: none; }
-.price-big { font-size: 42px; font-weight: 700; letter-spacing: -0.04em; color: var(--blue-btn); font-variant-numeric: tabular-nums; line-height: 1; }
-
-/* FAQ */
-.faq-list { max-width: 760px; margin: 0 auto; border-top: 1px solid rgba(17,17,17,.1); }
-.faq-item { border-bottom: 1px solid rgba(17,17,17,.1); }
-.faq-q { width: 100%; background: none; border: 0; padding: 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; font-size: 17px; font-weight: 600; color: var(--ink); cursor: pointer; letter-spacing: -0.015em; }
-.faq-a { max-height: 0; overflow: hidden; transition: max-height .35s var(--spring), padding .35s; color: var(--ink-muted); font-size: 15px; line-height: 1.6; }
-.faq-item.open .faq-a { max-height: 240px; padding-bottom: 20px; }
-.faq-q span:last-child { transition: transform .3s var(--spring); font-size: 18px; color: var(--ink-muted); }
-.faq-item.open .faq-q span:last-child { transform: rotate(180deg); }
-
-/* Outro + Footer */
-.outro { padding: 90px 20px 72px; text-align: center; background: #fff; color: var(--ink); }
-.outro img { width: 78px; height: 78px; margin: 0 auto 20px; border-radius: 20px; box-shadow: 0 20px 44px -12px rgba(16,28,245,.3); }
-footer.gfoot { background: #fff; color: var(--ink); border-top: 1px solid rgba(17,17,17,.08); padding: 48px 0 0; overflow: hidden; }
-.foot-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding-bottom: 36px; font-size: 13.5px; }
-.foot-cols h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin-bottom: 12px; }
-.foot-cols a { display: block; color: #2b2d38; padding: 4px 0; }
-.foot-cols a:hover { color: var(--blue-btn); }
-.foot-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 0 24px; border-top: 1px solid rgba(17,17,17,.08); font-size: 12.5px; color: var(--ink-muted); }
-.giant-word { font-size: clamp(110px, 24vw, 310px); font-weight: 700; letter-spacing: -0.055em; line-height: .72; text-align: center; color: var(--blue-btn); margin-bottom: -.08em; user-select: none; }
-
-/* Wave helper */
-.wave { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
-.wave b { width: 3px; border-radius: 2px; background: var(--rose); animation: wv 1s var(--spring) infinite; transform-origin: bottom; }
-.wave.paused b { animation-play-state: paused; opacity: .35; }
-@keyframes wv { 0%,100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
-.n-btn { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.06); color: #fff; font-size: 12px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .2s, border-color .2s; }
-.n-btn:hover { background: rgba(255,255,255,.14); }
-.n-btn.on { background: rgba(26,44,255,.28); border-color: rgba(100,130,255,.7); }
-.dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
-
-@media (max-width: 900px) {
-  .gnav-links, .side-device { display: none; }
-  .stat-bar { grid-template-columns: repeat(2, 1fr); }
-  .feat-grid-6, .sky-cards { grid-template-columns: 1fr; }
-  .bt, .bt.s8, .bt.s6 { grid-column: 1 / -1; }
-  .split-2, .get-grid { grid-template-columns: 1fr; }
-  .foot-cols { grid-template-columns: repeat(2, 1fr); }
+/* Facts */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 56px; }
+.two li { padding: 14px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.two li b { color: var(--fg); font-weight: 600; }
+.two h3 { font-size: 22px; margin-bottom: 18px; }
+.keys li { display: flex; justify-content: space-between; align-items: center; gap: 20px; color: var(--fg); }
+details { border-top: 1px solid var(--line); }
+summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
+summary::marker { color: var(--muted); }
+details p { color: var(--muted); padding: 0 0 20px; max-width: 60ch; }
+.end { background: var(--dusk); position: relative; overflow: hidden; text-align: center; padding-block: 160px 220px; }
+.end > :not(.sky) { position: relative; z-index: 2; }
+.end h2 { margin-inline: auto; } .end p { margin: 18px auto 26px; max-width: 46ch; font-size: 18px; }
+.end .sky { --p: .3; }
+footer { padding: 34px 0 44px; color: var(--muted); font-size: 15px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; } footer .wrap span { margin-right: auto; }
+@media (max-width: 899px) {
+  .bar nav { display: none; }
+  .type, .gallery, .two { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .tools { columns: 1; }
+  .zoo { grid-template-columns: 1fr 1fr; gap: 24px 0; } .pet { width: 150px; }
+  .live .grow { height: 130vh; } .live .grow div { height: 62vh; top: 19vh; }
+  .live .say { top: 36svh; } .live .first .say { top: 42%; }
+  .lantern:nth-child(2) { display: none; } .lantern { top: calc(var(--y) * .55 + 42%); width: calc(120px * var(--s)); }
+  .strip img { width: 820px; }
 }
-@media (max-width: 560px) {
-  .hn-grid { grid-template-columns: 1fr; }
-  .float-pill { max-width: calc(100vw - 24px); }
-  .float-pill span { display: none; }
-}
+@media (min-width: 560px) and (max-width: 899px) { .tools { columns: 2; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffc76a" stop-opacity=".5"/><stop offset=".55" stop-color="#ffb45a" stop-opacity=".13"/><stop offset="1" stop-color="#ffb45a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="paper" x2="0" y2="1"><stop offset="0" stop-color="#f26f42"/><stop offset="1" stop-color="#ffeaa8"/></linearGradient>
+  <g id="lantern"><circle cx="100" cy="135" r="190" fill="url(#glow)"/><path d="M46 210H154C190 110 172 30 100 30S10 110 46 210Z" fill="url(#paper)"/><path d="M78 210C66 120 78 50 100 30M122 210C134 120 122 50 100 30" fill="none" stroke="#c9542f" stroke-opacity=".35" stroke-width="2"/></g>
+</defs></svg>
 
-<!-- Persistent Global Nav -->
-<nav class="gnav" id="gnav" aria-label="Global">
-  <a class="gnav-brand" href="#top"><img src="media/jerox-mark.png" alt="" width="24" height="24">Jerox</a>
-  <div class="gnav-links">
-    <a href="#studio">Studio</a>
-    <a href="#film-gallery">Notch</a>
-    <a href="#smart-tray">Tray</a>
-    <a href="#custom-widgets">Widgets</a>
-    <a href="#get-jerox">Download</a>
-    <a href="#faq">FAQ</a>
-  </div>
-  <div class="gnav-right">
-    <a class="pill pill-sm pill-white" href="#get-jerox">Get Jerox</a>
-  </div>
-</nav>
+<header class="bar">
+  <a class="brand" href="#main"><img src="media/jerox-mark.png" alt="" width="18" height="18">Jerox</a>
+  <nav aria-label="Main"><a href="#typing">Typing</a><a href="#widgets">Widgets</a><a href="#studio">Tools</a><a href="#privacy">Privacy</a><a href="https://github.com/jxngrx/Jerox/releases/latest">Download</a></nav>
+</header>
+<div class="notch" id="notch" aria-hidden="true"><i></i></div>
 
-<!-- Sticky Local Nav (auto-flips dark -> light) -->
-<nav class="lnav" id="lnav" aria-label="Local">
-  <div class="lnav-left"><img src="media/jerox-mark.png" alt="" width="20" height="20"><span>Jerox</span></div>
-  <div class="lnav-right">
-    <span class="lnav-meta tab-num" id="lnav-meta">MIT · Free on Mac</span>
-    <a class="pill pill-sm pill-blue" href="#get-jerox">Download</a>
-  </div>
-</nav>
+<main id="main">
+  <section class="stage" style="--n:7" data-stage>
+    <div class="pin"><div class="sky" aria-hidden="true"><svg class="lantern" style="--x:8%;--y:58%;--s:1;--d:1.3" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:17%;--y:26%;--s:0.42;--d:0.5" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:86%;--y:30%;--s:0.5;--d:0.6" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:92%;--y:62%;--s:0.86;--d:1.1" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:64%;--y:76%;--s:0.3;--d:0.35" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><div class="water"></div></div><ol class="steps">
+      <li class="step first" data-state="closed">
+        <img src="media/ui/closed.webp" width="299" height="34" alt="The closed Jerox notch with a song cover and a sound wave." loading="lazy" decoding="async">
+        <div class="say"><h1>Your notch has a job now.</h1>
+          <p>Jerox puts music, messages, files, AI sessions and everything you copy at the top of your Mac.</p>
+          <p class="acts"><a class="btn" href="https://github.com/jxngrx/Jerox/releases/latest">Download for Mac</a><a class="link" href="https://github.com/jxngrx/Jerox">See the code</a></p>
+          <p class="fine">Free and open source. macOS 15.1 or later.</p></div>
+      </li>
+      <li class="step " data-state="nook">
+        <img src="media/ui/nook.webp" width="1005" height="238" alt="The open notch: a song, processor, memory, battery and disk, a focus timer and to-dos." loading="lazy" decoding="async">
+        <div class="say"><h2>Point at it and it opens.</h2><p>Your song, your Mac’s health, a focus timer and today’s tasks. Tasks sync with Apple Reminders both ways.</p></div>
+      </li>
+      <li class="step " data-state="lyrics">
+        <img src="media/ui/lyrics.webp" width="770" height="252" alt="The music tab with lyrics that follow the song." loading="lazy" decoding="async">
+        <div class="say"><h2>Sing the right words.</h2><p>Lyrics follow the song beside the player. Tap a line to jump to it.</p></div>
+      </li>
+      <li class="step " data-state="ai">
+        <img src="media/ui/ai.webp" width="780" height="254" alt="A Claude session in the notch with its last answer and a reply field." loading="lazy" decoding="async">
+        <div class="say"><h2>Your AI is waiting. Answer it here.</h2><p>See what Claude and other coding agents are doing, and reply without changing windows.</p></div>
+      </li>
+      <li class="step " data-state="tray">
+        <img src="media/ui/tray.webp" width="780" height="254" alt="The tray holding three files with buttons to convert them." loading="lazy" decoding="async">
+        <div class="say"><h2>Drop files on the way somewhere.</h2><p>The tray holds them while you find the right folder. Convert them, or cut out a background, on the way.</p></div>
+      </li>
+      <li class="step " data-state="countdowns">
+        <img src="media/ui/countdowns.webp" width="780" height="274" alt="A tea timer and a trip countdown as round dials." loading="lazy" decoding="async">
+        <div class="say"><h2>Tea in four minutes. Lisbon in sixteen days.</h2><p>Set timers with a wheel. A sound and a message tell you when time is up.</p></div>
+      </li>
+      <li class="step " data-state="message">
+        <img src="media/ui/message.webp" width="400" height="138" alt="A message from Mia in the notch with a reply button." loading="lazy" decoding="async">
+        <div class="say"><h2>One message at a time.</h2><p>Notifications wait in line in the notch instead of covering your work. Their text stays on your Mac.</p></div>
+      </li>
+    </ol></div>
+  </section>
 
-<!-- Mid-scroll Floating Bottom Pill -->
-<div class="float-pill" id="float-pill">
-  <span>Jerox · Open source &amp; local-first</span>
-  <a class="pill pill-sm pill-blue" href="https://github.com/jxngrx/Jerox/releases">Download</a>
-  <a class="pill pill-sm pill-lav" href="https://github.com/jxngrx/Jerox">GitHub</a>
-</div>
-
-<main id="top">
-  <!-- 1. HERO: Minimalist scroll-triggered clip -->
-  <header class="hero-scroll" id="hero-scroll">
-    <div class="hero-sticky">
-      <div class="wrap">
-        <div class="hero-eyebrow"><i></i>macOS 15.1 &amp; Tahoe · Dynamic Notch</div>
-        <h1>Your notch,<br><span class="grad-text">built for flow.</span></h1>
-        <p class="sub">Real screen recording of Jerox — scroll down to scrub through Nook widgets, live Media HUD, AI replies, Smart Tray, and clipboard tools.</p>
-        <div class="hero-ctas">
-          <a class="pill pill-blue" href="https://github.com/jxngrx/Jerox/releases">Download for macOS</a>
-          <a class="pill pill-lav" href="https://github.com/jxngrx/Jerox">View on GitHub</a>
-        </div>
-        <p class="hero-trust">Open source MIT · Local-first · Free forever · ⌘⌥⌃J</p>
-
-        <div class="hero-clip">
-          <video id="hero-video" src="media/hero-clip.mp4" poster="media/hero-poster.jpg" muted playsinline preload="auto" aria-label="Jerox Dynamic Notch real recording scrubbed by scroll"></video>
-          <div class="clip-bar">
-            <span id="clip-status">Scroll to scrub</span>
-            <div class="clip-track"><b id="clip-prog"></b></div>
-            <span class="tab-num" id="clip-time">0.0s</span>
-            <button type="button" class="clip-btn" id="clip-play">Play</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- 2. JEROX STUDIO (real StudioView UI — second section) -->
-  <section class="sec" id="studio">
+  <section id="typing">
     <div class="wrap">
-      <div class="sec-head rv">
-        <h2>Not just a notch. <span class="dim">A full offline Studio.</span></h2>
-        <p class="sub">Jerox Studio packs 81 native macOS tools for images, PDFs, media, text, developer workflows, color, files, and cheat sheets — all in one fast dark window.</p>
-      </div>
-      <div class="studio-shell rv" id="studio-shell" aria-label="Interactive Jerox Studio preview">
-        <aside class="st-side">
-          <div class="st-brand">
-            <img src="media/jerox-mark.png" alt="" width="28" height="28">
-            <div><strong>Jerox Studio</strong><span>81 Offline Tools</span></div>
-          </div>
-          <div class="st-search">
-            <input type="search" id="st-search" placeholder="Find any tool…" autocomplete="off" aria-label="Search Jerox Studio tools">
-            <kbd>⌘K</kbd>
-          </div>
-          <div class="st-cats" id="st-cats"></div>
-        </aside>
-        <div class="st-main" id="st-main">
-          <div class="st-head">
-            <h3 id="st-cat-title">Overview</h3>
-            <p id="st-cat-sub">All your offline Mac tools, ready where you work.</p>
-          </div>
-          <div class="st-grid" id="st-tool-grid"></div>
+      <h2>It opens where you’re typing.</h2>
+      <p class="lede">Press a shortcut in any app. Jerox does the job and puts the result back at your cursor.</p>
+      <div class="type">
+        <div>
+          <article class="job" data-pic="clipboard"><h3>The thing you copied an hour ago</h3><p>Text, links, code, colors and pictures, newest first. Type two letters to find it and press Return to paste.</p><kbd>⌃ ⌥ ⌘ V</kbd><img src="media/ui/clipboard.webp" width="360" height="380" loading="lazy" alt="Clipboard history with a picture, text, a link, an address, code and a color."></article>
+          <article class="job" data-pic="rewrite"><h3>The message, but politer</h3><p>Select what you wrote, pick a tone, and the new version replaces it. Use your own AI key, or a downloaded model that works offline.</p><kbd>⌘ ⇧ R</kbd><img src="media/ui/rewrite.webp" width="300" height="176" loading="lazy" alt="A small menu to rephrase as friendly chat, professional chat or professional mail."></article>
+          <article class="job" data-pic="dictate"><h3>The long one you’d rather say</h3><p>Talk, and the text appears at your cursor. Speech is turned into text on your Mac.</p><kbd>⌃ ⌥ ⌘ D</kbd><img src="media/ui/dictate.webp" width="420" height="110" loading="lazy" alt="The dictation bar with live text and a sound wave."></article>
+          <article class="job" data-pic="circle"><h3>The thing you can’t describe</h3><p>Hold Control and Option, circle it on the screen, and ask. This one uses your own AI key.</p><kbd>⌃ ⌥ hold</kbd><img src="media/ui/circle.webp" width="490" height="216" loading="lazy" alt="A circled picture with the question What is this and an answer about sky lanterns."></article>
         </div>
+        <div class="desk" aria-hidden="true"></div>
       </div>
     </div>
   </section>
 
-  <!-- 2b. HIGHLIGHTS & STATS -->
-  <section class="proof" id="proof">
-    <div class="wrap center">
-      <blockquote class="proof-quote" id="proof-quote">“Everything opens at your cursor and hands the result back to the app you were already using.”</blockquote>
-      <div class="proof-tabs" id="proof-tabs">
-        <button type="button" class="on" data-q="“Everything opens at your cursor and hands the result back to the app you were already using.”">Local Flow</button>
-        <button type="button" data-q="“On-device Whisper models and Apple Vision OCR keep your voice and screen private on this Mac.”">Privacy First</button>
-        <button type="button" data-q="“Fluid 120Hz spring physics make the MacBook notch feel alive — media HUD, widgets, and AI replies.”">Native Craft</button>
-        <button type="button" data-q="“Open source under the MIT license. No telemetry, no account required, no subscription.”">Open Source</button>
-      </div>
-      <div class="stat-bar">
-        <div><b>81</b><span>offline Studio tools</span></div>
-        <div><b>9</b><span>real Notch tabs</span></div>
-        <div><b>5</b><span>verified Whisper models</span></div>
-        <div><b>MIT</b><span>free &amp; open source</span></div>
-      </div>
+  <section class="stage ember" style="--n:4" data-stage>
+    <div class="pin"><ol class="steps">
+      <li class="step " data-state="posture">
+        <img src="media/ui/posture.webp" width="420" height="162" alt="A pink figure slumped on a stool, with the title Un-shrimp yourself." loading="lazy" decoding="async">
+        <div class="say"><h2>It notices the time. You fix the shrimp.</h2><p>Reminders come on a timer you choose. Jerox doesn’t watch you.</p></div>
+      </li>
+      <li class="step " data-state="eyes">
+        <img src="media/ui/eyes.webp" width="420" height="162" alt="Two tired eyes, with the title Look far, far away." loading="lazy" decoding="async">
+        <div class="say"><h2>Twenty seconds of far away.</h2><p>Look at something six metres off. Jerox counts for you.</p></div>
+      </li>
+      <li class="step " data-state="water">
+        <img src="media/ui/water.webp" width="420" height="162" alt="A sad glass of water, with the title I’m getting thirsty." loading="lazy" decoding="async">
+        <div class="say"><h2>Cheer up a glass of water.</h2><p>Every glass, stretch and rest earns points, levels and a streak.</p></div>
+      </li>
+      <li class="step " data-state="breathe">
+        <img src="media/ui/breathe.webp" width="420" height="162" alt="A purple flower with a face, with the title Breathe with me." loading="lazy" decoding="async">
+        <div class="say"><h2>One quiet minute.</h2><p>Breathe in as it grows, out as it shrinks. Then back to work.</p></div>
+      </li>
+    </ol></div>
+  </section>
+
+  <section class="player">
+    <div class="wrap"><h2>Then let the song have the whole screen.</h2><p class="lede">Full-size covers, large lyrics, and the same player on your lock screen while music plays.</p></div>
+    <div class="grow" data-grow><div><img src="media/ui/player.webp" width="1920" height="1107" loading="lazy" alt="The full-screen player with large lyrics over the song’s cover."></div></div>
+  </section>
+
+  <section id="widgets">
+    <div class="wrap"><h2>Fill the notch with what you like.</h2><p class="lede">Water, posture, a clock, how much of the day is left, a coin to toss. Switch on what you use and leave the rest.</p></div>
+    <div class="strip" data-p><img src="media/ui/widgets.webp" width="1100" height="238" loading="lazy" alt="The notch with small widgets for water, posture, eyes, breathing, points, a clock and the day."></div>
+    <div class="wrap gallery">
+      <img src="media/ui/gallery.webp" width="860" height="620" loading="lazy" alt="The widget gallery with live previews in four groups.">
+      <div><p><b>Make your own.</b> Describe a widget to Claude, ChatGPT or Gemini, paste the answer, and watch the live preview.</p><p><b>Closed off by design.</b> Widgets you add can’t load anything from the internet.</p></div>
     </div>
   </section>
 
-  <!-- 3. FILM GALLERY CAROUSEL -->
-  <section class="sec" id="film-gallery">
-    <div class="wrap sec-head rv">
-      <h2>Up top. <span class="dim">Everything, one glance away.</span></h2>
-    </div>
-    <div class="carousel-track" id="fg-track">
-      <article class="c-slide">
-        <div class="c-visual" style="--g:rgba(10,132,255,.26)">
-          <div class="hero-notch" style="border-radius:22px;border-top:1px solid rgba(255,255,255,.14)"><div class="hn-grid"><div class="hn-w"><small>CPU</small><strong style="color:#30d158">38%</strong></div><div class="hn-w"><small>BAT</small><strong style="color:#64d2ff">92%</strong></div><div class="hn-w"><small>NET</small><strong style="color:#7c6cff">84 Mb</strong></div></div></div>
-        </div>
-        <div class="c-cap"><div><h3>Nook Widgets</h3><p>Live sparklines and circular rings tucked right around the camera.</p></div><span class="kbd"><kbd>⌘⌥⌃J</kbd></span></div>
-      </article>
-      <article class="c-slide">
-        <div class="c-visual" style="--g:rgba(255,159,10,.22)">
-          <div style="width:min(400px,100%);background:#fff;color:#111;border-radius:16px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.55)">
-            <div style="font-size:12px;color:#6e6e73;margin-bottom:10px;font-family:var(--mono)">SEARCH HISTORY · ⌃⌥⌘V</div>
-            <div style="padding:8px 10px;border-radius:9px;background:rgba(10,132,255,.14);font-size:13px;font-weight:500">jxngrx.com/jerox</div>
-            <div style="padding:8px 10px;font-size:13px;color:#333">const pasteBack = true</div>
-            <div style="padding:8px 10px;font-size:13px;color:#555">#0A84FF</div>
-          </div>
-        </div>
-        <div class="c-cap"><div><h3>Clipboard History</h3><p>Every copy kept locally, newest first. Return pastes in the original format.</p></div><span class="kbd"><kbd>⌃⌥⌘V</kbd></span></div>
-      </article>
-      <article class="c-slide">
-        <div class="c-visual" style="--g:rgba(255,55,95,.26)">
-          <div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:20px;background:#020305;border:1px solid rgba(255,255,255,.16)">
-            <div style="width:54px;height:54px;border-radius:12px;background:radial-gradient(circle at 30% 25%,#ff375f,#7c2ae8 60%,#111)"></div>
-            <div><strong style="display:block">Midnight in Cupertino</strong><span style="font-size:12px;color:#9a9cae">Tahoe Waves · Spatial Audio</span></div>
-            <div class="wave"><b style="height:12px"></b><b style="height:22px;animation-delay:-.2s"></b><b style="height:16px;animation-delay:-.4s"></b><b style="height:25px;animation-delay:-.1s"></b></div>
-          </div>
-        </div>
-        <div class="c-cap"><div><h3>Now Playing &amp; HUD</h3><p>Album art and notch-only volume and brightness pills.</p></div><span class="kbd"><kbd>⌥Space</kbd></span></div>
-      </article>
-      <article class="c-slide">
-        <div class="c-visual" style="--g:rgba(124,108,255,.26)">
-          <div style="width:min(420px,100%);padding:16px;border-radius:20px;background:#020305;border:1px solid rgba(124,108,255,.4)">
-            <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px"><strong>Antigravity · Claude · Codex</strong><span style="color:#b4adff">Live</span></div>
-            <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;color:#e6e7f2">Refactored spring curve. Ready to apply?</div>
-          </div>
-        </div>
-        <div class="c-cap"><div><h3>AI Session Replies</h3><p>Monitor live coding agents and send inline replies from the notch.</p></div><span class="kbd"><kbd>⌘⇧R</kbd></span></div>
-      </article>
-      <article class="c-slide">
-        <div class="c-visual" style="--g:rgba(48,209,88,.24)">
-          <div style="width:min(380px,100%);padding:16px 20px;border-radius:20px;background:#191b22;border:1px solid rgba(255,255,255,.14);text-align:center">
-            <div style="font-style:italic;font-size:16px;color:#fff;margin-bottom:10px">“Remind me to ship the build before Friday.”</div>
-            <span style="font-size:11px;font-family:var(--mono);color:#30d158">● Whisper Small · On-device</span>
-          </div>
-        </div>
-        <div class="c-cap"><div><h3>Offline Dictation</h3><p>Apple Speech live text or downloaded Whisper models — 100% local.</p></div><span class="kbd"><kbd>⌃⌥⌘D</kbd></span></div>
-      </article>
-    </div>
-    <div class="wrap c-controls">
-      <div class="c-dots" id="fg-dots"></div>
-      <div class="c-arrows">
-        <button class="arrow-btn" type="button" id="fg-prev" aria-label="Previous slide">‹</button>
-        <button class="arrow-btn" type="button" id="fg-next" aria-label="Next slide">›</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. SMART TRAY / SEGMENTED SWITCHER -->
-  <section class="sec" id="smart-tray">
+  <section class="pets" data-pets>
     <div class="wrap">
-      <div class="sec-head rv">
-        <h2>Drop it. <span class="dim">Convert it.</span></h2>
-        <p class="sub">Hold files in the notch tray, fan out instant format converters, or search image-rich clipboard history.</p>
-      </div>
-      <div class="center">
-        <div class="seg-wrap" id="tray-seg">
-          <div class="seg-thumb" id="tray-thumb"></div>
-          <button type="button" class="on" data-t="tray">Smart Tray</button>
-          <button type="button" data-t="clip">Clipboard History</button>
-        </div>
-      </div>
-      <div class="stage-card rv" id="tray-stage">
-        <div style="width:min(480px,100%);padding:16px 20px;border-radius:18px;border:1px dashed rgba(255,159,10,.5);background:rgba(255,159,10,.08);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div><strong id="st-title">mockup-v4.heic on Tray</strong><div style="font-size:12px;color:var(--muted)" id="st-sub">Click a format to convert instantly</div></div>
-          <div style="display:flex;gap:6px" id="st-fmts">
-            <button class="n-btn" type="button" data-fmt="PNG">PNG</button>
-            <button class="n-btn" type="button" data-fmt="PDF">PDF</button>
-            <button class="n-btn" type="button" data-fmt="GIF">GIF</button>
-          </div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center" id="st-rows">
-          <span class="n-btn">Hero-Shot.heic · 2.4 MB</span>
-          <span class="n-btn">keyframe-spring.png · 640 KB</span>
-          <span class="n-btn">notes-draft.txt · Pinned</span>
-        </div>
-      </div>
-      <div class="feat-grid-6 rv">
-        <div class="fg-item"><h3>Drag in and out</h3><p>Stage files inside the notch without cluttering your desktop.</p></div>
-        <div class="fg-item"><h3>Instant converters</h3><p>Fan out PNG, PDF, and GIF export pills right on drop.</p></div>
-        <div class="fg-item"><h3>Pinned copies</h3><p>Pin frequent snippets, colors, and links so they never roll off.</p></div>
-        <div class="fg-item"><h3>Image previews</h3><p>Skim screenshots and visual copies alongside text and code.</p></div>
-        <div class="fg-item"><h3>Plain text paste</h3><p>Press Shift+Return to strip formatting on the way back in.</p></div>
-        <div class="fg-item"><h3>Local SQLite</h3><p>Stored on your Mac — nothing leaves your disk.</p></div>
-      </div>
+      <h2>Someone to chase your pointer.</h2>
+      <p class="lede">Pick a pet and it runs after the cursor, taps what you click, and falls asleep when you stop.</p>
+      <ul class="zoo">
+        <li><div class="pet" style="--img:url(media/ui/pet-rabbit.webp)"></div>Rabbit</li>
+        <li><div class="pet" style="--img:url(media/ui/pet-cat.webp)"></div>Cat</li>
+        <li><div class="pet" style="--img:url(media/ui/pet-penguin.webp)"></div>Penguin</li>
+        <li><div class="pet" style="--img:url(media/ui/pet-miner.webp)"></div>Block miner</li>
+      </ul>
     </div>
   </section>
 
-  <!-- 5. LIVE MEDIA & HUD TABS -->
-  <section class="sec" id="live-media">
+  <section class="stage night" style="--n:3" data-stage>
+    <div class="pin"><ol class="steps">
+      <li class="step " data-state="look">
+        <img src="media/ui/look.webp" width="201" height="136" alt="A face outline while the camera looks." loading="lazy" decoding="async">
+        <div class="say"><h2>Look at your Mac.</h2><p>Click the notch, or let it start by itself.</p></div>
+      </li>
+      <li class="step " data-state="blink">
+        <img src="media/ui/blink.webp" width="201" height="174" alt="A face outline with the words Now blink." loading="lazy" decoding="async">
+        <div class="say"><h2>Blink.</h2><p>A printed photo can’t do that.</p></div>
+      </li>
+      <li class="step " data-state="known">
+        <img src="media/ui/known.webp" width="201" height="136" alt="A tick in a circle." loading="lazy" decoding="async">
+        <div class="say"><h2>You’re in.</h2><p>For the lock screen, password windows and sudo in Terminal. It’s off until you set it up, and your face and password stay in this Mac’s Keychain. It uses the normal camera, so it’s less secure than Touch ID.</p></div>
+      </li>
+    </ol></div>
+  </section>
+
+  <section id="studio">
     <div class="wrap">
-      <div class="sec-head rv">
-        <h2>Your media, <span class="dim">alive.</span></h2>
+      <h2>81 small tools, so you can close the browser tab.</h2>
+      <p class="lede">Jerox Studio converts, trims, merges and cleans up files on your Mac. Your files are never uploaded. Download only the groups you use.</p>
+      <img class="studio-shot" data-tilt src="media/ui/studio.webp" width="1180" height="760" loading="lazy" alt="Jerox Studio with a place to drop files and groups for images, PDFs, media, text and code.">
+      <div class="tools">
+        <div><h3>Images</h3><p>Convert Format, Resize &amp; Scale, Crop &amp; Aspect, Compress Image, Remove Background, Blur &amp; Redact, EXIF &amp; Metadata, Watermark, Combine &amp; Stitch, App Icon Pack, Enhance &amp; Filters, Image ↔ Base64.</p></div>
+        <div><h3>PDFs</h3><p>Images → PDF, PDF → Images, Merge PDFs, Split / Extract, Organize Pages, Compress PDF, PDF → Text &amp; OCR, Watermark &amp; Numbers, Lock / Unlock PDF, Sign PDF, Markdown / Text → PDF.</p></div>
+        <div><h3>Screen and QR</h3><p>Read Screen Text, Screenshot Capture, Screen Eyedropper, Pin Image Window, QR &amp; Barcode Studio, Scan QR / Barcode, OCR from Image.</p></div>
+        <div><h3>Audio and video</h3><p>File → Transcript, Video → GIF, Extract Audio, Trim Media, Compress Video, Grab Video Frame, Mute Video, Convert Audio, Text to Speech.</p></div>
+        <div><h3>Text</h3><p>Case Converter, Clean &amp; Transform, Text Diff Checker, Extractors, Stats &amp; Unicode, Find &amp; Replace, Markdown Preview, Lorem Ipsum, AI Rewrite Studio.</p></div>
+        <div><h3>Developer</h3><p>JSON Studio, JSON → Code, Encode / Decode, JWT Inspector, Hash &amp; HMAC, AES-GCM Vault, ID &amp; Password Gen, Regex Tester, Epoch &amp; Timezones, Cron Explainer, Chmod Calculator, Number Bases, IP / CIDR Subnet, cURL → Code, XML / SQL / CSS.</p></div>
+        <div><h3>Color and design</h3><p>Color Converter, WCAG Contrast, Palette &amp; Shades, Gradient Builder, CSS &amp; Aspect Units, Font Browser.</p></div>
+        <div><h3>Files and system</h3><p>ZIP Archive, Bulk Renamer, Duplicate Finder, File Checksum, Directory Tree, Folder Disk Map, Keep Mac Awake, Floating Drop Shelf, Clipboard Queue, Local Ports.</p></div>
+        <div><h3>Resources</h3><p>Cheat Sheets, Snippets &amp; Templates.</p></div>
       </div>
-      <div class="media-stage rv">
-        <div style="height:36px;padding:0 16px;border-radius:999px;background:#020305;border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;gap:12px;min-width:240px" id="lm-hud">
-          <span style="font-family:var(--mono);font-size:11px;color:#ff375f" id="lm-hud-lbl">NOW PLAYING</span>
-          <div style="flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden"><div id="lm-hud-bar" style="width:62%;height:100%;background:#ff375f;transition:width .35s var(--spring),background .25s"></div></div>
-          <span class="tab-num" style="font-family:var(--mono);font-size:11px" id="lm-hud-val">62%</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:16px;padding:16px 22px;border-radius:22px;background:#030408;border:1px solid rgba(255,255,255,.12);max-width:460px;width:100%">
-          <div style="width:58px;height:58px;border-radius:14px;flex:none;background:radial-gradient(circle at 25% 25%,#ff375f,#7c2ae8 58%,#0d0e18)"></div>
-          <div style="flex:1;min-width:0"><strong>Midnight in Cupertino</strong><div style="font-size:12px;color:var(--muted)">Tahoe Waves · Spatial Audio</div></div>
-          <div class="wave" id="lm-wave"><b style="height:10px"></b><b style="height:20px;animation-delay:-.2s"></b><b style="height:16px;animation-delay:-.5s"></b><b style="height:26px;animation-delay:-.1s"></b></div>
-          <button type="button" class="n-btn" id="lm-play" aria-label="Toggle playback">❚❚</button>
-        </div>
-      </div>
-      <div class="tab-line" id="lm-tabs">
-        <button type="button" class="on" data-mode="art" data-desc="Full album artwork and animated waveform bars glide straight from the notch." data-lbl="NOW PLAYING" data-bar="62%" data-col="#ff375f">Album &amp; Wave</button>
-        <button type="button" data-mode="vol" data-desc="Notch-only volume HUD replaces the bulky macOS center overlay." data-lbl="VOLUME" data-bar="76%" data-col="#ff375f">Volume HUD</button>
-        <button type="button" data-mode="bri" data-desc="Crisp display brightness bar tucked cleanly beside the camera." data-lbl="BRIGHTNESS" data-bar="88%" data-col="#ffd60a">Brightness HUD</button>
-        <button type="button" data-mode="pill" data-desc="Keep playback controls visible inside a compact floating pill while you work." data-lbl="FLOATING PILL" data-bar="44%" data-col="#64d2ff">Floating Pill</button>
-      </div>
-      <p class="tab-desc" id="lm-desc">Full album artwork and animated waveform bars glide straight from the notch.</p>
     </div>
   </section>
 
-  <!-- 7a. ASYMMETRIC BENTO -->
-  <section class="sec" id="bento">
+  <section id="privacy" style="padding-top:0">
     <div class="wrap">
-      <div class="sec-head rv"><h2>The upgrade <span class="dim">your Mac deserves.</span></h2></div>
-      <div class="bento">
-        <article class="bt s8 rv" style="--g:rgba(10,132,255,.22)"><span class="bt-tag">⌃⌥⌘V · Clipboard</span><div><h3>History right at your cursor</h3><p>Search text, links, code, colors, and screenshots without leaving the app you’re typing in.</p></div></article>
-        <article class="bt rv" style="--g:rgba(124,108,255,.24)"><span class="bt-tag">⌘⇧R · Rewrite</span><div><h3>Rephrase in place</h3><p>Pick a tone — Friendly, Professional, or your own prompt — and paste back instantly.</p></div></article>
-        <article class="bt rv" style="--g:rgba(48,209,88,.2)"><span class="bt-tag">⌃⌥⌘D · Dictate</span><div><h3>Offline Whisper dictation</h3><p>Live Apple Speech or pinned Hugging Face Whisper models verified by SHA-256.</p></div></article>
-        <article class="bt s8 rv" style="--g:rgba(100,210,255,.2)"><span class="bt-tag">⌃⌥⌘T · Vision OCR</span><div><h3>Read text off anything on screen</h3><p>Drag over an image, video frame, or locked PDF. Text is recognized locally on your Mac.</p></div></article>
-        <article class="bt s6 rv" style="--g:rgba(255,55,95,.22)"><span class="bt-tag">Live HUD</span><div><h3>Volume, brightness &amp; media</h3><p>Replace system overlays with crisp notch-only pills and live waveform controls.</p></div></article>
-        <article class="bt s6 rv" style="--g:rgba(255,159,10,.2)"><span class="bt-tag">Smart Tray</span><div><h3>Drop, stash &amp; convert</h3><p>Park files in the notch and export PNG, PDF, or GIF in a single click.</p></div></article>
+      <h2>What stays, and what goes online.</h2>
+      <div class="two">
+        <div><h3>Stays on your Mac</h3><ul>
+          <li><b>Everything you copy.</b> History is a file on your disk.</li>
+          <li><b>Your voice and screen.</b> Dictation and screen reading run locally.</li>
+          <li><b>Notifications, face and password.</b> Never sent anywhere.</li>
+          <li><b>No account, no tracking.</b></li>
+        </ul></div>
+        <div><h3>Goes online when you use it</h3><ul>
+          <li><b>Rewriting and circle to ask.</b> To the AI service you choose, with your own key.</li>
+          <li><b>Lyrics and song covers.</b> From LRCLIB and Apple.</li>
+          <li><b>Prices and subscriber counts.</b> Only if you add those widgets.</li>
+          <li><b>Updates, features and models.</b> When you download them.</li>
+        </ul></div>
       </div>
-    </div>
-  </section>
-
-  <!-- 7b. INTERACTIVE DYNAMIC ISLAND -->
-  <section class="sec" id="island-demo">
-    <div class="wrap">
-      <div class="sec-head rv"><h2>Your Mac can go further. <span class="dim">Way further.</span></h2></div>
-      <div class="island-stage rv">
-        <div class="big-island" id="bi-box">
-          <div style="display:flex;align-items:center;gap:12px">
-            <span class="dot" id="bi-dot" style="width:10px;height:10px;background:#0a84ff;box-shadow:0 0 12px #0a84ff"></span>
-            <div><strong style="display:block;font-size:15px" id="bi-title">Focus Timer</strong><span style="font-size:12px;color:var(--muted)" id="bi-sub">Deep work session</span></div>
-          </div>
-          <div class="bi-time" id="bi-time">24:26</div>
-        </div>
-        <div class="bi-switch" id="bi-switch">
-          <button type="button" class="on" data-bi="hub">Hub</button>
-          <button type="button" data-bi="tray">Tray</button>
-          <button type="button" data-bi="widgets">Widgets</button>
+      <div class="two" style="margin-top:110px">
+        <div><h3>Shortcuts</h3><ul class="keys">
+          <li>Clipboard history <kbd>⌃ ⌥ ⌘ V</kbd></li><li>Rewrite <kbd>⌘ ⇧ R</kbd></li><li>Dictate <kbd>⌃ ⌥ ⌘ D</kbd></li><li>Read text on the screen <kbd>⌃ ⌥ ⌘ T</kbd></li><li>Open Studio <kbd>⌃ ⌥ ⌘ J</kbd></li>
+        </ul><p class="lede" style="font-size:15px">You can change every one in Settings.</p></div>
+        <div><h3>Questions</h3>
+          <details><summary>Does it need a Mac with a notch?</summary><p>No. On other Macs and screens Jerox draws its own, or a floating island if you prefer.</p></details>
+          <details><summary>Is it really free?</summary><p>Yes. Jerox is open source under the MIT license. If you use an AI service with your own key, that service may charge you.</p></details>
+          <details><summary>Which permissions does it ask for?</summary><p>Accessibility to paste for you, the microphone and speech recognition for dictation, and screen recording to read text on the screen. Each is asked for when you first use that feature. Calendar, Reminders and the camera are optional.</p></details>
+          <details><summary>Can it rewrite without the internet?</summary><p>Yes. Download a writing model in Settings, and rewriting runs on your Mac.</p></details>
+          <details><summary>How do updates work?</summary><p>Jerox checks GitHub and offers new versions inside the app.</p></details>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 8. DEEP BLUE SKY BAND -->
-  <section class="sky-band" id="modules">
-    <div class="wrap center">
-      <h2 class="rv">Just add Modules.<button type="button" class="sky-switch on" id="sky-toggle" aria-label="Toggle modules"><i></i></button></h2>
-      <p class="sub rv" style="color:rgba(255,255,255,.86)">Modular tools built into one native Swift &amp; SwiftUI menu-bar app. Enable only what you use.</p>
-      <div class="marquee" aria-hidden="true">
-        <div class="mq-row">
-          <div class="mq-pill">● Clipboard History</div><div class="mq-pill">● Live Media HUD</div><div class="mq-pill">● Nook Widgets</div><div class="mq-pill">● AI Replies</div><div class="mq-pill">● Smart Tray</div><div class="mq-pill">● Whisper Offline</div><div class="mq-pill">● Screen OCR</div><div class="mq-pill">● Wellness Peek</div>
-          <div class="mq-pill">● Clipboard History</div><div class="mq-pill">● Live Media HUD</div><div class="mq-pill">● Nook Widgets</div><div class="mq-pill">● AI Replies</div><div class="mq-pill">● Smart Tray</div><div class="mq-pill">● Whisper Offline</div><div class="mq-pill">● Screen OCR</div><div class="mq-pill">● Wellness Peek</div>
-        </div>
-        <div class="mq-row rev">
-          <div class="mq-pill">● Keychain Secrets</div><div class="mq-pill">● Rephrase Prompts</div><div class="mq-pill">● Volume Pill</div><div class="mq-pill">● Brightness Pill</div><div class="mq-pill">● Wi-Fi Ticker</div><div class="mq-pill">● CPU &amp; RAM Rings</div><div class="mq-pill">● Plain Paste</div><div class="mq-pill">● OTA Updates</div>
-          <div class="mq-pill">● Keychain Secrets</div><div class="mq-pill">● Rephrase Prompts</div><div class="mq-pill">● Volume Pill</div><div class="mq-pill">● Brightness Pill</div><div class="mq-pill">● Wi-Fi Ticker</div><div class="mq-pill">● CPU &amp; RAM Rings</div><div class="mq-pill">● Plain Paste</div><div class="mq-pill">● OTA Updates</div>
-        </div>
-      </div>
-      <div class="sky-cards rv" style="text-align:left">
-        <div class="sky-card"><h3>Nook Widgets</h3><p>CPU, Battery, Storage, RAM, and Network as sparklines or circular rings.</p></div>
-        <div class="sky-card"><h3>AI Session Bridge</h3><p>Claude, Codex, and Antigravity status pills with inline replies.</p></div>
-        <div class="sky-card"><h3>System Wellness</h3><p>Live Wi-Fi throughput ticker paired with gentle Drink Water reminders.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 9. SPLIT CUSTOMIZE -->
-  <section class="sec" id="customize">
-    <div class="wrap">
-      <div class="sec-head rv"><h2>Make it <span class="dim">yours.</span></h2></div>
-      <div class="split-2 rv">
-        <div class="acc-list" id="cz-acc">
-          <button type="button" class="acc-item on" data-cz="widgets"><strong>Add a widget.</strong><p>Toggle CPU, Battery, RAM, Storage, or Network chips directly in the notch.</p></button>
-          <button type="button" class="acc-item" data-cz="style"><strong>Switch the style.</strong><p>Flip live telemetry between crisp sparkline graphs and circular rings.</p></button>
-          <button type="button" class="acc-item" data-cz="resize"><strong>Size it automatically.</strong><p>The notch shell expands and contracts with 120Hz spring physics as widgets change.</p></button>
-        </div>
-        <div class="custom-preview">
-          <div id="nk-pill" style="background:#020305;border:1px solid rgba(100,210,255,.35);border-radius:0 0 22px 22px;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;transition:width .42s var(--spring);overflow:hidden"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center" id="nk-chips"></div>
-          <div style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="nk-info">Width: 276px · Graph style</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 9b. CUSTOM NOTCH WIDGETS (real NotchCustomWidgetView UI) -->
-  <section class="sec" id="custom-widgets">
-    <div class="wrap">
-      <div class="sec-head rv">
-        <h2>Build your own <span class="dim">notch widget.</span></h2>
-        <p class="sub">Copy Jerox’s built-in AI prompt, generate a compact 140×84 HTML/JSON widget, and paste it straight into Nook. Renders locally in a transparent WebView.</p>
-      </div>
-      <div class="cw-grid rv">
-        <div class="cw-card">
-          <div class="cw-stage">
-            <div class="cw-notch" id="cw-notch" style="width:176px">
-              <div id="cw-preview"></div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center" id="cw-presets">
-              <button type="button" class="n-btn on" data-cw="pomodoro">Focus 24:18</button>
-              <button type="button" class="n-btn" data-cw="weather">Bengaluru 26°</button>
-              <button type="button" class="n-btn" data-cw="ship">Build Passing</button>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted)">
-            <span id="cw-meta">140×84px · Transparent WebView</span>
-            <label style="display:flex;align-items:center;gap:8px">Width <input type="range" id="cw-width" min="120" max="280" step="10" value="140" style="width:88px;accent-color:var(--blue-hi)"></label>
-          </div>
-        </div>
-        <div class="cw-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <strong style="font-size:15px">CustomNotchWidget JSON / HTML</strong>
-            <button type="button" class="n-btn" id="cw-copy-prompt">Copy AI Prompt</button>
-          </div>
-          <textarea class="cw-code" id="cw-code" spellcheck="false" aria-label="Custom widget HTML snippet"></textarea>
-          <p style="font-size:12.5px;color:var(--muted);margin:0">Edit the snippet above to live-preview directly inside the notch shell. Supports JSON schema <code style="font-family:var(--mono);color:#d8ddff">{ name, width, html }</code> or raw HTML.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 10. LIGHT ON YOUR MAC -->
-  <section class="sec" id="light-on-mac">
-    <div class="wrap">
-      <div class="bat-card rv">
-        <div class="bat-icon" aria-hidden="true"><b></b></div>
-        <h2>Light on your Mac.</h2>
-        <p>Native SwiftUI and AppKit. Local-first processing. <em>It never keeps your Mac awake unless you ask.</em></p>
-        <div style="margin-top:22px;font-family:var(--mono);font-size:12px;color:var(--green)">Low power friendly · On-device Speech, Whisper &amp; Vision OCR</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 11. TRY FREE COBALT CARD -->
-  <section class="sec" id="try-free">
-    <div class="wrap">
-      <div class="try-card rv">
-        <img src="media/app-icon.png" alt="Jerox icon">
-        <h2>Try Jerox today.</h2>
-        <p>Free, open source, and crafted natively for macOS 15.1 &amp; macOS 26 Tahoe.</p>
-        <div class="hero-ctas">
-          <a class="pill pill-white" href="https://github.com/jxngrx/Jerox/releases">Download .dmg</a>
-          <a class="pill pill-dark" href="https://github.com/jxngrx/Jerox">View on GitHub</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 12. LIGHT MODE: GET JEROX (mirrors Droppy pricing split card) -->
-  <section class="sec light-sec" id="get-jerox">
-    <div class="wrap">
-      <div class="center rv">
-        <h2>Get Jerox for Mac</h2>
-        <p class="sub" style="color:var(--ink-muted)">Open source under MIT. Free forever. No subscription.</p>
-        <div class="trust-pills">
-          <span>Runs locally on your Mac.</span>
-          <span>SHA-256 verified Whisper models.</span>
-        </div>
-      </div>
-
-      <div class="get-grid rv">
-        <div class="get-dark">
-          <div id="gd-slide">
-            <span class="bt-tag" style="margin-bottom:16px">1 / 2 · Keyboard Shortcuts</span>
-            <h3 style="font-size:26px;margin-bottom:18px">Six keys to remember.</h3>
-            <div style="display:grid;gap:10px;font-size:14px">
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Show history</span><span class="kbd"><kbd>⌃⌥⌘V</kbd></span></div>
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Rephrase selection</span><span class="kbd"><kbd>⌘⇧R</kbd></span></div>
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Dictate anywhere</span><span class="kbd"><kbd>⌃⌥⌘D</kbd></span></div>
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Read screen text</span><span class="kbd"><kbd>⌃⌥⌘T</kbd></span></div>
-              <div style="display:flex;justify-content:space-between"><span>Command hub</span><span class="kbd"><kbd>⌘⌥⌃J</kbd></span></div>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;margin-top:24px">
-            <button class="arrow-btn" type="button" id="gd-toggle" aria-label="Switch preview card">⇄</button>
-            <span style="font-size:12.5px;color:var(--muted)" id="gd-lbl">Switch to Offline Whisper Models</span>
-          </div>
-        </div>
-
-        <div class="get-lav">
-          <div>
-            <h3 style="font-size:28px;margin-bottom:14px">Whisper. <span class="dim">Which model fits?</span></h3>
-            <div class="get-seg" id="wm-seg">
-              <button type="button" data-size="32 MB" data-note="Fastest · 99 languages"><strong>Tiny</strong>32 MB</button>
-              <button type="button" class="on" data-size="190 MB" data-note="Balanced · Recommended"><strong>Small</strong>190 MB</button>
-              <button type="button" data-size="574 MB" data-note="Highest accuracy"><strong>Large v3</strong>574 MB</button>
-            </div>
-            <p style="font-size:13px;color:var(--ink-muted);margin-top:10px" id="wm-note">Balanced · Recommended · Downloaded once, verified with SHA-256.</p>
-          </div>
-
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <strong style="font-size:18px">History limit. <span class="dim">Items kept.</span></strong>
-              <span class="tab-num" style="padding:4px 10px;border-radius:999px;background:#e3e6f7;font-size:12.5px;font-weight:600;color:var(--blue-btn)" id="hl-val">500</span>
-            </div>
-            <input type="range" class="range-slider" id="hl-range" min="100" max="2000" step="100" value="500" aria-label="Clipboard history limit">
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:12px;border-top:1px solid rgba(17,17,17,.08)">
-            <span style="font-size:14px;color:var(--ink-muted)">License</span>
-            <div class="price-big">Free</div>
-          </div>
-
-          <ul class="check-list">
-            <li><i>✓</i>Open source MIT license</li>
-            <li><i>✓</i>No account or telemetry</li>
-            <li><i>✓</i>On-device dictation &amp; Vision OCR</li>
-            <li><i>✓</i>API keys stored in macOS Keychain</li>
-            <li><i>✓</i>Automatic OTA updates</li>
-          </ul>
-
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <a class="pill pill-blue" href="https://github.com/jxngrx/Jerox/releases" style="flex:1;min-width:160px;height:46px">Download .dmg</a>
-            <a class="pill pill-lav" href="https://github.com/jxngrx/Jerox/releases" style="height:46px">Installer (.pkg)</a>
-          </div>
-          <p style="font-size:12px;color:var(--ink-muted);margin-top:-12px">macOS 15.1 or later · Native Swift &amp; AppKit · GitHub Releases</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 13. FAQ -->
-  <section class="sec light-sec" id="faq">
-    <div class="wrap">
-      <div class="sec-head rv"><h2>Questions? <span class="dim">Answers.</span></h2></div>
-      <div class="faq-list rv">
-        <div class="faq-item open"><button type="button" class="faq-q"><span>What is Jerox?</span><span>⌄</span></button><div class="faq-a">Jerox is a native macOS menu-bar and Dynamic Notch app for clipboard history, in-place rewrite, on-device dictation, screen OCR, media HUD pills, widgets, and quick file conversion.</div></div>
-        <div class="faq-item"><button type="button" class="faq-q"><span>Does dictation or screen reading send data to the cloud?</span><span>⌄</span></button><div class="faq-a">No. Dictation runs locally with Apple Speech or a downloaded Whisper model, and screen-text reading uses on-device recognition. The network is only used if you request a cloud rephrase with your own API key.</div></div>
-        <div class="faq-item"><button type="button" class="faq-q"><span>Which permissions does Jerox need?</span><span>⌄</span></button><div class="faq-a">Accessibility for paste-back into your previous app, Microphone and Speech Recognition for dictation, and Screen Recording for reading text off the screen.</div></div>
-        <div class="faq-item"><button type="button" class="faq-q"><span>Where are my API keys stored?</span><span>⌄</span></button><div class="faq-a">Keys for OpenRouter, OpenAI, Anthropic, or Hugging Face are stored safely in your macOS Keychain.</div></div>
-        <div class="faq-item"><button type="button" class="faq-q"><span>Is Jerox open source and free?</span><span>⌄</span></button><div class="faq-a">Yes. Jerox is open source under the MIT License and lives at github.com/jxngrx/Jerox.</div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 14. OUTRO -->
-  <section class="outro">
-    <img src="media/app-icon.png" alt="Jerox icon">
-    <h2>Ready to declutter<br>your menu bar?</h2>
-    <p class="sub" style="color:var(--ink-muted)">One lightweight app. Zero subscriptions. Everything local-first.</p>
-    <div class="hero-ctas">
-      <a class="pill pill-blue" href="https://github.com/jxngrx/Jerox/releases">Download for macOS</a>
-      <a class="pill pill-lav" href="https://github.com/jxngrx/Jerox">View on GitHub</a>
-    </div>
+  <section class="end"><div class="sky" aria-hidden="true"><svg class="lantern" style="--x:8%;--y:58%;--s:1;--d:1.3" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:17%;--y:26%;--s:0.42;--d:0.5" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:86%;--y:30%;--s:0.5;--d:0.6" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:92%;--y:62%;--s:0.86;--d:1.1" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><svg class="lantern" style="--x:64%;--y:76%;--s:0.3;--d:0.35" viewBox="0 0 200 240" aria-hidden="true"><use href="#lantern"/></svg><div class="water"></div></div>
+    <h2>Give your notch a job.</h2>
+    <p>About 9 MB. Free and open source. For macOS 15.1 or later, on Apple silicon and Intel.</p>
+    <a class="btn" href="https://github.com/jxngrx/Jerox/releases/latest">Download for Mac</a>
   </section>
 </main>
-
-<!-- 15. FOOTER -->
-<footer class="gfoot">
-  <div class="wrap">
-    <div class="foot-cols">
-      <div><h4>Product</h4><a href="#film-gallery">Overview</a><a href="#smart-tray">Smart Tray</a><a href="#live-media">Media HUD</a><a href="#bento">Features</a></div>
-      <div><h4>Modules</h4><a href="#modules">Nook Widgets</a><a href="#custom-widgets">Custom Widgets</a><a href="#island-demo">Dynamic Notch</a><a href="#customize">Customize</a></div>
-      <div><h4>Resources</h4><a href="#get-jerox">Whisper Models</a><a href="#faq">FAQ</a><a href="#light-on-mac">Privacy</a></div>
-      <div><h4>Project</h4><a href="https://github.com/jxngrx/Jerox">GitHub</a><a href="https://jxngrx.com">jxngrx.com</a><a href="mailto:hello@jxngrx.com">Contact</a></div>
-    </div>
-    <div class="foot-base"><span>© 2026 Jerox · MIT License</span><span>Made by jxngrx.com</span></div>
-  </div>
-  <div class="giant-word" aria-hidden="true">Jerox</div>
-</footer>
+<footer><div class="wrap"><span>Jerox is made by <a href="https://jxngrx.com">jxngrx.com</a>. Pictures show the real app with invented content.</span><a href="https://github.com/jxngrx/Jerox">GitHub</a><a href="https://github.com/jxngrx/Jerox/blob/main/CHANGELOG.md">What’s new</a><a href="mailto:hello@jxngrx.com">Contact</a></div></footer>
 
 <script>
-(function () {
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+(() => {
+  if (!document.documentElement.classList.contains("live")) return
+  // Width, height and black body height of each picture, in points (the pictures are 2x).
+  const SIZE = { closed:[299,34,33.5], nook:[1005,238,197], lyrics:[770,252,211], ai:[780,254,213], tray:[780,254,213], countdowns:[780,274,233], message:[400,138,138], water:[420,162,162], eyes:[420,162,162], posture:[420,162,162], breathe:[420,162,162], look:[201,136,136], blink:[201,174,174], known:[201,136,136] }
+  const $ = (s, r = document) => [...r.querySelectorAll(s)]
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+  const smooth = (t, a, b) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t) }
+  const notch = document.getElementById("notch"), body = notch.firstElementChild, pics = {}
+  const pic = (n) => pics[n] ||= (() => {
+    const im = new Image(SIZE[n][0], SIZE[n][1]); im.src = `media/ui/${n}.webp`; im.alt = ""
+    im.style.marginLeft = -SIZE[n][0] / 2 + "px"; notch.append(im); return im
+  })()
+  const fit = (n) => n === "closed" ? (innerWidth < 900 ? .55 : .8) : Math.min(SIZE[n][0] < 500 ? 1.7 : innerWidth > 1500 ? 1.2 : 1, (innerWidth - 12) / SIZE[n][0], innerHeight * .4 / SIZE[n][2])
 
-  /* ── reveal observer ── */
-  var rvIO = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); rvIO.unobserve(e.target); } });
-  }, { rootMargin: "0px 0px -6% 0px" });
-  document.querySelectorAll(".rv").forEach(function (el) { rvIO.observe(el); });
-
-  /* ── sticky navs + light-mode flip + bottom floating pill ── */
-  var gnav = document.getElementById("gnav"), lnav = document.getElementById("lnav"), fp = document.getElementById("float-pill"), getSec = document.getElementById("get-jerox");
-  function onScroll() {
-    var y = scrollY, showLocal = y > 360;
-    gnav.classList.toggle("hidden", showLocal);
-    lnav.classList.toggle("show", showLocal);
-    var inLight = getSec.getBoundingClientRect().top <= 80;
-    lnav.classList.toggle("light", inLight);
-    fp.classList.toggle("show", showLocal && !inLight);
+  function draw(a, b, t) {   // the black body changes size while the pictures trade places on it
+    const [wa, , ha] = SIZE[a], [wb, , hb] = SIZE[b], fa = fit(a), fb = fit(b), m = smooth(t, 0, 1)
+    const w = wa * fa + (wb * fb - wa * fa) * m, h = ha * fa + (hb * fb - ha * fa) * m
+    const inner = w - 26 * (w / (wa + (wb - wa) * m)), r = Math.min(26, h / 2.6)
+    body.style.cssText = `width:${inner}px;height:${h + 29}px;margin-left:${-inner / 2}px;border-radius:0 0 ${r}px ${r}px`
+    for (const n in pics) if (n !== a && n !== b) pics[n].style.opacity = 0
+    const put = (n, o) => { const im = pic(n); im.style.opacity = o; im.style.transform = `scale(${w / SIZE[n][0]})` }
+    if (a === b) return put(a, 1)
+    put(a, 1 - smooth(t, 0, .5)); put(b, smooth(t, .4, .9))
   }
-  addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-  /* ── real Jerox Studio interactive window (mirrors StudioView.swift & ToolCatalog.swift) ── */
-  (function () {
-    var CATS = [
-      { id: "home", label: "Overview", title: "Overview", c: "#0a84ff", ch: "✦", sub: "All 81 offline Mac tools, ready where you work." },
-      { id: "image", label: "Images", title: "Image Studio", c: "#f5615c", ch: "I", sub: "Convert, resize, crop, compress, remove background, redact, stitch, icons." },
-      { id: "pdf", label: "PDFs", title: "PDF Studio", c: "#eb454a", ch: "P", sub: "Images to PDF, merge, split, rotate, compress, OCR, sign, watermark, lock." },
-      { id: "screenQR", label: "Screen & QR", title: "Screen & QR", c: "#33adfa", ch: "Q", sub: "Screen OCR, screenshots, pin windows, eyedropper, QR & barcode studio." },
-      { id: "media", label: "Media", title: "Audio & Video", c: "#a35cfa", ch: "M", sub: "Transcribe with Whisper, video to GIF, trim, extract audio, compress, TTS." },
-      { id: "text", label: "Text", title: "Text & Writing", c: "#24b88f", ch: "T", sub: "Case, clean, sort, diff, extractors, find/replace, markdown, AI rewrite." },
-      { id: "developer", label: "Dev", title: "Dev & Crypto", c: "#3d7afa", ch: "</>", sub: "JSON, codegen, encoders, JWT, hashes, AES, UUID, regex, epoch, cron, CIDR." },
-      { id: "color", label: "Color", title: "Color & Design", c: "#fa8f2e", ch: "C", sub: "Converters, WCAG contrast, palettes, gradients, typography, font browser." },
-      { id: "files", label: "Files", title: "Files & System", c: "#578fc7", ch: "F", sub: "Archives, bulk rename, duplicates, checksums, tree, disk, keep awake, shelf." },
-      { id: "resources", label: "Resources", title: "Resources", c: "#d95ca8", ch: "R", sub: "Offline cheat sheets, HTTP codes, MIME types, ASCII, snippets & templates." }
-    ];
-    var TOOLS = {
-      image: [["Convert Format","PNG, JPEG, HEIC, TIFF, BMP, GIF, PDF"],["Resize & Scale","Exact px, %, fit width/height"],["Crop & Aspect","1:1, 16:9, 4:3, rounded, auto-trim"],["Compress Image","Quality slider & live size savings"],["Remove Background","On-device Vision subject cutout"],["Blur & Redact","Auto-detect & blur faces or text"],["EXIF & Metadata","Inspect & strip GPS/camera tags"],["Watermark","Add text overlay or tiled mark"],["Combine & Stitch","Horizontal, vertical, or grid collage"],["App Icon Pack","Export .icns, iconset & favicons"],["Enhance & Filters","Auto-enhance, B&W, sharpen, adjust"],["Image ↔ Base64","Encode data URI or decode image"]],
-      pdf: [["Images → PDF","Turn images into a multi-page PDF"],["PDF → Images","Render pages to PNG/JPEG at DPI"],["Merge PDFs","Combine multiple PDFs in order"],["Split / Extract","Extract ranges like 1-3, 5, 8-"],["Organize Pages","Reorder, rotate, or delete pages"],["Compress PDF","Downscale pages for smaller files"],["PDF → Text & OCR","Extract text with Vision OCR"],["Watermark & Numbers","Stamp text and page numbers"],["Lock / Unlock PDF","Add or remove PDF password"],["Sign PDF","Draw signature & stamp onto page"],["Markdown → PDF","Format notes into a clean PDF"]],
-      screenQR: [["Read Screen Text","Drag anywhere to capture OCR text"],["Screenshot Capture","Selection, window, full screen, timer"],["Screen Eyedropper","Pick any pixel color on screen"],["Pin Image Window","Keep a floating reference on top"],["QR & Barcode Studio","URL, Wi-Fi, vCard, Code128, Aztec"],["Scan QR / Barcode","Decode codes from any image file"],["OCR from Image","Extract text from PNG/JPG/HEIC"]],
-      media: [["File → Transcript","Offline Whisper TXT / SRT / VTT"],["Video → GIF","Trim, FPS, width, animated loop"],["Extract Audio","Pull M4A or WAV from video"],["Trim Media","Cut video or audio clip range"],["Compress Video","Resize to 1080p, 720p, or 540p"],["Grab Video Frame","Export high-res PNG at timestamp"],["Mute Video","Strip audio track cleanly"],["Convert Audio","M4A, WAV, AIFF, CAF"],["Text to Speech","Speak or export voice audio"]],
-      text: [["Case Converter","camel, snake, kebab, Pascal, Title"],["Clean & Transform","Trim, dedupe, sort, wrap, slug"],["Text Diff Checker","Compare two texts line by line"],["Extractors","Emails, URLs, IPs, numbers, tags"],["Stats & Unicode","Words, reading time & invisibles"],["Find & Replace","Plain or Regex with match count"],["Markdown Preview","Live preview & HTML/MD strip"],["Lorem Ipsum","Generate placeholder copy"],["AI Rewrite Studio","Tone presets & custom prompts"]],
-      developer: [["JSON Studio","Format, minify, validate, CSV"],["JSON → Code","Swift Codable & TypeScript types"],["Encode / Decode","Base64, URL, HTML, Hex, Binary"],["JWT Inspector","Decode header, payload & expiry"],["Hash & HMAC","MD5, SHA-1/256/512, HMAC"],["AES-GCM Vault","Encrypt & decrypt text locally"],["ID & Password Gen","UUID, NanoID, passwords, tokens"],["Regex Tester","Live matches & capture groups"],["Epoch & Timezones","Unix s/ms ↔ ISO & world zones"],["Cron Explainer","Human meaning & next 5 runs"],["Chmod Calculator","755 ↔ rwxr-xr-x interactive"],["Number Bases","Binary, Octal, Decimal, Hex"],["IP / CIDR Subnet","Range, mask, broadcast & hosts"],["cURL → Code","Swift URLSession, fetch, Python"],["XML / SQL / CSS","Quick indent & minify formatters"]],
-      color: [["Color Converter","HEX, RGB, HSL, HSV, CMYK, OKLCH"],["WCAG Contrast","AA/AAA accessibility checker"],["Palette & Shades","50–950 scale & color harmonies"],["Gradient Builder","Live preview → CSS & SwiftUI"],["CSS & Aspect Units","px ↔ rem ↔ pt & ratio solver"],["Font Browser","Preview installed Mac fonts"]],
-      files: [["ZIP Archive","Compress or extract archives"],["Bulk Renamer","Live preview, regex, numbers"],["Duplicate Finder","SHA-256 duplicate scan & Trash"],["File Checksum","Verify MD5 / SHA-256 / SHA-512"],["Directory Tree","ASCII folder map for READMEs"],["Folder Disk Map","Find largest subfolders & files"],["Keep Mac Awake","Prevent sleep with timer presets"],["Floating Drop Shelf","Park files across Spaces & apps"],["Clipboard Queue","Inspect & copy saved clip stack"],["Local Ports","Inspect listening dev servers"]],
-      resources: [["Cheat Sheets","Git, Regex, Docker, HTTP, MIME"],["Snippets & Templates","Saved text with {{date}} / {{uuid}}"]]
-    };
-    var catEl = document.getElementById("st-cats"), gridEl = document.getElementById("st-tool-grid");
-    var titleEl = document.getElementById("st-cat-title"), subEl = document.getElementById("st-cat-sub");
-    var mainEl = document.getElementById("st-main"), searchEl = document.getElementById("st-search");
-    if (!catEl) return;
-    var active = "home";
-    function renderCats() {
-      catEl.innerHTML = CATS.map(function (c) {
-        var cnt = c.id === "home" ? "" : TOOLS[c.id].length;
-        return '<button type="button" class="st-cat' + (active === c.id ? " on" : "") + '" style="--cc:' + c.c + '" data-cat="' + c.id + '"><i class="st-dot">' + c.ch + '</i><span>' + c.label + '</span>' + (cnt ? '<span class="st-cnt">' + cnt + '</span>' : "") + '</button>';
-      }).join("");
-      catEl.querySelectorAll("button").forEach(function (b) {
-        b.addEventListener("click", function () { active = b.dataset.cat; searchEl.value = ""; renderCats(); renderGrid(""); });
-      });
+  const stages = $("[data-stage]").map((el) => ({ el, steps: $(".step", el), sky: el.querySelector(".sky"), names: $(".step", el).map((s) => s.dataset.state), at: 0 }))
+  const desk = document.querySelector(".desk"), jobs = $(".job")
+  jobs.forEach((job) => { const im = job.querySelector("img").cloneNode(); im.alt = ""; im.loading = "eager"; desk.append(im) })
+  const pets = $(".pet"), petBox = document.querySelector("[data-pets]"), grow = document.querySelector("[data-grow]")
+  const passing = $("[data-p]"), tilt = document.querySelector("[data-tilt]")
+  let last = "", keyboard = false
+
+  function frame() {
+    const vh = innerHeight
+    let shown = ["closed", "closed", 0]
+    for (const s of stages) {
+      const r = s.el.getBoundingClientRect(), n = s.names.length
+      const goal = clamp(-r.top / Math.max(1, r.height - vh)) * (n - 1)
+      s.at += (goal - s.at) * .2; if (Math.abs(goal - s.at) < .002) s.at = goal
+      if (r.top > vh || r.bottom < 0) { s.at = goal; continue }
+      const i = Math.min(n - 2, Math.floor(s.at)), t = smooth(s.at - i, .3, .7)
+      s.steps.forEach((el, k) => {
+        const o = k === i ? 1 - smooth(t, 0, .45) : k === i + 1 ? smooth(t, .55, 1) : 0
+        el.classList.toggle("on", o > .01)
+        el.style.setProperty("--o", o.toFixed(3)); el.style.setProperty("--dir", k === i ? -1 : 1)
+      })
+      s.sky?.style.setProperty("--p", (s.at / (n - 1)).toFixed(4))
+      // The notch opens as a stage arrives and closes as it leaves.
+      const enter = smooth(-r.top / vh, -.45, -.05), leave = smooth(r.bottom / vh, .55, .95)
+      if (enter < 1) shown = ["closed", s.names[0], enter]
+      else if (leave < 1) shown = [s.names[n - 1], "closed", 1 - leave]
+      else shown = [s.names[i], s.names[i + 1], t]
     }
-    function renderGrid(q) {
-      var query = q.trim().toLowerCase();
-      var cat = CATS.find(function (c) { return c.id === active; }) || CATS[0];
-      mainEl.style.setProperty("--st-acc", cat.c);
-      var items = [];
-      if (query) {
-        titleEl.textContent = "Search results";
-        subEl.textContent = 'Filtering all 81 offline tools for “' + q + '”';
-        CATS.forEach(function (c) {
-          if (c.id === "home") return;
-          TOOLS[c.id].forEach(function (t) {
-            if ((t[0] + " " + t[1] + " " + c.title).toLowerCase().indexOf(query) !== -1) items.push({ t: t, c: c });
-          });
-        });
-      } else if (active === "home") {
-        titleEl.textContent = cat.title; subEl.textContent = cat.sub;
-        items = [["image",0],["image",4],["pdf",0],["pdf",9],["media",0],["media",1],["developer",0],["developer",3],["color",0]].map(function (p) {
-          var c = CATS.find(function (x) { return x.id === p[0]; });
-          return { t: TOOLS[p[0]][p[1]], c: c };
-        });
-      } else {
-        titleEl.textContent = cat.title; subEl.textContent = cat.sub;
-        items = TOOLS[active].map(function (t) { return { t: t, c: cat }; });
-      }
-      gridEl.innerHTML = items.length ? items.map(function (x) {
-        return '<div class="st-tool" style="--cc:' + x.c.c + '"><strong>' + x.t[0] + '</strong><span>' + x.t[1] + '</span><small>' + x.c.label + '</small></div>';
-      }).join("") : '<p style="color:var(--muted);font-size:13px">No matching tools found.</p>';
-    }
-    searchEl.addEventListener("input", function () { renderGrid(searchEl.value); });
-    addEventListener("keydown", function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchEl.focus(); } });
-    renderCats(); renderGrid("");
-  })();
+    if (keyboard) shown = ["closed", "closed", 0]
+    const key = shown.join() + innerWidth
+    if (key !== last) { draw(...shown); last = key }
 
-  /* ── proof quote tabs ── */
-  var pq = document.getElementById("proof-quote");
-  document.querySelectorAll("#proof-tabs button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#proof-tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
-      pq.textContent = b.dataset.q;
-    });
-  });
-
-  /* ── film gallery carousel ── */
-  var fgTrack = document.getElementById("fg-track"), fgDots = document.getElementById("fg-dots"), fgSlides = fgTrack.querySelectorAll(".c-slide"), fgIdx = 0;
-  fgSlides.forEach(function (_, i) {
-    var d = document.createElement("button"); d.type = "button"; if (i === 0) d.className = "on";
-    d.setAttribute("aria-label", "Slide " + (i + 1));
-    d.addEventListener("click", function () { goSlide(i); });
-    fgDots.appendChild(d);
-  });
-  function goSlide(i) {
-    fgIdx = (i + fgSlides.length) % fgSlides.length;
-    fgSlides[fgIdx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    fgDots.querySelectorAll("button").forEach(function (d, k) { d.classList.toggle("on", k === fgIdx); });
+    const through = (el) => { const r = el.getBoundingClientRect(); return clamp((vh - r.top) / (vh + r.height)) }
+    const near = jobs.reduce((best, j) => { const r = j.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - vh / 2); return d < best[1] ? [j, d] : best }, [null, 1e9])[0]
+    jobs.forEach((j, k) => { j.classList.toggle("on", j === near); desk.children[k].classList.toggle("on", j === near) })
+    for (const el of passing) el.style.setProperty("--p", through(el).toFixed(4))
+    const g = grow.getBoundingClientRect(); grow.style.setProperty("--p", smooth((vh * .35 - g.top) / Math.max(1, g.height - vh * .75), 0, 1).toFixed(4))
+    tilt.style.setProperty("--p", smooth((vh - tilt.getBoundingClientRect().top) / vh, 0, .75).toFixed(4))
+    const turn = through(petBox)
+    pets.forEach((p, k) => p.style.backgroundPositionX = ((Math.floor(turn * 48 + k * 5) % 24) / 23 * 100) + "%")
+    if (stages.some((s) => { const r = s.el.getBoundingClientRect(); return Math.abs(clamp(-r.top / Math.max(1, r.height - vh)) * (s.names.length - 1) - s.at) > .001 })) ask()
   }
-  document.getElementById("fg-prev").addEventListener("click", function () { goSlide(fgIdx - 1); });
-  document.getElementById("fg-next").addEventListener("click", function () { goSlide(fgIdx + 1); });
-
-  /* ── smart tray segmented switcher (pixel-accurate pill thumb) ── */
-  var traySeg = document.getElementById("tray-seg"), trayThumb = document.getElementById("tray-thumb"), stTitle = document.getElementById("st-title"), stSub = document.getElementById("st-sub");
-  var trayBtns = traySeg.querySelectorAll("button");
-  function syncTrayThumb(btn) {
-    trayThumb.style.transform = "none";
-    trayThumb.style.left = btn.offsetLeft + "px";
-    trayThumb.style.width = btn.offsetWidth + "px";
-  }
-  trayBtns.forEach(function (b, idx) {
-    b.addEventListener("click", function () {
-      trayBtns.forEach(function (x) { x.classList.toggle("on", x === b); });
-      syncTrayThumb(b);
-      stTitle.textContent = idx === 0 ? "mockup-v4.heic on Tray" : "4 Pinned Clipboard Items";
-      stSub.textContent = idx === 0 ? "Click a format to convert instantly" : "Type to filter · Return pastes in original format";
-    });
-  });
-  syncTrayThumb(trayBtns[0]);
-  addEventListener("resize", function () { syncTrayThumb(traySeg.querySelector("button.on") || trayBtns[0]); });
-
-  /* ── custom notch widget live preview (mirrors NotchCustomWidgetView.swift) ── */
-  var CW_PRESETS = {
-    pomodoro: '<div style="width:100%;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-align:center"><div style="font-size:10px;color:#64d2ff;letter-spacing:.08em;text-transform:uppercase">Focus</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">24:18</div></div>',
-    weather: '<div style="width:100%;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:10px;color:#9a9cae">BLR</div><div style="font-size:18px;font-weight:700">26°</div></div><span style="font-size:11px;color:#ffd60a">Clear</span></div>',
-    ship: '<div style="width:100%;padding:8px 12px;border-radius:12px;background:rgba(48,209,88,.12);border:1px solid rgba(48,209,88,.35);text-align:center"><div style="font-size:10px;color:#30d158;letter-spacing:.06em;text-transform:uppercase">● CI Status</div><div style="font-size:13px;font-weight:600;margin-top:2px">Build Passing</div></div>'
-  };
-  var CW_PROMPT = 'Create a compact dark-mode macOS notch widget in a single self-contained HTML snippet (inline CSS & JS, no external requests).\nTarget size: 140px wide x 84px tall, transparent background, crisp white sans-serif text, rounded subtle glass card style.\nRespond ONLY with a valid JSON object matching this exact schema:\n{\n  "name": "Short Widget Name",\n  "width": 140,\n  "html": "<div style=\'...\'>...</div>"\n}\nWidget idea: [DESCRIBE YOUR WIDGET HERE]';
-  var cwCode = document.getElementById("cw-code"), cwPrev = document.getElementById("cw-preview"), cwNotch = document.getElementById("cw-notch"), cwWidth = document.getElementById("cw-width"), cwMeta = document.getElementById("cw-meta"), cwCopy = document.getElementById("cw-copy-prompt");
-  function renderCW(raw) {
-    var s = raw.trim().replace(/^```(?:json|html)?\s*/, "").replace(/\s*```$/, "");
-    var html = s, w = +cwWidth.value;
-    try { var o = JSON.parse(s); if (o && o.html) { html = o.html; if (o.width) w = Math.max(120, Math.min(280, +o.width)); } } catch (e) {}
-    cwPrev.innerHTML = html;
-    cwNotch.style.width = (w + 36) + "px";
-    cwMeta.textContent = w + "×84px · Transparent WebView";
-  }
-  if (cwCode) {
-    cwCode.value = CW_PRESETS.pomodoro;
-    renderCW(cwCode.value);
-    cwCode.addEventListener("input", function () { renderCW(cwCode.value); });
-    cwWidth.addEventListener("input", function () { renderCW(cwCode.value); });
-    document.querySelectorAll("#cw-presets button").forEach(function (b) {
-      b.addEventListener("click", function () {
-        document.querySelectorAll("#cw-presets button").forEach(function (x) { x.classList.toggle("on", x === b); });
-        cwCode.value = CW_PRESETS[b.dataset.cw];
-        renderCW(cwCode.value);
-      });
-    });
-    cwCopy.addEventListener("click", function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(CW_PROMPT).catch(function () {});
-      cwCopy.textContent = "Prompt Copied ✓";
-      setTimeout(function () { cwCopy.textContent = "Copy AI Prompt"; }, 1800);
-    });
-  }
-  document.querySelectorAll("#st-fmts button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#st-fmts button").forEach(function (x) { x.classList.toggle("on", x === b); });
-      stSub.textContent = "Converted → mockup-v4." + b.dataset.fmt.toLowerCase();
-    });
-  });
-
-  /* ── live media tabs ── */
-  var lmWave = document.getElementById("lm-wave"), lmPlay = document.getElementById("lm-play");
-  lmPlay.addEventListener("click", function () { var p = lmWave.classList.toggle("paused"); lmPlay.textContent = p ? "▶" : "❚❚"; });
-  document.querySelectorAll("#lm-tabs button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#lm-tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
-      document.getElementById("lm-desc").textContent = b.dataset.desc;
-      document.getElementById("lm-hud-lbl").textContent = b.dataset.lbl;
-      document.getElementById("lm-hud-lbl").style.color = b.dataset.col;
-      document.getElementById("lm-hud-bar").style.width = b.dataset.bar;
-      document.getElementById("lm-hud-bar").style.background = b.dataset.col;
-      document.getElementById("lm-hud-val").textContent = b.dataset.bar;
-    });
-  });
-
-  /* ── hero video scroll-scrubbing (original recording) ── */
-  (function () {
-    var wrap = document.getElementById("hero-scroll"), vid = document.getElementById("hero-video");
-    var prog = document.getElementById("clip-prog"), timeEl = document.getElementById("clip-time");
-    var playBtn = document.getElementById("clip-play"), status = document.getElementById("clip-status");
-    if (!wrap || !vid) return;
-    var playing = false, seeking = false;
-    function sync(t, d) {
-      prog.style.transform = "scaleX(" + (d > 0 ? Math.min(1, Math.max(0, t / d)) : 0) + ")";
-      timeEl.textContent = t.toFixed(1) + "s";
-    }
-    vid.addEventListener("seeked", function () { seeking = false; });
-    vid.addEventListener("timeupdate", function () { if (playing) sync(vid.currentTime, vid.duration); });
-    playBtn.addEventListener("click", function () {
-      playing = !playing;
-      if (playing) { vid.loop = true; vid.play().catch(function () {}); playBtn.textContent = "Pause"; status.textContent = "Playing"; }
-      else { vid.pause(); playBtn.textContent = "Play"; status.textContent = "Scroll to scrub"; }
-    });
-    function tick() {
-      if (!playing && !reduce && vid.duration) {
-        var r = wrap.getBoundingClientRect(), span = Math.max(1, wrap.offsetHeight - innerHeight);
-        var p = Math.min(1, Math.max(0, -r.top / span));
-        var t = p * vid.duration;
-        if (!seeking && Math.abs(vid.currentTime - t) > 0.025) { seeking = true; vid.currentTime = t; }
-        sync(t, vid.duration);
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  })();
-
-  /* ── dynamic island demo ── */
-  var BI = { hub: ["Focus Timer", "Deep work session", "24:26", "#0a84ff"], tray: ["Smart Tray", "2 files staged · Ready to convert", "HEIC", "#ff9f0a"], widgets: ["Nook Widgets", "CPU 34% · RAM 76% · BAT 92%", "LIVE", "#30d158"] };
-  document.querySelectorAll("#bi-switch button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#bi-switch button").forEach(function (x) { x.classList.toggle("on", x === b); });
-      var v = BI[b.dataset.bi];
-      document.getElementById("bi-title").textContent = v[0];
-      document.getElementById("bi-sub").textContent = v[1];
-      document.getElementById("bi-time").textContent = v[2];
-      var d = document.getElementById("bi-dot"); d.style.background = v[3]; d.style.boxShadow = "0 0 12px " + v[3];
-    });
-  });
-
-  /* ── sky toggle ── */
-  var sk = document.getElementById("sky-toggle"); sk.addEventListener("click", function () { sk.classList.toggle("on"); });
-
-  /* ── customize live nook preview ── */
-  var NK = [
-    { k: "cpu", l: "CPU", v: "38%", p: 38, c: "#30d158" },
-    { k: "bat", l: "BAT", v: "92%", p: 92, c: "#64d2ff" },
-    { k: "ssd", l: "SSD", v: "64%", p: 64, c: "#ff9f0a" },
-    { k: "ram", l: "RAM", v: "71%", p: 71, c: "#ff453a" },
-    { k: "net", l: "NET", v: "84M", p: 84, c: "#7c6cff" }
-  ];
-  var nkOn = { cpu: 1, bat: 1, net: 1 }, nkStyle = "graph";
-  var nkPill = document.getElementById("nk-pill"), nkChips = document.getElementById("nk-chips"), nkInfo = document.getElementById("nk-info");
-  function renderNK() {
-    var list = NK.filter(function (x) { return nkOn[x.k]; });
-    var w = Math.min(440, Math.max(140, list.length * (nkStyle === "graph" ? 96 : 74) + 32));
-    nkPill.style.width = w + "px";
-    nkInfo.textContent = "Width: " + w + "px · " + (nkStyle === "graph" ? "Graph" : "Ring") + " style";
-    nkPill.innerHTML = list.map(function (x) {
-      var g = nkStyle === "graph"
-        ? '<svg width="36" height="14" viewBox="0 0 36 14"><path d="M0,11 L9,6 L18,9 L27,3 L36,6" fill="none" stroke="' + x.c + '" stroke-width="1.8" stroke-linecap="round"/></svg>'
-        : '<svg width="22" height="22" viewBox="0 0 22 22" style="transform:rotate(-90deg)"><circle cx="11" cy="11" r="8.5" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2.4"/><circle cx="11" cy="11" r="8.5" fill="none" stroke="' + x.c + '" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="53.4" stroke-dashoffset="' + (53.4 * (1 - x.p / 100)).toFixed(1) + '"/></svg>';
-      return '<div style="display:flex;align-items:center;gap:6px;flex:none">' + g + '<div style="line-height:1.1"><small style="display:block;font-size:9px;color:#8e90a4;font-family:var(--mono)">' + x.l + '</small><b style="font-size:11.5px;font-family:var(--mono)">' + x.v + '</b></div></div>';
-    }).join("");
-    nkChips.innerHTML = NK.map(function (x) { return '<button type="button" class="n-btn' + (nkOn[x.k] ? " on" : "") + '" data-nk="' + x.k + '"><i class="dot" style="background:' + x.c + '"></i>' + x.l + '</button>'; }).join("");
-    nkChips.querySelectorAll("[data-nk]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var k = b.dataset.nk, c = NK.filter(function (x) { return nkOn[x.k]; }).length;
-        if (nkOn[k] && c <= 1) return;
-        nkOn[k] = nkOn[k] ? 0 : 1; renderNK();
-      });
-    });
-  }
-  renderNK();
-  document.querySelectorAll("#cz-acc .acc-item").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#cz-acc .acc-item").forEach(function (x) { x.classList.toggle("on", x === b); });
-      if (b.dataset.cz === "style") nkStyle = nkStyle === "graph" ? "ring" : "graph";
-      renderNK();
-    });
-  });
-
-  /* ── light-mode get-jerox card switcher ── */
-  var gdMode = 0, gdSlide = document.getElementById("gd-slide"), gdLbl = document.getElementById("gd-lbl");
-  var gdHTML = [gdSlide.innerHTML, '<span class="bt-tag" style="margin-bottom:16px">2 / 2 · Offline Speech</span><h3 style="font-size:26px;margin-bottom:18px">Local Whisper models.</h3><div style="display:grid;gap:10px;font-size:14px"><div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Whisper Tiny</span><span style="font-family:var(--mono)">32 MB</span></div><div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Whisper Base</span><span style="font-family:var(--mono)">60 MB</span></div><div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)"><span>Whisper Small</span><span style="font-family:var(--mono)">190 MB</span></div><div style="display:flex;justify-content:space-between"><span>Whisper Large v3 Turbo</span><span style="font-family:var(--mono)">574 MB</span></div></div>'];
-  document.getElementById("gd-toggle").addEventListener("click", function () {
-    gdMode = 1 - gdMode; gdSlide.innerHTML = gdHTML[gdMode];
-    gdLbl.textContent = gdMode === 0 ? "Switch to Offline Whisper Models" : "Switch to Keyboard Shortcuts";
-  });
-
-  /* ── whisper picker & history slider ── */
-  var lnavMeta = document.getElementById("lnav-meta");
-  document.querySelectorAll("#wm-seg button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#wm-seg button").forEach(function (x) { x.classList.toggle("on", x === b); });
-      document.getElementById("wm-note").textContent = b.dataset.note + " · Downloaded once, verified with SHA-256.";
-      lnavMeta.textContent = "Whisper " + b.dataset.size + " · Free";
-    });
-  });
-  var hlRange = document.getElementById("hl-range"), hlVal = document.getElementById("hl-val");
-  hlRange.addEventListener("input", function () { hlVal.textContent = hlRange.value; });
-
-  /* ── FAQ accordion ── */
-  document.querySelectorAll(".faq-q").forEach(function (q) {
-    q.addEventListener("click", function () { q.parentElement.classList.toggle("open"); });
-  });
-})();
+  let waiting = false
+  const ask = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; frame() }) } }
+  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); addEventListener("load", () => { Object.keys(SIZE).forEach(pic); ask() })
+  // Links in the menu bar stay visible while someone tabs through them.
+  const bar = document.querySelector(".bar")
+  bar.addEventListener("focusin", (e) => { keyboard = e.target.matches(":focus-visible"); ask() }); bar.addEventListener("focusout", () => { keyboard = false; ask() })
+  frame()
+})()
 </script>
 </body>
 </html>

@@ -131,6 +131,8 @@ components:
 
 ## Overview
 
+**Website since 0.3.1:** the page uses pictures of the real app instead of rebuilt panels and film. Scroll stages carry their own ground: dusk (#2b2358 to #f0895a) with paper lanterns, teal for breaks, night violet for face unlock, lantern orange for the pets. Everything between them stays true black. Where the text below describes the film, the waitlist or rebuilt panels, `site/index.html` is the current truth.
+
 **Creative North Star: "The Lit Stage"**
 
 A true-black room with one framed stage in it. Everything the visitor needs to believe is on that stage: the Mac app's own panels, rebuilt in the page and running, and a film that plays as they scroll. The page itself stays quiet so the product can perform. Surfaces are graphite on black, separated by hairlines rather than shadows; the only colour with a voice is one blue, and it is almost always a dot.

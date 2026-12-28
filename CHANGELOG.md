@@ -4,6 +4,17 @@ All notable changes to Jerox are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-28
+
+The app works the same as 0.3.0. This release brings the new README and website, and a test mode for taking their pictures.
+
+### Changed
+- New README with pictures of every part of the app.
+- New website: the real notch hangs at the top of the page and opens into the real screens as you scroll. It replaces the screen recording.
+
+### Added
+- `scripts/harness.sh site <folder>` takes all pictures for the README and website from the real app with invented content.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added
