@@ -259,6 +259,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let anyVisible = [settingsWindow, onboardingWindow, studioWindow, whatsNewWindow]
             .contains { $0 !== closing && $0?.isVisible == true }
         if !anyVisible { NSApp.setActivationPolicy(.accessory) }
+        // The tour starts over the next time it is opened.
+        if closing === onboardingWindow || closing === whatsNewWindow {
+            DispatchQueue.main.async { [self] in
+                if closing === onboardingWindow { onboardingWindow = nil } else { whatsNewWindow = nil }
+                OnboardingView.forgetPictures()
+            }
+        }
     }
 
     func applyAppIcon() {

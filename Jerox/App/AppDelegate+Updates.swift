@@ -33,36 +33,10 @@ extension AppDelegate {
 
     func showWhatsNew() {
         let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
-        let window = whatsNewWindow ?? {
-            let view = OnboardingView(
-                onDone: { [weak self] in
-                    DispatchQueue.main.async { self?.whatsNewWindow?.close() }
-                },
-                isUpdateMode: true,
-                version: ver
-            )
-            let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 720, height: 560),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
-            win.title = "What's New in Jerox"
-            win.titleVisibility = .hidden
-            win.titlebarAppearsTransparent = true
-            win.isMovableByWindowBackground = true
-            win.appearance = NSAppearance(named: .darkAqua)
-            win.backgroundColor = NSColor(red: 0.032, green: 0.036, blue: 0.058, alpha: 1)
-            win.isReleasedWhenClosed = false
-            win.delegate = self
-            win.contentView = NSHostingView(rootView: view)
-            win.center()
-            whatsNewWindow = win
-            return win
-        }()
-        NSApp.setActivationPolicy(.regular)
-        applyAppIcon()
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        let window = whatsNewWindow ?? tourWindow("What's New in Jerox", OnboardingView(steps: TourStep.whatsNew, version: ver) { [weak self] in
+            DispatchQueue.main.async { self?.whatsNewWindow?.close() }
+        })
+        whatsNewWindow = window
+        bringToFront(window)
     }
 }

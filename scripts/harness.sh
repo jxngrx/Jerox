@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds Jerox in test mode and runs one scripted check on the notch with sample content.
 #   scripts/harness.sh build
-#   scripts/harness.sh measure|tabs|shots|windows|settings|extras|circle|site <out folder> [label] [solid|glass] [screen index]
+#   scripts/harness.sh measure|tabs|shots|windows|settings|extras|circle|site|tour <out folder> [label] [solid|glass] [screen index]
 # Uses its own bundle ID, and a home folder inside build/, so it does not touch the installed Jerox.
 set -eu
 cd "$(dirname "$0")/.."

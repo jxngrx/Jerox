@@ -4,6 +4,18 @@ All notable changes to Jerox are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-28
+
+A new welcome. 0.3.1 was never published as a download, so this is the update after 0.3.0.
+
+### Added
+- A new first-run tour in the look of the website. One notch changes shape from step to step and shows the real screens: lyrics, the full-screen player, alerts, countdowns, calendar, widgets, tray, AI sessions, Studio, clipboard, rewrite, dictation, circle to ask and Face ID. Pick a pet, allow access and see your shortcuts on the way. "What's new" after an update uses the same design.
+- Settings → Advanced → Welcome tour opens it again.
+
+### Fixed
+- On the first start, the permissions window no longer opens on top of the tour, and the tour waits for "hello" to finish.
+- Arrow keys and Return typed in other Jerox windows no longer turn the pages of an open tour.
+
 ## [0.3.1] - 2026-12-28
 
 The app works the same as 0.3.0. This release brings the new README and website, and a test mode for taking their pictures.

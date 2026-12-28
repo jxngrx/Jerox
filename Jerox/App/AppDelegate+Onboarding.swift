@@ -2,52 +2,37 @@ import AppKit
 import SwiftUI
 
 extension AppDelegate {
-    /// First run shows onboarding instead of the old welcome alert; its last page carries the welcome line.
+    /// First run: the tour, once "hello" has been written. Closing it counts as seen.
     func showWelcomeIfNeeded() {
-        #if DEBUG
-        // Dev check: JEROX_SNAPSHOT_ONBOARDING=<dir> renders every page to PNG and quits.
-        if let dir = ProcessInfo.processInfo.environment["JEROX_SNAPSHOT_ONBOARDING"] {
-            MainActor.assumeIsolated {
-                for page in 0..<OnboardingView.pageCount {
-                    let renderer = ImageRenderer(content: OnboardingView(onDone: {}, start: page, still: true))
-                    renderer.scale = 2
-                    if let image = renderer.nsImage, let tiff = image.tiffRepresentation,
-                       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-                        try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("onboarding-\(page + 1).png"))
-                    }
-                }
-            }
-            NSApp.terminate(nil)
-            return
-        }
-        #endif
         if ProcessInfo.processInfo.environment["JEROX_SKIP_WELCOME"] == "1" { return }
         guard !UserDefaults.standard.bool(forKey: "didShowWelcome") else { return }
-        UserDefaults.standard.set(true, forKey: "didShowWelcome")
-        showOnboarding()
+        DispatchQueue.main.asyncAfter(deadline: .now() + (HelloScreen.isOn ? HelloView.length + 0.3 : 0)) { self.showOnboarding() }
     }
 
     func showOnboarding() {
-        let window = onboardingWindow ?? {
-            let host = NSHostingView(rootView: OnboardingView(onDone: { [weak self] in self?.onboardingWindow?.close() }))
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 720, height: 560),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
-            window.title = "Welcome to Jerox"
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.isMovableByWindowBackground = true
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.contentView = host
-            window.isReleasedWhenClosed = false
-            window.delegate = self
-            window.center()
-            onboardingWindow = window
-            return window
-        }()
+        let window = onboardingWindow ?? tourWindow("Welcome to Jerox", OnboardingView(step: UserDefaults.standard.integer(forKey: OnboardingView.stepKey)) { [weak self] in
+            DispatchQueue.main.async { self?.onboardingWindow?.close() }
+        })
+        onboardingWindow = window
         bringToFront(window)
+    }
+
+    func tourWindow(_ title: String, _ view: OnboardingView) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: OnboardingView.size), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = title
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = .black
+        let host = NSHostingView(rootView: view)
+        // The notch hangs from the very top edge, under the title bar.
+        host.sizingOptions = []
+        host.safeAreaRegions = []
+        window.contentView = host
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        return window
     }
 }

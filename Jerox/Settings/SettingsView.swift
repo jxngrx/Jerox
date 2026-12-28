@@ -497,6 +497,8 @@ struct SettingsView: SettingsBlocks {
                 }
                 row(appVersion) {
                     HStack(spacing: 8) {
+                        Button("Welcome tour") { AppDelegate.shared?.showOnboarding() }
+                            .controlSize(.small)
                         Button("What's new") { AppDelegate.shared?.showWhatsNew() }
                             .controlSize(.small)
                         Button("Check for updates…") { AppDelegate.shared?.checkForUpdatesAction(nil) }
@@ -540,14 +542,6 @@ struct SettingsView: SettingsBlocks {
                 line { ShortcutRecorder(title: "Dictate", requiresModifier: true, code: $dictateCode, mods: $dictateMods) }
                 line { ShortcutRecorder(title: "Read screen", requiresModifier: true, code: $readCode, mods: $readMods) }
             }
-            #if DEBUG
-            group("Developer", hint: "Debug builds only. Not shipped.") {
-                row("__dev__ Onboarding") {
-                    Button("Open") { AppDelegate.shared?.showOnboarding() }
-                        .controlSize(.small)
-                }
-            }
-            #endif
         default:
             group("App") {
                 row("Open at login") { switchToggle($loginItem) }
